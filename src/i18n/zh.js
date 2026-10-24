@@ -2114,4 +2114,5 @@ export default {
   'Build a board for: \nMust have: \nPower: \nConnectivity: ': '构建一块板图：\n必须包含：\n电源：\n连接方式：',
   'Fill in blank part numbers, addresses, rails, and notes from the presets. Change nothing else.': '根据预设填写空白的型号、地址、电压和备注。不要改动其他内容。',
   '{source} did not return JSON.': '{source}未返回 JSON。',
+  'The current board was kept.': '已保留当前板图。',
 };

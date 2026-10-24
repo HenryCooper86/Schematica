@@ -296,7 +296,8 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
   }
   revisions.subscribe?.(() => { if (!submittingForm && dialog.open && tab === 'revisions' && !dialog.querySelector('input:focus')) paint(); });
   button.onclick = () => { reuseTargets.clear(); reusePreview = null; paint(); openModal(dialog); };
-  dialog.addEventListener('close', () => { reportDispose?.(); reportDispose = null; });
+  // A queued close event may belong to an earlier opening; a report rendered since must stay.
+  dialog.addEventListener('close', () => { if (dialog.open) return; reportDispose?.(); reportDispose = null; });
   onLanguageChange(() => { labelButton(); if (dialog.open) paint(); });
   labelButton();
   return { confirmDiscardDrafts: () => !drafts.hasChanges() || confirm(tr('Discard unsaved Engineering drafts and open another board?')), openTab(next, { id, field } = {}) { chooseTab(next, id); reuseTargets.clear(); reusePreview = null; paint(); openModal(dialog);

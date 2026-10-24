@@ -108,7 +108,7 @@ export function initImport({ store, storage = null }) {
       }
       if (mine !== request) return;
       const { doc, assumptions } = buildCveExplainer(record, { steps, writeup });
-      if (!place(doc, doc.title)) return;
+      if (!place(doc, doc.title)) { note(tr('The current board was kept.')); return; }
       dialog.close();
       const extra = assumptions.length ? ' ' + tr('{count} assumption(s) are written in the note.', { count: assumptions.length }) : '';
       toast(tr('Built "{title}". Open Present to step through it.', { title: doc.title }) + extra);
@@ -122,6 +122,11 @@ export function initImport({ store, storage = null }) {
   dialog.addEventListener('submit', (e) => { e.preventDefault(); run(); });
   idField.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
   el('import-cancel').addEventListener('click', (e) => { e.preventDefault(); request += 1; busy = false; build.disabled = false; dialog.close(); });
-  dialog.addEventListener('close', () => { request += 1; busy = false; build.disabled = false; });
+  // A dialog's close event arrives in a queued task. When the dialog was
+  // reopened and a build started before that task ran (Cancel, then Build
+  // from the Assistant row on a busy machine), the stale event must not
+  // cancel the run in flight, which would leave the dialog open on its
+  // "fetching…" line forever.
+  dialog.addEventListener('close', () => { if (dialog.open) return; request += 1; busy = false; build.disabled = false; });
   return { start };
 }

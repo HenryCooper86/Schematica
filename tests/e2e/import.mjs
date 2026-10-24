@@ -20,7 +20,7 @@ export async function runImportChecks({ js, key, check, sleep, waitFor, capture 
 
   await js(`for (const d of document.querySelectorAll('dialog[open]')) d.close(); true`);
   // Every lookup is answered locally; the requested URLs are kept for the checks.
-  await js(`(() => { window.__importFetch = window.fetch; window.__importUrls = []; window.__importRecord = ${JSON.stringify(record)}; window.__importMissing = false; window.fetch = async (url) => { window.__importUrls.push(String(url)); if (window.__importMissing) return new Response('{}', { status: 404 }); return Response.json(window.__importRecord); }; window.__importConfirm = window.confirm; window.__confirms = 0; window.confirm = () => { window.__confirms += 1; return true; }; return true; })()`);
+  await js(`(() => { window.__importFetch = window.fetch; window.__importUrls = []; window.__importRecord = ${JSON.stringify(record)}; window.__importMissing = false; window.fetch = async (url) => { window.__importUrls.push(String(url)); if (window.__importDelay) await new Promise(r => setTimeout(r, window.__importDelay)); if (window.__importMissing) return new Response('{}', { status: 404 }); return Response.json(window.__importRecord); }; window.__importConfirm = window.confirm; window.__confirms = 0; window.confirm = () => { window.__confirms += 1; return true; }; return true; })()`);
   try {
     check('the toolbar has no Import button; the Assistant offers Build from a source with three buttons', await js(`(() => { if (document.getElementById('btn-import') || document.getElementById('import-menu')) return false; const a = document.getElementById('assistant'); if (a.hidden) document.getElementById('btn-assistant').click(); const b = [...document.querySelectorAll('#assistant [data-build]')].map(x => x.dataset.build); return b.join(',') === 'log,cve,poc'; })()`));
     check('the three buttons sit under Options & sources beside the attached documents', await js(`(() => { const row = document.querySelector('#assistant .ai-build-row'); return !!row && !!row.closest('#ai-options') && row.previousElementSibling?.id === 'ai-documents'; })()`));
@@ -61,6 +61,14 @@ export async function runImportChecks({ js, key, check, sleep, waitFor, capture 
     const poc = s.chapters.find(c => c.label === 'Steps from the write-up');
     check('a write-up builds the explainer from the CVE it names with its three steps as stops', s.kinds.includes('exploit') && poc && poc.stops === 3 && s.wires.includes('follows the steps') && /quoted from the write-up as written/.test(s.note), JSON.stringify(s));
     await capture('import-writeup-explainer');
+
+    // A dialog's close event is delivered in a queued task. Cancel followed at
+    // once by a new build must not let that stale event cancel the run.
+    await js(`(() => { window.__importDelay = 400; const d = document.getElementById('import-dialog'); document.querySelector('#assistant [data-build=poc]').click(); document.getElementById('import-poc-text').value = 'Notes on CVE-2021-44228\\n\\n1. Start the sample service'; document.getElementById('import-build').click(); d.dispatchEvent(new Event('close')); return true; })()`);
+    await waitFor(`!document.getElementById('import-dialog').open`, 400);
+    await js(`window.__importDelay = 0; true`);
+    await sleep(500);
+    check('a stale close event from a quick reopen does not cancel a build in flight', (await saved()).includes('CVE-2021-44228'));
 
     // A write-up with no CVE: the picture is the document's own claim, marked as such.
     await js(`document.querySelector('#assistant [data-build=poc]').click(); document.getElementById('import-poc-text').value = 'An internal note about a flaw in our build agent.\\n\\n- Open the settings page\\n- Change the agent name\\n'; document.getElementById('import-build').click(); true`);
