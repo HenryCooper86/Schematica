@@ -210,10 +210,10 @@ const showSaveState = () => {
   const feedback = saveFeedback({ autosave: autosaveState, recovery: startupRecovery.pending(),
     conflict: !!persistence.pending(), pendingRevisions: revisions.list().some(r => !r.durable),
     backup: projects.backupState(navigation.rootDoc()) });
-  recoveryStatus.textContent = feedback.label;
+  document.getElementById('save-status-label').textContent = feedback.label;
   recoveryStatus.dataset.state = feedback.state;
-  recoveryStatus.title = tr('Review versions');
-  recoveryStatus.setAttribute('aria-label', `${feedback.label}. ${tr('Review versions')}`);
+  recoveryStatus.title = `${feedback.label}. ${feedback.detail}. ${tr('Review versions')}`;
+  recoveryStatus.setAttribute('aria-label', recoveryStatus.title);
   backupStatus.textContent = feedback.detail;
 };
 recoveryStatus.onclick = () => engineeringUI?.openRevisions();

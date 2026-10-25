@@ -349,7 +349,7 @@ try {
   } else if (process.env.GUIDED_REVIEW_E2E_ONLY) {
     await runGuidedReviewChecks({js,key,check,sleep,click,center});
   } else if (process.env.PROJECTS_E2E_ONLY) {
-    await runProjectChecks({ js, key, check, sleep, waitFor, capture: teamTools.capture });
+    await runProjectChecks({ js, key, check, sleep, waitFor, ...teamTools });
   } else if (process.env.IMPORT_E2E_ONLY) {
     await runImportChecks({ js, key, check, sleep, waitFor, capture: teamTools.capture });
   } else if (process.env.POLISH_E2E_ONLY) {
@@ -1554,7 +1554,7 @@ try {
   await waitFor(`!!document.getElementById('first-project')`);
   await runGuidedReviewChecks({js,key,check,sleep,click,center});
   await runReviewPathChecks({ js, key, check, sleep, waitFor });
-  await runProjectChecks({ js, key, check, sleep, waitFor });
+  await runProjectChecks({ js, key, check, sleep, waitFor, ...teamTools });
   await runImportChecks({ js, key, check, sleep, waitFor });
   await runPolishChecks({ js, check, sleep, waitFor });
   await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture: teamTools.capture });

@@ -196,13 +196,13 @@ compares the board with the file you downloaded, not with a file on disk.
 The comparison includes report settings, review notes and saved views. Older
 backup records may appear changed until you save a fresh file copy.
 
-The status below the title starts at **New board**, changes to **Saving…**
+The status indicator beside the title starts at **New board**, changes to **Saving…**
 during a write, and confirms **Autosaved in this browser** only when the board
-has been persisted. The separate file-copy line shows whether a download was
-made and whether the board has changed since. Browser autosave is local to
+has been persisted. Hover over the indicator for the full status and whether a file copy
+was downloaded or the board has changed since. These details are also available to screen readers; the Projects menu shows each board's backup status. Browser autosave is local to
 this browser and site; it does not create a portable file or sync devices.
 Click the status to review recovery versions. Storage failures, conflicting
-changes and revisions that have not been saved remain visible there.
+changes and revisions that have not been saved show a warning icon there.
 
 | Method | What it keeps | When to use it |
 | --- | --- | --- |
