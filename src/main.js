@@ -4,7 +4,6 @@ import { createProjects } from './projects.js';
 import { initProjects } from './ui/projects-ui.js';
 import { initTeamReview } from './ui/team-review.js';
 import { initOnboarding } from './ui/onboarding.js';
-import { initReviewPath } from './ui/review-path-ui.js';
 import { initConnections } from './ui/connections.js';
 import { createRevisions, conflictStorage } from './revisions.js';
 import { createSubsystemNavigation } from './subsystems.js';
@@ -273,7 +272,6 @@ engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation,
 const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
-initReviewPath({ store, navigation, revisions, engineering: engineeringUI, connections, runChecks: dialogs.runChecks });
 projectsUI = initProjects({ projects, store, navigation, revisions, autosave, engineering: engineeringUI,
   getSaveFeedback, save: () => dialogs.saveJSON() });
 // Run after the project registry has recorded the downloaded file.

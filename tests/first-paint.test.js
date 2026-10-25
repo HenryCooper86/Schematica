@@ -33,10 +33,10 @@ test('the buttons other scripts used to insert ship in index.html at the same pl
   const toolbar = section(index, '<header id="toolbar">', '</header>');
   const at = (needle) => { const i = toolbar.indexOf(needle); assert.ok(i >= 0, needle); return i; };
   assert.ok(at('id="title"') < at('id="btn-projects"') && at('id="btn-projects"') < at('data-tool="select"'), 'Projects sits between the title and the tools');
-  assert.ok(at('id="btn-examples"') < at('id="btn-review-path"') && at('id="btn-review-path"') < at('id="btn-check"'), 'Review path sits before Check');
+  assert.ok(at('id="btn-examples"') < at('id="btn-check"'), 'Examples sits before Check');
   assert.ok(at('id="btn-bom"') < at('id="btn-engineering"') && at('id="btn-engineering"') < at('id="btn-lang"'), 'Engineering sits after BOM');
   assert.match(toolbar, /id="btn-projects"[^>]*>\s*<svg[^>]*>.*?<\/svg><span class="projects-count" aria-hidden="true"><\/span>/s, 'the count badge is in the markup');
-  for (const [file, id] of [['src/ui/projects-ui.js', 'btn-projects'], ['src/ui/review-path-ui.js', 'btn-review-path'], ['src/ui/engineering-ui.js', 'btn-engineering']]) {
+  for (const [file, id] of [['src/ui/projects-ui.js', 'btn-projects'], ['src/ui/engineering-ui.js', 'btn-engineering']]) {
     const script = read(file);
     assert.ok(script.includes(`document.getElementById('${id}')`), `${file} adopts the shipped button`);
     assert.ok(!script.includes(`button.id = '${id}'`), `${file} no longer builds it`);
@@ -62,7 +62,7 @@ test('one folder combines project access and save feedback beside the title', ()
   for (const id of ['title', 'btn-projects', 'save-status-label']) assert.ok(heading.includes(`id="${id}"`));
   assert.equal((heading.match(/<button\b/g) || []).length, 1);
   assert.match(heading, /id="save-status-label"[^>]*aria-live="polite"/);
-  assert.match(index, /id="btn-review-path"[^>]*>[\s\S]*?<span>Review<\/span><\/button>/);
+  assert.ok(!index.includes('btn-review-path'), 'the Review path button is gone');
   assert.match(index, /id="btn-new" title="New project"/);
 });
 

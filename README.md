@@ -36,7 +36,6 @@ what you should see and how to recover your previous board.
 | Task | Where to learn it |
 | --- | --- |
 | Draw parts, connect ports and organize a board | [Build and edit](docs/user-guide.md#build-and-edit-a-board) |
-| Follow the Prepare → Check → Resolve → Handoff path | [Review path](docs/user-guide.md#follow-the-review-path) |
 | Check interface declarations and record requirements | [Review the design](docs/user-guide.md#review-the-design) |
 | Keep several projects in one browser | [Work on several projects](docs/user-guide.md#work-on-several-projects) |
 | Build a board from a CVE, a write-up or an incident log | [Build a board from a log, a CVE or a write-up](docs/user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up) |

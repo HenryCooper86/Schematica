@@ -3,7 +3,6 @@ import { runReliabilityChecks } from './reliability.mjs';
 import { runTeamReviewChecks } from './team-review.mjs';
 import { runKiCadUpdateChecks } from './kicad-update.mjs';
 import { runGuidedReviewChecks } from './guided-review.mjs';
-import { runReviewPathChecks } from './review-path.mjs';
 import { runProjectChecks } from './projects.mjs';
 import { runImportChecks } from './import.mjs';
 import { runPolishChecks } from './polish.mjs';
@@ -354,8 +353,6 @@ try {
     await runImportChecks({ js, key, check, sleep, waitFor, capture: teamTools.capture });
   } else if (process.env.POLISH_E2E_ONLY) {
     await runPolishChecks({ js, check, sleep, waitFor, capture: teamTools.capture });
-  } else if (process.env.REVIEW_PATH_E2E_ONLY) {
-    await runReviewPathChecks({ js, key, check, sleep, waitFor, capture: teamTools.capture });
   } else if (process.env.STUDY_E2E_ONLY) {
     await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture: teamTools.capture });
   } else if (process.env.ENHANCEMENTS_E2E_ONLY) {
@@ -1553,7 +1550,6 @@ try {
   await send('Page.navigate',{url:origin+'/'});
   await waitFor(`!!document.getElementById('first-project')`);
   await runGuidedReviewChecks({js,key,check,sleep,click,center});
-  await runReviewPathChecks({ js, key, check, sleep, waitFor });
   await runProjectChecks({ js, key, check, sleep, waitFor, ...teamTools });
   await runImportChecks({ js, key, check, sleep, waitFor });
   await runPolishChecks({ js, check, sleep, waitFor });

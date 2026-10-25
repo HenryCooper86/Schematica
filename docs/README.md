@@ -27,7 +27,6 @@ Simplified Chinese while keeping your board open in its original tab.
 | I want to… | Read |
 | --- | --- |
 | Make my first diagram | [Build and edit a board](user-guide.md#build-and-edit-a-board) |
-| Get a board ready to hand off, one stage at a time | [Review path](user-guide.md#follow-the-review-path) |
 | Understand Checked, Failed and Unassessed | [Review the design](user-guide.md#review-the-design) |
 | Set numeric interface limits or record requirement evidence | [Engineering workflows](engineering-workflows.md) |
 | Switch between the boards kept in this browser | [Work on several projects](user-guide.md#work-on-several-projects) |
