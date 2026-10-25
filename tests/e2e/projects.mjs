@@ -8,6 +8,11 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
 
   await js(`for (const d of document.querySelectorAll('dialog[open]')) d.close(); true`);
   await setTitle('First project board');
+  check('edits reach browser storage automatically before any save or navigation action', await js(`JSON.parse(localStorage.getItem('schematica.autosave')).title === 'First project board' && document.getElementById('btn-projects').dataset.state === 'saved'`));
+  await js(`window.__beforeAutosaveReload = true; location.reload(); true`);
+  await waitFor(`!window.__beforeAutosaveReload`);
+  await ready();
+  check('automatically saved edits survive reload without a file download', await js(`document.getElementById('title').value === 'First project board' && document.getElementById('btn-projects').title.includes('Autosaved in this browser')`));
   for (const width of [1366, 1728, 1920]) {
     await resize(width, 900);
     await sleep(100);
@@ -44,6 +49,7 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
   let s = JSON.parse(await menuState());
   check('the menu lists the migrated project "main" as open, with no file backup, and cannot remove the last project', !s.hidden && s.rows.length === 1 && s.rows[0].id === 'main' && s.rows[0].active && s.rows[0].title === 'First project board' && s.rows[0].note.includes('No file backup') && s.removeDisabled === true && s.focus === 'main', JSON.stringify(s));
   check('the folder menu includes save status, file download and recovery', await js(`document.querySelector('#projects-menu .project-save-status').textContent.includes('Autosaved in this browser') && !!document.querySelector('[data-project-save]') && !!document.querySelector('[data-project-revisions]')`));
+  check('the folder explains automatic saving and labels the optional file action as a backup', await js(`document.querySelector('[data-project-save]').textContent === 'Download backup' && document.getElementById('projects-menu').textContent.includes('Changes save automatically in this browser.')`));
   await js(`document.querySelector('[data-project-revisions]').click(); true`);
   check('Review versions opens recovery and dismisses the folder menu', await js(`document.getElementById('engineering-dialog').open && document.getElementById('projects-menu').hidden && !!document.querySelector('#engineering-body [name=label]')`));
   await js(`document.getElementById('engineering-dialog').close(); true`);
@@ -54,7 +60,7 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
 
   // Saving the board to a file records a backup for this project.
   await js(`(() => { window.__clickA = HTMLAnchorElement.prototype.click; window.__projectDownload = ''; HTMLAnchorElement.prototype.click = function () { window.__projectDownload = this.download; }; document.getElementById('btn-projects').click(); document.querySelector('[data-project-save]').click(); HTMLAnchorElement.prototype.click = window.__clickA; return true; })()`);
-  check('Save a file copy downloads the board and dismisses the folder menu', await js(`window.__projectDownload.endsWith('.schematica.json') && document.getElementById('projects-menu').hidden`));
+  check('Download backup creates a file copy and dismisses the folder menu', await js(`window.__projectDownload.endsWith('.schematica.json') && document.getElementById('projects-menu').hidden`));
   await js(`document.getElementById('btn-projects').click(); true`);
   s = JSON.parse(await menuState());
   check('a file save shows as a current backup; an edit makes it stale', s.rows[0].note.includes('Backed up to a file'), JSON.stringify(s));

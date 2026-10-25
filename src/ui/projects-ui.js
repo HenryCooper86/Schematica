@@ -63,14 +63,14 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     projects.reload();
     const list = projects.list();
     menu.innerHTML = `<div class="project-save-status"><strong></strong><small></small></div>
-      <button type="button" role="menuitem" data-project-save>${esc(tr('Save a file copy'))}</button>
+      <button type="button" role="menuitem" data-project-save>${esc(tr('Download backup'))}</button>
       <button type="button" role="menuitem" data-project-revisions>${esc(tr('Review versions'))}</button>
       <div class="menu-group">${esc(tr('Projects on this device'))}</div>`
       + list.map(p => `<button type="button" role="menuitemradio" data-project="${esc(p.id)}" aria-checked="${p.active}"><span class="example-name">${esc(p.title)}</span><small>${esc(p.active ? tr('Open now') : tr('Edited {time}', { time: when(p.updatedAt) }))} · ${esc(backupText(p))}</small></button>`).join('')
       + `<div class="menu-group">${esc(tr('Actions'))}</div>
       <button type="button" role="menuitem" data-project-new>${esc(tr('New project'))}</button>
       <button type="button" role="menuitem" data-project-remove${list.length > 1 ? '' : ' disabled'}>${esc(tr('Remove this project from the browser…'))}</button>
-      <p>${esc(tr('Each project keeps its own board, autosave and revisions in this browser. Only a saved file leaves the browser.'))}</p>`;
+      <p>${esc(tr('Changes save automatically in this browser. Each project keeps its own board and revisions. Download a backup only when you want a separate file.'))}</p>`;
     label();
     const r = button.getBoundingClientRect();
     menu.hidden = false;

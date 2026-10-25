@@ -187,7 +187,7 @@ change in one tab to a different project is not a conflict for this one.
   stays open; resolve the storage or conflict problem before trying again.
 - **Remove this project from the browser…** deletes the open project's board
   and revisions after a confirmation. It is disabled while only one project
-  exists. A file saved with **Save** is the only copy outside the browser.
+  exists. **Download backup** creates a separate copy outside the browser.
 
 The board you had before projects existed is the project called by its own
 title; its storage did not move. The menu reads **No file backup**, **Backed
@@ -196,12 +196,15 @@ compares the board with the file you downloaded, not with a file on disk.
 The comparison includes report settings, review notes and saved views. Older
 backup records may appear changed until you save a fresh file copy.
 
-The folder beside the title combines projects, saving and recovery. Its menu
+Board edits save automatically in this browser about 300 milliseconds after a
+change; no save button is needed. Pending changes are also flushed when the page
+is hidden or closed. The folder beside the title combines projects, save status
+and recovery. Its menu
 shows **New board**, changes to **Saving…**
 during a write, and confirms **Autosaved in this browser** only when the board
 has been persisted. Hover over the folder for the full status or open it to see
 whether a file copy was downloaded or the board has changed since. Choose
-**Save a file copy** to download the board, or **Review versions** for recovery.
+**Download backup** only when you want a separate board file, or **Review versions** for recovery.
 These details are also available to screen readers. Browser autosave is local to
 this browser and site; it does not create a portable file or sync devices.
 Storage failures, conflicting changes and revisions that have not been saved
@@ -210,7 +213,7 @@ replace the folder's project-count badge with **!** until resolved.
 | Method | What it keeps | When to use it |
 | --- | --- | --- |
 | Browser autosave | The working board for this site in this browser | Continue after a normal reload |
-| **Save** / **Ctrl/Cmd+S** | An editable `.schematica.json` download | Keep a portable backup or move to another computer |
+| **Download backup** / **Ctrl/Cmd+S** | An editable `.schematica.json` download | Keep a portable backup or move to another computer |
 | **Engineering → Revisions → Save revision** | A named snapshot in this browser's recovery storage | Mark a milestone before experimenting |
 | Revision **Export** | A file copy of that snapshot | Retain an important milestone outside browser storage |
 
