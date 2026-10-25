@@ -1,6 +1,10 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+# The deploy script passes the release commit so the server can serve its
+# files under an immutable per-release path; a local build leaves it empty.
+ARG SCHEMATICA_RELEASE=
+ENV SCHEMATICA_RELEASE=$SCHEMATICA_RELEASE
 COPY package.json index.html guide.html ./
 COPY server ./server
 COPY src ./src

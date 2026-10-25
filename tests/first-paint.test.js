@@ -60,3 +60,26 @@ test('both pages set the saved theme before the stylesheet loads, with the key t
 test('Caddy compresses what it proxies', () => {
   for (const name of ['deploy/Caddyfile', 'deploy/Caddyfile.ip']) assert.match(read(name), /^\s*encode zstd gzip$/m, name);
 });
+
+test('every module in each page\'s static import graph is preloaded, in discovery order', async () => {
+  const { PAGES, renderPage, moduleGraph } = await import('../scripts/modulepreload.mjs');
+  for (const [page, entry] of Object.entries(PAGES)) {
+    const html = read(page);
+    assert.equal(renderPage(html, entry), html, `${page} is current; run node scripts/modulepreload.mjs`);
+    const links = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
+    assert.deepEqual(links, moduleGraph(entry));
+    assert.equal(links[0], entry, 'the entry module leads');
+    assert.ok(html.indexOf('<link rel="stylesheet"') < html.indexOf('rel="modulepreload"'), `${page}: the stylesheet is requested first`);
+    assert.ok(!links.some((l) => l.includes('document-readers.js') || l.includes('/vendor/')), 'lazy readers and vendor code stay on demand');
+  }
+  assert.ok(moduleGraph('src/main.js').includes('src/ai/runtime.js'), 'the generated runtime module is in the graph');
+});
+
+test('the release verifier accepts a page served under a per-release path', async () => {
+  const { normalizePage } = await import('../scripts/verify-release.mjs');
+  const committed = read('index.html');
+  const served = committed.replace(/(src|href)="(src|css|vendor)\//g, '$1="r/0123456789ab/$2/');
+  assert.notEqual(served, committed);
+  assert.equal(normalizePage(served), committed);
+  assert.equal(normalizePage(committed), committed);
+});

@@ -50,7 +50,9 @@ npm run e2e
 ```
 
 The first command runs Node tests. Lint checks syntax, local imports, browser
-module reachability and whitespace. The browser suite needs an installed Chrome
+module reachability and whitespace, and that the `modulepreload` links in
+`index.html` and `guide.html` match each page's import graph (regenerate them
+with `node scripts/modulepreload.mjs` after adding or removing a module). The browser suite needs an installed Chrome
 or Chromium; set `CHROME_PATH` if it cannot be found. Tests use isolated fixtures
 and a scripted assistant provider rather than a paid model key.
 

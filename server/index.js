@@ -1,7 +1,7 @@
 import { createTeamService } from './team-api.js';
 import { fetchPublicSource, WEB_TIMEOUT_MS } from './web.js';
 import { createServer } from 'node:http';
-import { realpath, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -132,9 +132,18 @@ const CVE_BODY_LIMIT = 4 * 1024 * 1024;
 export function createAppServer({
   teamService = null, root = ROOT, fetchImpl = globalThis.fetch, baseUrls = DEFAULT_BASE_URLS, webFetch = fetchPublicSource,
   publicOrigin = '', maxBodyBytes = 8 * 1024 * 1024, timeoutMs = 120_000, idleTimeoutMs = 120_000, maxConcurrent = 16,
-  cveSource = null,
+  cveSource = null, release = '',
 } = {}) {
   const allowed = baseUrls.map(parseBase);
+  // A deployed release serves its scripts, styles and vendor files under
+  // r/<commit12>/ with a one-year immutable lifetime, and rewrites the pages
+  // to point there. The pages stay on the revalidated path, so the next
+  // release is picked up on the next load while unchanged files never leave
+  // the browser cache. Local runs (no release) serve everything as committed.
+  if (release && !/^[0-9a-f]{40}$/.test(release)) throw new Error('SCHEMATICA_RELEASE must be a full Git commit.');
+  const releasePrefix = release ? `r/${release.slice(0, 12)}/` : '';
+  const RELEASE_PATH = /^\/r\/([0-9a-f]{12})\/((?:src|css|vendor)\/.+)$/;
+  const pageFor = (html) => releasePrefix ? html.replace(/(src|href)="(src|css|vendor)\//g, `$1="${releasePrefix}$2/`) : html;
   const publicUrl = publicOrigin ? new URL(publicOrigin) : null;
   if (publicUrl && (!['https:', 'http:'].includes(publicUrl.protocol) || publicUrl.username || publicUrl.password
     || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash)) throw new Error('PUBLIC_ORIGIN must be a website origin, such as https://schematica.example.com.');
@@ -296,13 +305,16 @@ export function createAppServer({
         res.end(req.method === 'HEAD' ? undefined : '{"status":"ok"}');
         return;
       }
-      if (url.pathname === '/src/ai/runtime.js') {
+      let pathname;
+      try { pathname = decodeURIComponent(url.pathname); } catch { throw error(400, 'Invalid URL.'); }
+      let immutable = false;
+      const versioned = releasePrefix ? pathname.match(RELEASE_PATH) : null;
+      if (versioned) { pathname = '/' + versioned[2]; immutable = true; }
+      if (pathname === '/src/ai/runtime.js') {
         res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' });
         res.end(req.method === 'HEAD' ? undefined : `export const BACKEND = true;\nexport const CVE_PROXY = ${cveSource ? 'true' : 'false'};\n`);
         return;
       }
-      let pathname;
-      try { pathname = decodeURIComponent(url.pathname); } catch { throw error(400, 'Invalid URL.'); }
       if (pathname === '/') pathname = '/index.html';
       // Serve public assets only, never repository metadata, server source,
       // deployment configuration, credentials, tests, or directory listings.
@@ -319,13 +331,14 @@ export function createAppServer({
       // is weak so the proxy may serve the same file compressed.
       const modified = new Date(Math.floor(info.mtimeMs / 1000) * 1000);
       const etag = `W/"${info.size.toString(16)}-${modified.getTime().toString(16)}"`;
-      const validators = { 'cache-control': 'no-cache', etag, 'last-modified': modified.toUTCString() };
+      const validators = { 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache', etag, 'last-modified': modified.toUTCString() };
       const tags = req.headers['if-none-match'];
       const since = Date.parse(req.headers['if-modified-since'] || '');
       const fresh = tags ? tags.split(',').some((t) => { t = t.trim(); return t === etag || t === '*'; }) : modified.getTime() <= since;
       if (fresh) { res.writeHead(304, validators); res.end(); return; }
       res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators });
       if (req.method === 'HEAD') res.end();
+      else if (releasePrefix && pathname.endsWith('.html')) res.end(pageFor(await readFile(path, 'utf8')));
       else await pipeline(createReadStream(path), res);
     } catch (err) {
       if (res.headersSent || res.destroyed) res.destroy();
@@ -348,6 +361,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     teamService,
     cveSource: parseCveSource(process.env.CVE_SOURCE_URL || '', process.env.CVE_SOURCE_HEADERS || ''),
     publicOrigin: process.env.PUBLIC_ORIGIN || '',
+    release: process.env.SCHEMATICA_RELEASE || '',
     baseUrls: [...DEFAULT_BASE_URLS, ...(process.env.AI_BASE_URLS || '').split(',').map((s) => s.trim()).filter(Boolean)],
   });
   const host = process.env.HOST || '127.0.0.1';

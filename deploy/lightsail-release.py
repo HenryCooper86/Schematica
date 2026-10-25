@@ -164,7 +164,9 @@ def deploy(sha, token):
         run('docker', 'tag', old_image, rollback_tag)
         override = Path(scratch) / 'rollback.yaml'
         override.write_text(f'services:\n  app:\n    image: {rollback_tag}\n    pull_policy: never\n')
-        compose(release, 'build', 'app')
+        # The image carries its commit so the app serves immutable per-release
+        # asset paths; a restart by hand keeps it without any environment.
+        compose(release, 'build', '--build-arg', f'SCHEMATICA_RELEASE={sha}', 'app')
         run('docker', 'run', '--rm', '--network', 'none', '--read-only',
             '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
             '--tmpfs', '/tmp:rw,nosuid,nodev', '--entrypoint', 'node',

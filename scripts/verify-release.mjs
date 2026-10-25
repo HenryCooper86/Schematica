@@ -4,6 +4,8 @@ import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const hash=data=>createHash('sha256').update(data).digest('hex');
+// A deployed server points its pages at r/<commit12>/ for immutable caching; the committed page is the same once that prefix is removed.
+export const normalizePage=html=>html.replace(/((?:src|href)=")r\/[0-9a-f]{12}\/((?:src|css|vendor)\/)/g,'$1$2');
 export async function verifySite({base,commit,assets,health=false,revision=false}){
  const root=new URL(base);if(!['https:','http:'].includes(root.protocol)||root.username||root.password||root.search||root.hash)throw Error('Expected a public site base URL.');
  if(!/^[a-f0-9]{40}$/.test(commit))throw Error('Expected a full Git commit.');
@@ -20,7 +22,7 @@ export async function verifySite({base,commit,assets,health=false,revision=false
  };
  if(revision)await check('revision.json',body=>JSON.parse(body).commit===commit);
  if(health)await check('healthz',body=>JSON.parse(body).status==='ok');
- for(const asset of assets)await check(asset.path,body=>hash(body)===asset.sha256);
+ for(const asset of assets)await check(asset.path,body=>hash(asset.path.endsWith('.html')?normalizePage(body.toString('utf8')):body)===asset.sha256);
  return {site:root.href,commit,passed:checks.every(c=>c.passed)&&checks.length>0,checks};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

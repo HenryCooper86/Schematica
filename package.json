@@ -11,7 +11,7 @@
     "start": "node server/index.js",
     "test": "node --test",
     "check:source": "node scripts/check-source.mjs",
-    "lint": "npm run check:source",
+    "lint": "npm run check:source && node scripts/modulepreload.mjs --check",
     "e2e": "node tests/e2e/smoke.mjs",
     "acceptance": "node tests/acceptance/run.mjs",
     "check:board": "node scripts/check-board.mjs",

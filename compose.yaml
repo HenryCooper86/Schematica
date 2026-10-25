@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        SCHEMATICA_RELEASE: ${SCHEMATICA_RELEASE:-}
     restart: unless-stopped
     init: true
     environment:

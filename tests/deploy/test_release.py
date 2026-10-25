@@ -98,6 +98,10 @@ class ReleaseTests(unittest.TestCase):
                     release.deploy(SHA, TOKEN)
                     self.assertEqual((base / 'current' / 'REVISION').read_text().strip(), SHA)
                     self.assertEqual((base / 'current' / '.env').read_text(), 'SCHEMATICA_DOMAIN=bionicloud.net\n')
+                builds = [c for c in calls if c[1][0] == 'build']
+                if builds:
+                    self.assertEqual(builds[0][1], ('build', '--build-arg', f'SCHEMATICA_RELEASE={SHA}', 'app'),
+                                     'the image carries the release commit for immutable asset paths')
                 rollback = [c for c in calls if c[0] == previous and c[1][0] == 'up']
                 if failure in ('tests', 'gate'):
                     self.assertFalse(any(c[1][0] == 'up' for c in calls))

@@ -115,3 +115,45 @@ test('static files carry validators and a conditional request gets a 304',async 
   const head=await fetch(origin+'/css/style.css',{method:'HEAD'});
   assert.equal(head.status,200); assert.ok(head.headers.get('etag')); await head.arrayBuffer();
 });
+test('a release serves its files under an immutable per-release path and points the pages at it',async t=>{
+  const sha='c0ffee'.repeat(6)+'abcd';
+  const server=createAppServer({release:sha});
+  server.listen(0,'127.0.0.1'); await once(server,'listening');
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  const prefix='r/'+sha.slice(0,12)+'/';
+  const html=await (await fetch(origin+'/')).text();
+  assert.ok(html.includes(`<script type="module" src="${prefix}src/main.js"></script>`),'the entry module moves under the release path');
+  assert.ok(html.includes(`<link rel="stylesheet" href="${prefix}css/style.css">`),'so does the stylesheet');
+  assert.ok(html.includes(`<link rel="modulepreload" href="${prefix}src/main.js">`),'and every preload');
+  assert.ok(!/(?:src|href)="(?:src|css|vendor)\//.test(html),'nothing is left on the revalidated path');
+  const guide=await (await fetch(origin+'/guide.html')).text();
+  assert.ok(guide.includes(`src="${prefix}src/guide.js"`)&&guide.includes('<a href="./"'),'the guide is rewritten the same way and page links stay');
+  const page=await fetch(origin+'/');
+  assert.equal(page.headers.get('cache-control'),'no-cache','the page itself is still revalidated'); await page.arrayBuffer();
+  const mod=await fetch(origin+'/'+prefix+'src/main.js');
+  assert.equal(mod.status,200);
+  assert.equal(mod.headers.get('cache-control'),'public, max-age=31536000, immutable');
+  assert.equal(mod.headers.get('content-type'),'text/javascript; charset=utf-8');
+  assert.ok(mod.headers.get('etag'));
+  assert.equal((await mod.text()).length,(await (await fetch(origin+'/src/main.js')).text()).length,'same bytes as the plain path');
+  const plain=await fetch(origin+'/src/main.js');
+  assert.equal(plain.headers.get('cache-control'),'no-cache','the plain path keeps revalidating for old tabs and the deploy check'); await plain.arrayBuffer();
+  const runtime=await fetch(origin+'/'+prefix+'src/ai/runtime.js');
+  assert.equal(runtime.status,200);
+  assert.equal(runtime.headers.get('cache-control'),'no-store','the generated runtime flags follow the server config, not the release');
+  assert.match(await runtime.text(),/BACKEND = true/);
+  for(const path of ['/r/'+sha.slice(0,12)+'/server/index.js','/r/'+sha.slice(0,12)+'/index.html','/r/'+sha.slice(0,12)+'/../src/main.js','/r/zz/src/main.js','/r/'+sha.slice(0,12)+'/']) {
+    const res=await fetch(origin+path); assert.equal(res.status,404,path); await res.arrayBuffer();
+  }
+  const other=await fetch(origin+'/r/'+'0'.repeat(12)+'/src/main.js');
+  assert.equal(other.status,200,'a tab loaded before a deploy may still fetch under its own prefix'); await other.arrayBuffer();
+  const plainServer=createAppServer();
+  plainServer.listen(0,'127.0.0.1'); await once(plainServer,'listening');
+  t.after(()=>new Promise(resolve=>{plainServer.close(resolve);plainServer.closeAllConnections();}));
+  const local=await (await fetch(`http://127.0.0.1:${plainServer.address().port}/`)).text();
+  assert.ok(local.includes('src="src/main.js"'),'without a release the pages are served as committed');
+  const none=await fetch(`http://127.0.0.1:${plainServer.address().port}/r/${sha.slice(0,12)}/src/main.js`);
+  assert.equal(none.status,404,'no release, no release paths'); await none.arrayBuffer();
+  assert.throws(()=>createAppServer({release:'not-a-sha'}),/SCHEMATICA_RELEASE/);
+});
