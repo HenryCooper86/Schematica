@@ -79,7 +79,9 @@ html[data-theme="light"] #toolbar #btn-projects[data-state=error] { color: #9240
 #projects-menu button { display: block; width: 100%; background: none; border: none; border-radius: 7px; padding: 7px 10px; cursor: pointer; font-size: 12.5px; font-family: inherit; color: var(--text); text-align: left; }
 #projects-menu button:hover, #projects-menu button:focus-visible { background: var(--bg3); outline: none; }
 #projects-menu button:disabled { opacity: .5; cursor: default; }
-#projects-menu button[aria-checked="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+#projects-menu button[aria-checked="true"], #projects-menu button[aria-checked="true"]:hover { background: var(--accent-dim); }
+#projects-menu button[aria-checked="true"] .example-name { color: #7dd3fc; }
+html[data-theme="light"] #projects-menu button[aria-checked="true"] .example-name { color: #0369a1; }
 #projects-menu button small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 #projects-menu .menu-group { margin: 8px 10px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--faint); user-select: none; }
 #projects-menu .menu-group:first-child { margin-top: 4px; }
