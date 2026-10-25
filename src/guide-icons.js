@@ -1,5 +1,6 @@
 // Editor symbols used by the illustrated guide.
 export const GUIDE_ICONS = {
+  "recovery-status": "Saving…",
   "select": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M5 2l9 6.5-4.6 1L7.5 14z\"/></svg>",
   "wire": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M4 14c5 0 5-10 10-10\"/><circle cx=\"4\" cy=\"14\" r=\"1.8\"/><circle cx=\"14\" cy=\"4\" r=\"1.8\"/></svg>",
   "zone": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M3 6V3h3 M12 3h3v3 M15 12v3h-3 M6 15H3v-3\"/></svg>",

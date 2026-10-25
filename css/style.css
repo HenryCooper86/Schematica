@@ -157,7 +157,8 @@ html[data-theme="light"] #more-menu { background: #fff; box-shadow: 0 12px 32px 
    Narrower windows wrap the groups; wider ones retain the roomier spacing. */
 @media (min-width: 1366px) and (max-width: 1699px) {
   #app #toolbar { gap: 4px; }
-  #app #toolbar :is(button, a) { padding-inline: 4px; }
+  #app #toolbar :is(button, a) { padding-inline: 3px; }
+  #project-heading { width: 160px; }
 }
 
 /* ---- Palette ---- */
