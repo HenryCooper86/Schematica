@@ -3,12 +3,43 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EXAMPLES } from '../src/examples.js';
 import { deserialize } from '../src/serialize.js';
-import { newDoc } from '../src/state.js';
+import { newDoc, Store } from '../src/state.js';
+import { groupSubsystem } from '../src/subsystems.js';
 import { reviewPath } from '../src/review-path.js';
 import { interfaceCompatibility } from '../src/interface-checks.js';
 
 const seeded = () => deserialize(readFileSync(new URL('../docs/validation/study/seeded-review-board.schematica.json', import.meta.url), 'utf8')).doc;
 const byId = (path, stage) => path.stages.find(s => s.id === stage);
+
+test('nested findings retain their scope and local interface or requirement IDs', () => {
+  const store = new Store(seeded());
+  const wrapper = groupSubsystem(store, store.doc.nodes.map(n => n.id), 'Subsystem');
+  const targets = byId(reviewPath(store.doc), 'resolve').items.map(i => i.target);
+  assert.ok(targets.some(t => t.type === 'interface' && t.wire === 'w2' && t.scope?.[0] === wrapper));
+  assert.ok(targets.some(t => t.type === 'requirement' && t.record === 'REQ-2' && t.scope?.[0] === wrapper));
+});
+
+test('grouping a connected, declared design does not reset Prepare to an empty board', () => {
+  const store = new Store(structuredClone(EXAMPLES.find(e => e.id === 'declared-uart-reference').doc));
+  groupSubsystem(store, store.doc.nodes.map(n => n.id), 'Complete UART design');
+  const path = reviewPath(store.doc);
+  assert.equal(byId(path, 'prepare').done, true);
+  assert.equal(path.current, 'check');
+});
+
+test('missing nested declarations offer a scoped Declare action with the local wire ID', () => {
+  const store = new Store(structuredClone(EXAMPLES.find(e => e.id === 'declared-uart-reference').doc));
+  const wrapper = groupSubsystem(store, store.doc.nodes.map(n => n.id), 'UART design');
+  const child = store.doc.nodes[0].subsystem.doc;
+  const wire = child.wires[0];
+  delete wire.spec;
+  const prepare = byId(reviewPath(store.doc), 'prepare');
+  const declaration = prepare.items.find(i => !i.done && i.target?.type === 'interface');
+  assert.ok(declaration, 'the missing declaration must have an actionable row');
+  assert.equal(declaration.target.wire, wire.id);
+  assert.deepEqual(declaration.target.scope, [wrapper]);
+  assert.ok(declaration.target.field);
+});
 
 test('an empty board starts at Prepare with the three building steps open', () => {
   const path = reviewPath(newDoc());

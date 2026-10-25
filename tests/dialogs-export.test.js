@@ -5,8 +5,8 @@ import { initDialogs } from '../src/ui/dialogs.js';
 import { setThemePreference } from '../src/theme.js';
 import { initI18n, setLang } from '../src/i18n.js';
 
-function setup(t, { confirmClear = true } = {}) {
-  const elements = new Map(), downloads = [], images = [];
+function setup(t, { confirmClear = true, rootDoc = null } = {}) {
+  const elements = new Map(), downloads = [], images = [], blobs = [], events = [];
   const replace = (key, value) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, key);
     Object.defineProperty(globalThis, key, { configurable: true, value });
@@ -14,22 +14,26 @@ function setup(t, { confirmClear = true } = {}) {
   };
   const get = id => {
     if (!elements.has(id)) elements.set(id, {
-      value: '', checked: false, files: [], classList: { add() {}, remove() {} },
+      value: '', checked: false, files: [], dataset: {}, classList: { add() {}, remove() {} },
       addEventListener(event, fn) { this[event] = fn; }, close() {}, append() {}, setAttribute() {},
+      showModal() { this.open = true; }, querySelector: () => null, querySelectorAll: () => [],
     });
     return elements.get(id);
   };
   const context = { drawImage() {}, fillRect() {}, scale() {} };
   replace('confirm', () => confirmClear);
   replace('document', {
-    getElementById: get, querySelectorAll: () => [],
+    getElementById: get, dispatchEvent: event => events.push(event),
+    querySelectorAll: selector => selector === '[data-check-mode]' ? ['design', 'readiness', 'layout', 'power'].map(mode => {
+      const button = get(`mode-${mode}`); button.dataset.checkMode = mode; return button;
+    }) : [],
     createElement: tag => tag === 'canvas' ? { getContext: () => context, toBlob: fn => fn(new Blob(['pixels'])) }
       : { click() { downloads.push(this.download); }, dataset: {}, setAttribute() {}, append() {} },
   });
   replace('Image', class {
     constructor() { images.push(this); this.width = 16; this.height = 16; }
   });
-  t.mock.method(URL, 'createObjectURL', () => 'blob:export-test');
+  t.mock.method(URL, 'createObjectURL', blob => { blobs.push(blob); return 'blob:export-test'; });
   t.mock.method(URL, 'revokeObjectURL', () => {});
   t.mock.method(globalThis, 'setTimeout', () => 1);
   t.mock.method(globalThis, 'clearTimeout', () => {});
@@ -37,10 +41,35 @@ function setup(t, { confirmClear = true } = {}) {
   t.after(() => { setLang('en'); setThemePreference('system'); });
   const store = new Store(newDoc('Original board'));
   store.doc.nodes.push({ id: 'part', kind: 'mcu', label: 'Original part', x: 0, y: 0, locked: true });
-  initDialogs({ store });
+  const dialogs = initDialogs({ store, getRootDoc: () => rootDoc || store.doc });
   get('export-w').value = '16'; get('export-h').value = '16'; get('export-theme').value = 'current';
-  return { store, get, downloads, images };
+  return { store, get, downloads, images, blobs, events, dialogs };
 }
+
+test('saving inside a subsystem names and serializes the root board', async t => {
+  const h = setup(t, { rootDoc: newDoc('Whole project') });
+  h.get('btn-save').click();
+  assert.deepEqual(h.downloads, ['Whole_project.schematica.json']);
+  assert.equal(JSON.parse(await h.blobs[0].text()).title, 'Whole project');
+});
+
+test('only completed design/readiness checks announce the checked document', t => {
+  const h = setup(t);
+  h.get('btn-check').click();
+  assert.equal(h.events.length, 1);
+  assert.equal(h.events[0].type, 'schematica:design-checked');
+  assert.deepEqual(h.events[0].detail.doc, h.store.doc);
+  for (const mode of ['layout', 'power']) {
+    h.get(`mode-${mode}`).click();
+    h.get('btn-check').click();
+    assert.equal(h.events.length, 1, `${mode} is not a design check`);
+  }
+  h.get('mode-readiness').click();
+  assert.equal(h.events.length, 2);
+  h.get('mode-layout').click();
+  h.dialogs.runChecks();
+  assert.equal(h.events.length, 3, 'Review can explicitly run design checks regardless of the last dialog mode');
+});
 
 test('Clear board keeps the project name and honors cancellation and replacement guards', t => {
   const h = setup(t);

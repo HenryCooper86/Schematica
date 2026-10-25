@@ -281,14 +281,14 @@ engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation,
 const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
-initReviewPath({ store, navigation, revisions, engineering: engineeringUI, connections });
+initReviewPath({ store, navigation, revisions, engineering: engineeringUI, connections, runChecks: dialogs.runChecks });
 initProjects({ projects, store, navigation, revisions, autosave, engineering: engineeringUI });
 // Run after the project registry has recorded the downloaded file.
 document.addEventListener('schematica:board-saved', showSaveState);
 const recorder = initRecording({ svg, store });
 const journeyUI = initJourney({ svg, store, tools, render, recorder, propsPanel });
 initExamplesMenu({ store });
-const importer = initImport({ store, storage });
+const importer = initImport({ store, storage, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
 initEmptyState({ store });
 initLayoutToggles();
 initShortcuts();

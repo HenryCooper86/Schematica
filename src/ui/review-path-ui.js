@@ -12,7 +12,7 @@ import { tr, onLanguageChange } from '../i18n.js';
 
 const normalized = doc => deserialize(JSON.stringify(doc)).doc;
 
-export function initReviewPath({ store, navigation, revisions, engineering, connections }) {
+export function initReviewPath({ store, navigation, revisions, engineering, connections, runChecks }) {
   // The button ships in index.html before Check so the first paint has it.
   const button = document.getElementById('btn-review-path');
   const panel = document.createElement('aside');
@@ -23,7 +23,7 @@ export function initReviewPath({ store, navigation, revisions, engineering, conn
 
   let checked = '', exported = '', shownStage = null;
   const marks = new Map();
-  const revisionMarks = () => revisions.list().map(r => {
+  const revisionMarks = () => revisions.list().filter(r => r.durable).map(r => {
     if (!marks.has(r.id)) { try { marks.set(r.id, designFingerprint(normalized(JSON.parse(r.text)))); } catch { marks.set(r.id, null); } }
     return marks.get(r.id);
   }).filter(Boolean);
@@ -39,7 +39,7 @@ export function initReviewPath({ store, navigation, revisions, engineering, conn
   // view, a second notice for one edit) costs one serialisation.
   let remembered = null;
   function hiddenStage() {
-    const key = [JSON.stringify(navigation.rootDoc()), checked, exported, ...revisions.list().map(r => r.id)].join('\u0000');
+    const key = [JSON.stringify(navigation.rootDoc()), checked, exported, ...revisions.list().map(r => `${r.id}:${r.durable}`)].join('\u0000');
     if (remembered?.key !== key) remembered = { key, stage: stageOf(current().path) };
     return remembered.stage;
   }
@@ -85,6 +85,10 @@ export function initReviewPath({ store, navigation, revisions, engineering, conn
   }
 
   function follow(target) {
+    // Targets were derived from the complete project. A child scope may
+    // contain different items with the same local IDs.
+    while (navigation.depth()) navigation.up();
+    for (const id of target.scope || []) navigation.enter(id);
     const doc = navigation.rootDoc();
     switch (target.type) {
       case 'title': document.getElementById('title').focus(); break;
@@ -93,7 +97,7 @@ export function initReviewPath({ store, navigation, revisions, engineering, conn
       case 'interface': store.setSelection([target.wire]); engineering.openTab('interfaces', { id: target.wire, field: target.field }); break;
       case 'requirement': engineering.openTab('requirements', { id: target.record, field: 'evidence' }); break;
       case 'select': store.setSelection(target.ids); break;
-      case 'check': document.getElementById('btn-check').click(); break;
+      case 'check': runChecks(); break;
       case 'package': download('architecture-review.html', reviewHTML(doc), 'text/html'); exported = designFingerprint(normalized(doc)); paint(); break;
       default: break;
     }
@@ -106,8 +110,12 @@ export function initReviewPath({ store, navigation, revisions, engineering, conn
     paint();
     if (!panel.hidden) panel.querySelector('[data-stage][aria-current="step"]')?.focus();
   });
-  // Any check counts, including the toolbar's own button.
-  document.getElementById('btn-check').addEventListener('click', () => { checked = designFingerprint(normalized(navigation.rootDoc())); paint(); });
+  // Opening Layout or Power is not a design check. A subsystem check cannot
+  // certify its parent: only the exact root document that was checked counts.
+  document.addEventListener('schematica:design-checked', event => {
+    const mark = designFingerprint(normalized(event.detail.doc));
+    if (mark === designFingerprint(normalized(navigation.rootDoc()))) { checked = mark; paint(); }
+  });
   document.addEventListener('schematica:review-exported', () => { exported = designFingerprint(normalized(navigation.rootDoc())); paint(); });
   store.subscribe(() => { if (!store.isDragging()) paint(); }, { documentOnly: true });
   revisions.subscribe?.(() => paint());

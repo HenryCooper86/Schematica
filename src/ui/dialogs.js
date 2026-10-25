@@ -17,10 +17,11 @@ import { toast, openModal, downloadCSV } from './press.js';
 import { tr, trd, onLanguageChange } from '../i18n.js';
 
 export function initDialogs({ store, getRootDoc = () => store.doc }) {
-  const safeName = (ext) => `${(store.doc.title || 'schematica').replace(/[^\w-]+/g, '_')}${ext}`;
+  const safeName = (ext, doc = store.doc) => `${(doc.title || 'schematica').replace(/[^\w-]+/g, '_')}${ext}`;
 
   function saveJSON() {
-    download(safeName('.schematica.json'), serialize(getRootDoc()), 'application/json');
+    const doc = getRootDoc();
+    download(safeName('.schematica.json', doc), serialize(doc), 'application/json');
     // The project registry records this as the board's file backup.
     document.dispatchEvent(new CustomEvent('schematica:board-saved'));
   }
@@ -215,11 +216,12 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     return level === 'info' ? tr('INFO') : tr('WARNING');
   };
   let drcMode = 'design';
-  for (const btn of document.querySelectorAll('[data-check-mode]')) btn.addEventListener('click', () => {
-    drcMode = btn.dataset.checkMode;
-    for (const tab of document.querySelectorAll('[data-check-mode]')) tab.setAttribute('aria-pressed', String(tab === btn));
+  function chooseCheckMode(mode) {
+    drcMode = mode;
+    for (const tab of document.querySelectorAll('[data-check-mode]')) tab.setAttribute('aria-pressed', String(tab.dataset.checkMode === mode));
     renderDRC();
-  });
+  }
+  for (const btn of document.querySelectorAll('[data-check-mode]')) btn.addEventListener('click', () => chooseCheckMode(btn.dataset.checkMode));
   // An info finding reports a measurement, not a defect: a runtime estimate is
   // nothing for the assistant to repair. Layout findings keep their own rule.
   // Findings that need the author's intent get no Fix: the assistant could
@@ -323,6 +325,9 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
         document.dispatchEvent(new CustomEvent('schematica:fix-finding', { detail: finding }));
       });
     });
+    if (drcMode === 'design' || drcMode === 'readiness') {
+      document.dispatchEvent(new CustomEvent('schematica:design-checked', { detail: { doc: structuredClone(store.doc) } }));
+    }
   }
   document.getElementById('btn-check').addEventListener('click', () => {
     renderDRC();
@@ -407,5 +412,5 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     }
   });
 
-  return { saveJSON };
+  return { saveJSON, runChecks() { chooseCheckMode('design'); openModal(drcDialog); } };
 }

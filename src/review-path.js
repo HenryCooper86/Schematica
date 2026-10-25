@@ -5,6 +5,7 @@
 // document cannot know: which design fingerprint was last checked, exported
 // and saved as a revision.
 import { checkDoc } from './drc.js';
+import { analysisDoc } from './analysis-doc.js';
 import { validationCoverage, reviewReadiness } from './validation-coverage.js';
 import { missingInterfaceDeclarations } from './interface-checks.js';
 import { interfaceChecklist } from './interface-workbench.js';
@@ -22,26 +23,41 @@ export function reviewPath(doc, { checked = '', exported = '', revisions = [] } 
   const findings = checkDoc(doc);
   const coverage = validationCoverage(doc);
   const readiness = reviewReadiness(doc, findings, coverage);
-  const wires = doc.wires.filter(w => !EXCLUDED.has(w.bus));
-  const unassessed = wires.filter(w => missingInterfaceDeclarations(doc, w).length);
+  const analyzed = analysisDoc(doc);
+  const wires = analyzed.wires.filter(w => !EXCLUDED.has(w.bus));
+  const unassessed = wires.filter(w => missingInterfaceDeclarations(analyzed, w).length);
   const untitled = !doc.title?.trim() || doc.title === tr('Untitled Board');
+  const sourceRef = (id, scoped) => {
+    const path = scoped ? JSON.parse(id) : [id];
+    return { id: path.at(-1), scope: path.slice(0, -1) };
+  };
+  const interfaceTarget = (wire, field) => {
+    const { id, scope } = sourceRef(wire.id, analyzed !== doc);
+    return { type: 'interface', wire: id, ...(field ? { field } : {}), ...(scope.length ? { scope } : {}) };
+  };
 
   const prepare = [
     { id: 'title', label: tr('Name the board'), done: !untitled, target: { type: 'title' } },
-    { id: 'parts', label: tr('Place at least two parts'), done: doc.nodes.length >= 2, target: { type: 'palette' } },
-    { id: 'wires', label: tr('Connect their ports'), done: doc.wires.length > 0, target: { type: 'connect' } },
+    { id: 'parts', label: tr('Place at least two parts'), done: analyzed.nodes.length >= 2, target: { type: 'palette' } },
+    { id: 'wires', label: tr('Connect their ports'), done: analyzed.wires.length > 0, target: { type: 'connect' } },
     ...(wires.length ? unassessed.length ? unassessed.map(w => ({
-      id: `declare:${w.id}`, label: tr('Declare {wire}', { wire: wireLabel(doc, w) }), done: false,
-      detail: missingInterfaceDeclarations(doc, w).join(', '),
-      target: { type: 'interface', wire: w.id, field: interfaceChecklist(doc, w)[0]?.field },
-    })) : [{ id: 'declared', label: tr('Every interface is declared'), done: true, target: { type: 'interface', wire: wires[0].id } }] : []),
+      id: `declare:${w.id}`, label: tr('Declare {wire}', { wire: wireLabel(analyzed, w) }), done: false,
+      detail: missingInterfaceDeclarations(analyzed, w).join(', '),
+      target: interfaceTarget(w, interfaceChecklist(analyzed, w)[0]?.field),
+    })) : [{ id: 'declared', label: tr('Every interface is declared'), done: true, target: interfaceTarget(wires[0]) }] : []),
   ];
 
   const blocking = findings.filter(f => ['error', 'warning'].includes(f.level) && f.rule !== 'interface-incomplete');
+  const fieldTarget = f => {
+    // Flattened analysis preserves the real scope in JSON-array IDs while
+    // ids names visible wrappers. Editors need the original local ID.
+    const { id, scope } = sourceRef(f.record || f.analysisIds?.[0] || f.ids[0], !!f.analysisIds);
+    return { ...(f.record ? { type: 'requirement', record: id } : { type: 'interface', wire: id, field: f.field }),
+      ...(scope.length ? { scope } : {}) };
+  };
   const resolve = blocking.map((f, i) => ({
     id: `finding:${i}`, label: f.message, done: false, level: f.level,
-    target: f.record ? { type: 'requirement', record: f.record }
-      : f.field ? { type: 'interface', wire: f.ids[0], field: f.field }
+    target: f.record || f.field ? fieldTarget(f)
       : { type: 'select', ids: f.ids },
   }));
 

@@ -20,6 +20,9 @@ export async function runReviewPathChecks({ js, key, check, sleep, waitFor, capt
   check('opening the path hides the first-project guide and lands on Check with Prepare done', !s.hidden && s.current === 'check' && s.done.includes('prepare') && s.focus === 'check' && await js(`document.getElementById('first-project').hidden`), JSON.stringify(s));
   check('the Check stage offers to run checks on this version', s.items.length === 1 && s.items[0].startsWith('○') && await js(`!!document.querySelector('#review-path [data-go="run"]')`), JSON.stringify(s));
 
+  await js(`document.querySelector('[data-check-mode="layout"]').click(); document.getElementById('btn-check').click(); true`);
+  check('Layout checks do not complete the design Check stage', await js(`document.getElementById('btn-review-path').dataset.stage === 'check'`));
+  await key('Escape', 'Escape', 27);
   await js(`document.querySelector('#review-path [data-go="run"]').click(); true`);
   check('Run checks opens the real findings dialog', await js(`document.getElementById('drc-dialog').open && document.getElementById('drc-list').textContent.includes('Required bandwidth exceeds')`));
   await key('Escape', 'Escape', 27);

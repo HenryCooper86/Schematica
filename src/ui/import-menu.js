@@ -10,10 +10,9 @@ import { toast, openModal } from './press.js';
 import { tr } from '../i18n.js';
 import { CVE_PROXY } from '../ai/runtime.js';
 
-const BOARD_KEYS = ['title', 'nodes', 'wires', 'zones', 'notes', 'journey', 'incident'];
 const MAX_FILE = 2 * 1024 * 1024;
 
-export function initImport({ store, storage = null }) {
+export function initImport({ store, storage = null, confirmReplace = () => true }) {
   const dialog = document.getElementById('import-dialog');
   const logInput = document.getElementById('import-log-input');
   if (!dialog || !logInput) return null;
@@ -26,9 +25,14 @@ export function initImport({ store, storage = null }) {
   sourceField.placeholder = CVE_SOURCES.cve;
   const serverHint = dialog.querySelector('#import-source-server');
   if (serverHint && CVE_PROXY) serverHint.hidden = false;
-  let busy = false, request = 0;
+  let busy = false, reading = false, request = 0, fileRequest = 0, logRequest = 0;
+  function cancelRequests() {
+    request++; fileRequest++; logRequest++;
+    busy = false; reading = false; build.disabled = false;
+  }
 
   function start(mode) {
+    cancelRequests();
     if (mode === 'log') { logInput.value = ''; logInput.click(); return; }
     dialog.dataset.mode = mode;
     status.textContent = '';
@@ -40,10 +44,19 @@ export function initImport({ store, storage = null }) {
   }
 
   // Replacing the board is the destructive step: ask, then one undo step.
-  function hasWork() { const d = store.doc; return !!(d.nodes.length || d.zones.length || d.notes.length || (d.journey || []).length); }
+  function hasWork() { const d = store.doc; return !!(d.nodes.length || d.wires.length || d.zones.length || d.notes.length || (d.journey || []).length || d.engineering); }
   function place(doc, name) {
-    if (hasWork() && !confirm(tr('Replace the current board with "{name}"? Anything not saved to a file is lost.', { name }))) return false;
-    store.apply((d) => { for (const key of BOARD_KEYS) { if (doc[key] === undefined) delete d[key]; else d[key] = doc[key]; } });
+    if (store.inBatch()) throw Error(tr('The board changed while the source was loading. Build again.'));
+    if (confirmReplace() === false) return false;
+    if (hasWork() && !confirm(tr('Replace the current board with "{name}"? You can undo this replacement.', { name }))) return false;
+    const replacement = structuredClone(doc);
+    store.apply(d => {
+      for (const key of Object.keys(d)) delete d[key];
+      Object.assign(d, replacement);
+      // This is a different document in the current scope, with one Undo
+      // step. Retire drafts and in-flight work tied to its predecessor.
+      store.generation++;
+    });
     store.setSelection([]);
     document.dispatchEvent(new CustomEvent('schematica:board-imported', { detail: { title: doc.title } }));
     return true;
@@ -58,35 +71,55 @@ export function initImport({ store, storage = null }) {
   });
 
   logInput.addEventListener('change', async () => {
+    const mine = ++logRequest;
     const file = logInput.files[0];
     logInput.value = '';
+    if (!file) return;
     // The read is asynchronous: a board that changed meanwhile is not the one
     // the confirmation would describe.
     const generation = store.generation, snapshot = JSON.stringify(store.doc);
     try {
+      if (store.inBatch()) throw Error(tr('The board changed while the file was loading. Open the file again.'));
       const result = reconstructIncident(parseIncidentLog(await readFile(file)));
-      if (store.generation !== generation || JSON.stringify(store.doc) !== snapshot) throw Error(tr('The board changed while the file was loading. Open the file again.'));
+      if (mine !== logRequest) return;
+      if (store.inBatch() || store.generation !== generation || JSON.stringify(store.doc) !== snapshot) throw Error(tr('The board changed while the file was loading. Open the file again.'));
       if (!place(result.doc, result.doc.title)) return;
       toast(tr('Rebuilt "{title}": {steps} step(s) in {phases} phase(s). Press Replay incident to play it on a clock.', { title: result.doc.title, steps: result.timeline.length, phases: result.phases.length }));
-    } catch (error) { toast(error.message); }
+    } catch (error) { if (mine === logRequest) toast(error.message); }
   });
 
   fileField.addEventListener('change', async () => {
-    try { textField.value = await readFile(fileField.files[0]); status.textContent = tr('Loaded {name}.', { name: fileField.files[0].name }); status.classList.remove('error'); } catch (error) { report(error); }
+    const mine = ++fileRequest, file = fileField.files[0], original = textField.value;
     fileField.value = '';
+    reading = false; build.disabled = busy;
+    if (!file) return;
+    reading = true; build.disabled = true;
+    try {
+      const text = await readFile(file);
+      if (mine !== fileRequest || textField.value !== original) return;
+      textField.value = text;
+      note(tr('Loaded {name}.', { name: file.name }));
+    } catch (error) { if (mine === fileRequest) report(error); }
+    finally { if (mine === fileRequest) { reading = false; build.disabled = busy; } }
+  });
+  textField.addEventListener('input', () => {
+    fileRequest++; reading = false; build.disabled = busy;
   });
 
   function report(error) { status.textContent = error.message; status.classList.add('error'); }
   function note(message) { status.textContent = message; status.classList.remove('error'); }
 
   async function run() {
-    if (busy) return;
+    if (busy || reading) return;
     const mode = dialog.dataset.mode, mine = ++request;
+    const generation = store.generation, snapshot = JSON.stringify(store.doc);
+    const sourceVersion = fileRequest, input = JSON.stringify([idField.value, textField.value, sourceField.value]);
     const source = sourceField.value.trim();
     write(CVE_SOURCE_KEY, source);
     busy = true;
     build.disabled = true;
     try {
+      if (store.inBatch()) throw Error(tr('The board changed while the source was loading. Build again.'));
       let record, steps = [], writeup = '';
       if (mode === 'cve') {
         const id = cveId(idField.value);
@@ -107,6 +140,10 @@ export function initImport({ store, storage = null }) {
         if (!steps.length) note(tr('No numbered steps, commands or request lines were found; the board shows the record alone.'));
       }
       if (mine !== request) return;
+      if (store.inBatch() || store.generation !== generation || JSON.stringify(store.doc) !== snapshot)
+        throw Error(tr('The board changed while the source was loading. Build again.'));
+      if (sourceVersion !== fileRequest || JSON.stringify([idField.value, textField.value, sourceField.value]) !== input)
+        throw Error(tr('The source changed while loading. Build again.'));
       const { doc, assumptions } = buildCveExplainer(record, { steps, writeup });
       if (!place(doc, doc.title)) { note(tr('The current board was kept.')); return; }
       dialog.close();
@@ -115,18 +152,18 @@ export function initImport({ store, storage = null }) {
     } catch (error) {
       if (mine === request) report(error);
     } finally {
-      if (mine === request) { busy = false; build.disabled = false; }
+      if (mine === request) { busy = false; build.disabled = reading; }
     }
   }
   build.addEventListener('click', (e) => { e.preventDefault(); run(); });
   dialog.addEventListener('submit', (e) => { e.preventDefault(); run(); });
   idField.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
-  el('import-cancel').addEventListener('click', (e) => { e.preventDefault(); request += 1; busy = false; build.disabled = false; dialog.close(); });
+  el('import-cancel').addEventListener('click', (e) => { e.preventDefault(); cancelRequests(); dialog.close(); });
   // A dialog's close event arrives in a queued task. When the dialog was
   // reopened and a build started before that task ran (Cancel, then Build
   // from the Assistant row on a busy machine), the stale event must not
   // cancel the run in flight, which would leave the dialog open on its
   // "fetching…" line forever.
-  dialog.addEventListener('close', () => { if (dialog.open) return; request += 1; busy = false; build.disabled = false; });
+  dialog.addEventListener('close', () => { if (!dialog.open) cancelRequests(); });
   return { start };
 }
