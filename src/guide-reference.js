@@ -14,7 +14,7 @@ const svg = (body, box = 18) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="t
 const symbol = key => {
   if (key === 'btn-rec') return '<span class="guide-record-dot"></span>Rec';
   if (key === 'btn-lang') return getLang() === 'zh' ? 'EN' : '中文';
-  if (key === 'btn-examples') return esc(trd('Examples')) + ' ▾';
+  if (key === 'btn-examples') return esc(trd('Examples'));
   const markup = GUIDE_ICONS[key];
   return markup?.startsWith('<svg') ? markup : esc(trd(markup || key));
 };

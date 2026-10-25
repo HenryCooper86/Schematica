@@ -58,9 +58,9 @@ export function initExamplesMenu({ store }) {
     });
     setTimeout(() => {
       dismiss = (ev) => {
-        // The button holds a caret span: a press on it targets the span, not
-        // the button, and an identity test would close the menu here and let
-        // the button's own click reopen it.
+        // A press on the button must not close the menu here, or the
+        // button's own click would reopen it. contains() also covers any
+        // child element the button gains later.
         if (!menu.contains(ev.target) && !btn.contains(ev.target)) close();
       };
       window.addEventListener('pointerdown', dismiss);
