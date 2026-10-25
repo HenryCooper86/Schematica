@@ -102,3 +102,22 @@ for (const [button, extension] of [['export-png-go', 'png'], ['export-pdf-go', '
     assert.deepEqual(h.downloads, [`Original_board.${extension}`]);
   });
 }
+
+test('Share link copies nothing from an empty board and names no character count', async t => {
+  const empty = setup(t, { rootDoc: newDoc('Empty') });
+  const copied = [];
+  for (const [key, value] of [['navigator', { clipboard: { writeText: async text => copied.push(text) } }], ['location', { origin: 'https://example.test', pathname: '/' }]]) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+  }
+  await empty.get('btn-share').click();
+  assert.deepEqual(copied, []);
+  assert.equal(empty.get('toast').textContent, 'Nothing to share yet: add a part first.');
+
+  const full = setup(t);
+  await full.get('btn-share').click();
+  assert.equal(copied.length, 1);
+  assert.match(copied[0], /^https:\/\/example\.test\/#[dj]=/);
+  assert.equal(full.get('toast').textContent, 'Share link copied.');
+});

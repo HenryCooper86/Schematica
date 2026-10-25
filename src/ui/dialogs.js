@@ -372,9 +372,14 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
 
   // ---- Share link ----
   document.getElementById('btn-share').addEventListener('click', async () => {
+    const root = getRootDoc();
+    if (!root.nodes.length && !(root.zones || []).length && !(root.notes || []).length) {
+      toast(tr('Nothing to share yet: add a part first.'));
+      return;
+    }
     let fragment;
     try {
-      fragment = await encodeShare(getRootDoc());
+      fragment = await encodeShare(root);
     } catch (error) {
       toast(error.message);
       return;
@@ -382,7 +387,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     try {
       const url = `${location.origin}${location.pathname}#${fragment}`;
       await navigator.clipboard.writeText(url);
-      toast(tr('Share link copied to clipboard ({n} characters).', { n: url.length.toLocaleString() }));
+      toast(tr('Share link copied.'));
     } catch {
       toast(tr('Could not copy the share link - your browser blocked clipboard access.'));
     }
