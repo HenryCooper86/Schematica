@@ -25,9 +25,9 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     document.dispatchEvent(new CustomEvent('schematica:board-saved'));
   }
 
-  document.getElementById('btn-new').addEventListener('click', () => {
-    if (confirm(tr('Clear the board? Anything not saved to a file is lost.'))) {
-      store.replaceDoc(newDoc());
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    if (confirm(tr('Clear this project’s board? Download a file copy first if you need to keep it.'))) {
+      store.replaceDoc(newDoc(getRootDoc().title));
     }
   });
   document.getElementById('btn-save').addEventListener('click', saveJSON);

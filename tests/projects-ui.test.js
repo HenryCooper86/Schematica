@@ -24,7 +24,8 @@ function setup(t) {
     getBoundingClientRect: () => ({ left: 0, bottom: 20, width: 200, height: 200 }),
     querySelector(selector) { if (!buttons.has(selector)) buttons.set(selector, element()); return buttons.get(selector); },
     querySelectorAll: () => [] });
-  const menu = element(), button = element(), notice = element();
+  const menu = element(), button = element(), notice = element(), newButton = element();
+  newButton.addEventListener = (event, handler) => { if (event === 'click') newButton.click = handler; };
   const switchButton = { ...element(), dataset: { project: second.id } };
   menu.querySelectorAll = () => [switchButton];
   const replace = (key, value) => {
@@ -33,7 +34,7 @@ function setup(t) {
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
   };
   replace('document', { body: { append() {} }, createElement: () => menu,
-    getElementById: id => id === 'toast' ? notice : button, addEventListener() {} });
+    getElementById: id => id === 'toast' ? notice : id === 'btn-new' ? newButton : button, addEventListener() {} });
   replace('window', { innerWidth: 1000, innerHeight: 800, addEventListener() {}, removeEventListener() {} });
   replace('history', { replaceState() { hashClears++; } });
   replace('location', { pathname: '/', search: '' });
@@ -42,10 +43,27 @@ function setup(t) {
   t.mock.method(globalThis, 'clearTimeout', () => {});
   const ui = initProjects({ projects, store, navigation: { rootDoc: () => store.doc }, autosave,
     revisions: { purge: async () => { purges++; } }, reload: () => { reloads++; } });
-  return { projects, store, autosave, ui, notice, buttons, switchButton, values,
+  return { projects, store, autosave, ui, notice, buttons, switchButton, values, newButton,
     block: value => { blocked = value; },
     state: () => ({ reloads, purges, hashClears }) };
 }
+
+test('toolbar New preserves the current board and creates a separate project', t => {
+  const h = setup(t);
+  h.store.apply(doc => { doc.title = 'Keep this project'; });
+  assert.equal(typeof h.newButton.click, 'function');
+  h.block(true);
+  h.newButton.click();
+  assert.equal(h.projects.activeId(), 'main');
+  assert.equal(h.state().reloads, 0);
+  h.block(false);
+  h.newButton.click();
+  assert.notEqual(h.projects.activeId(), 'main');
+  assert.equal(h.projects.list().length, 3);
+  assert.equal(h.state().reloads, 1);
+  assert.equal(JSON.parse(h.values.get('schematica.autosave')).title, 'Keep this project');
+  assert.equal(h.store.doc.title, 'Keep this project', 'the old document is never cleared');
+});
 
 for (const action of ['new', 'switch', 'remove']) {
   test(`${action} project keeps the current board open when autosave fails`, async t => {

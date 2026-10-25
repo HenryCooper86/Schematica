@@ -2,8 +2,9 @@
 // storage nor postpone a pending save. Page lifecycle events flush immediately.
 export function createAutosave({ store, storage, onError = () => {}, onStatus = () => {}, delay = 300,
   schedule = setTimeout, cancel = clearTimeout, getDoc = () => store.doc, key = 'schematica.autosave' }) {
-  let saved = JSON.stringify(getDoc());
-  let pending = saved;
+  // A serialized in-memory board is not evidence of a successful save.
+  let saved = null;
+  let pending = JSON.stringify(getDoc());
   let timer = null;
   let broken = false;
   let disposed = false;
@@ -39,6 +40,25 @@ export function createAutosave({ store, storage, onError = () => {}, onStatus = 
     if (timer !== null) cancel(timer);
     timer = schedule(flush, delay);
   }, { documentOnly: true });
+  try {
+    if (!storage) throw new Error('Storage unavailable');
+    const stored = storage.getItem?.(key);
+    if (stored === pending) {
+      saved = stored;
+      onStatus('saved');
+    } else if (stored == null) {
+      onStatus('new');
+    } else {
+      // Migration/normalization can change the loaded document. Only the
+      // guarded write may establish that this exact version is persisted.
+      onStatus('pending');
+      timer = schedule(flush, delay);
+    }
+  } catch (error) {
+    broken = true;
+    onError(error);
+    onStatus('error');
+  }
   return { flush, dispose({ flush: save = true } = {}) {
     if (save) flush();
     disposed = true;

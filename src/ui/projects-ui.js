@@ -45,6 +45,11 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     history.replaceState(null, '', location.pathname + location.search);
     return true;
   };
+  function create() {
+    close();
+    try { if (!leave()) return; projects.create(tr('Untitled Board')); reload(); }
+    catch (error) { toast(error.message); }
+  }
   function open() {
     projects.reload();
     const list = projects.list();
@@ -68,11 +73,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
       try { if (!leave()) return; projects.switchTo(id); reload(); }
       catch (error) { toast(error.message); }
     });
-    menu.querySelector('[data-project-new]').onclick = () => {
-      close();
-      try { if (!leave()) return; projects.create(tr('Untitled Board')); reload(); }
-      catch (error) { toast(error.message); }
-    };
+    menu.querySelector('[data-project-new]').onclick = create;
     menu.querySelector('[data-project-remove]').onclick = async () => {
       close();
       const current = projects.active();
@@ -95,6 +96,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     }, 0);
   }
   button.addEventListener('click', () => (menu.hidden ? open() : close()));
+  document.getElementById('btn-new').addEventListener('click', create);
   window.addEventListener('resize', close);
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); button.focus(); } });
   // The registry mirrors the open board's title and last edit.

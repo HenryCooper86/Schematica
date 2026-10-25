@@ -176,8 +176,11 @@ edited, and whether it has been saved to a file. Each project has its own
 board, autosave and revision history; nothing is shared between them, and a
 change in one tab to a different project is not a conflict for this one.
 
-- **New project** starts an empty board in a fresh project and reloads the
-  editor on it. Use **Open** to bring a file into it.
+- **New project**, in the toolbar or Projects menu, saves the current project
+  and starts a separate empty project. Return to the previous board through
+  the folder button. Use **Open** to bring a file into the new project.
+- **More → Clear board…** clears the current project after confirmation and
+  keeps its name. Download a file copy first if you need to keep the board.
 - Choose a project to switch. The editor saves what you were doing, then
   reloads on that project's board. Unsaved Engineering drafts are confirmed
   first. If autosave fails or detects a conflicting board, the current project
@@ -192,6 +195,14 @@ up to a file** with the time, or **Changed since the file backup**; the last
 compares the board with the file you downloaded, not with a file on disk.
 The comparison includes report settings, review notes and saved views. Older
 backup records may appear changed until you save a fresh file copy.
+
+The status below the title starts at **New board**, changes to **Saving…**
+during a write, and confirms **Autosaved in this browser** only when the board
+has been persisted. The separate file-copy line shows whether a download was
+made and whether the board has changed since. Browser autosave is local to
+this browser and site; it does not create a portable file or sync devices.
+Click the status to review recovery versions. Storage failures, conflicting
+changes and revisions that have not been saved remain visible there.
 
 | Method | What it keeps | When to use it |
 | --- | --- | --- |

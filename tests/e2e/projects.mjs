@@ -29,13 +29,16 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, capture
   check('an edit after the file save is reported as changed since the backup', s.rows[0].note.includes('Changed since the file backup'), JSON.stringify(s));
 
   // New project: reload onto an empty board in its own slot.
-  await js(`document.querySelector('#projects-menu [data-project-new]').click(); true`);
+  await key('Escape', 'Escape', 27);
+  await js(`document.getElementById('btn-new').click(); true`);
   await sleep(300);
   await ready();
   const registry = JSON.parse(await js(`localStorage.getItem('schematica.projects')`));
   const second = registry.projects.find(p => p.id !== 'main');
   check('New project reloads onto an empty board and becomes the active project', !!second && registry.active === second.id && await js(`document.querySelectorAll('#canvas .node').length === 0 && document.getElementById('title').value === 'Untitled Board' && document.getElementById('btn-projects').querySelector('.projects-count').textContent === '2'`), JSON.stringify(registry));
+  check('a fresh project shows New board beside its title, with a separate backup status', await js(`document.getElementById('project-heading').contains(document.getElementById('recovery-status')) && document.getElementById('recovery-status').textContent === 'New board' && document.getElementById('backup-status').textContent === 'No file backup'`));
   await setTitle('Second project board');
+  check('editing confirms autosave in this browser', await js(`document.getElementById('recovery-status').textContent === 'Autosaved in this browser'`));
   await js(`document.getElementById('btn-examples').click(); window.__confirm = window.confirm; window.confirm = () => true; document.querySelector('#examples-menu [data-example="declared-uart-reference"]').click(); window.confirm = window.__confirm; true`);
   await sleep(500);
   check('the second project autosaves to its own slot and the first slot keeps the first board', await js(`(() => { const reg = JSON.parse(localStorage.getItem('schematica.projects')); const mine = JSON.parse(localStorage.getItem('schematica.autosave.' + reg.active)); const first = JSON.parse(localStorage.getItem('schematica.autosave')); return mine.nodes.length === 5 && first.title === 'First project board (edited)' && first.nodes.length === ${firstNodes}; })()`));

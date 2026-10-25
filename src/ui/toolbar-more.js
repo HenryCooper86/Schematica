@@ -15,6 +15,7 @@ const LABELS = {
   'btn-palette': () => tr('Parts palette (B)'),
   'btn-panels': () => tr('Right panels (P)'),
   'btn-shortcuts': () => tr('Keyboard shortcuts (?)'),
+  'btn-clear': () => tr('Clear board…'),
 };
 
 export function initToolbarMore() {

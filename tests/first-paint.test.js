@@ -17,7 +17,7 @@ test('the More menu and its buttons ship in index.html, in the order the script 
   const toolbar = section(index, '<header id="toolbar">', '</header>');
   const menu = toolbar.match(/<div id="more-menu"[\s\S]*?<\/button>\s*<\/div>/)?.[0] || '';
   const ids = [...menu.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['btn-grid', 'btn-snap', 'btn-palette', 'btn-panels', 'btn-shortcuts']);
+  assert.deepEqual(ids, ['btn-grid', 'btn-snap', 'btn-palette', 'btn-panels', 'btn-shortcuts', 'btn-clear']);
   assert.match(menu, /<div class="more-sep"><\/div>\s*<button id="btn-shortcuts"/, 'a separator before the shortcuts row');
   assert.match(menu, /id="more-menu" hidden/, 'the menu starts closed');
   assert.ok(menu.includes('<button id="btn-shortcuts"') && /btn-shortcuts"[^>]*>\s*<svg/.test(menu), 'the shortcuts row has an icon like the others');
@@ -55,6 +55,14 @@ test('both pages set the saved theme before the stylesheet loads, with the key t
     assert.ok(body.includes('dataset.theme'), `${name}: sets html[data-theme]`);
     assert.ok(/try\s*\{[\s\S]*\}\s*catch/.test(body), `${name}: blocked storage must not throw`);
   }
+});
+
+test('save feedback ships beside the title and Review has a visible label', () => {
+  const heading = section(index, '<div id="project-heading">', '</div>');
+  for (const id of ['title', 'btn-projects', 'recovery-status', 'backup-status']) assert.ok(heading.includes(`id="${id}"`));
+  assert.match(heading, /id="recovery-status"[^>]*aria-live="polite"/);
+  assert.match(index, /id="btn-review-path"[^>]*>[\s\S]*?<span>Review<\/span><\/button>/);
+  assert.match(index, /id="btn-new" title="New project"/);
 });
 
 test('Caddy compresses what it proxies', () => {

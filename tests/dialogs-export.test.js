@@ -5,7 +5,7 @@ import { initDialogs } from '../src/ui/dialogs.js';
 import { setThemePreference } from '../src/theme.js';
 import { initI18n, setLang } from '../src/i18n.js';
 
-function setup(t) {
+function setup(t, { confirmClear = true } = {}) {
   const elements = new Map(), downloads = [], images = [];
   const replace = (key, value) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, key);
@@ -20,6 +20,7 @@ function setup(t) {
     return elements.get(id);
   };
   const context = { drawImage() {}, fillRect() {}, scale() {} };
+  replace('confirm', () => confirmClear);
   replace('document', {
     getElementById: get, querySelectorAll: () => [],
     createElement: tag => tag === 'canvas' ? { getContext: () => context, toBlob: fn => fn(new Blob(['pixels'])) }
@@ -40,6 +41,26 @@ function setup(t) {
   get('export-w').value = '16'; get('export-h').value = '16'; get('export-theme').value = 'current';
   return { store, get, downloads, images };
 }
+
+test('Clear board keeps the project name and honors cancellation and replacement guards', t => {
+  const h = setup(t);
+  const before = structuredClone(h.store.doc);
+  const guard = () => false;
+  h.store.beforeReplace.add(guard);
+  h.get('btn-clear').click();
+  assert.deepEqual(h.store.doc, before, 'unsaved drafts may veto clearing');
+  h.store.beforeReplace.delete(guard);
+  h.get('btn-clear').click();
+  assert.deepEqual(h.store.doc, newDoc('Original board'));
+  assert.equal(h.get('btn-new').click, undefined, 'file dialogs must not clear through New');
+});
+
+test('cancelling Clear board leaves every document field intact', t => {
+  const h = setup(t, { confirmClear: false });
+  const before = structuredClone(h.store.doc);
+  h.get('btn-clear').click();
+  assert.deepEqual(h.store.doc, before);
+});
 
 for (const [button, extension] of [['export-png-go', 'png'], ['export-pdf-go', 'pdf']]) {
   test(`${extension.toUpperCase()} filename belongs to the board rendered before asynchronous decoding`, async t => {

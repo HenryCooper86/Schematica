@@ -16,6 +16,64 @@ function setup() {
   return { store, writes, timers, autosave, block(value) { blocked = value; }, failures: () => failures };
 }
 
+test('startup distinguishes a fresh draft from a verified persisted board', () => {
+  for (const exists of [false, true]) {
+    const store = new Store(newDoc());
+    const statuses = [];
+    const values = new Map(exists ? [['schematica.autosave', JSON.stringify(store.doc)]] : []);
+    const autosave = createAutosave({ store, storage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    }, onStatus: status => statuses.push(status) });
+    assert.deepEqual(statuses, [exists ? 'saved' : 'new']);
+    assert.equal(values.size, exists ? 1 : 0, 'reading startup status does not write a draft');
+    assert.equal(autosave.flush(), true);
+    assert.equal(statuses.at(-1), 'saved');
+    assert.equal(values.get('schematica.autosave'), JSON.stringify(store.doc));
+    autosave.dispose({ flush: false });
+  }
+});
+
+test('startup reports inaccessible storage and retries through the normal save path', () => {
+  const store = new Store(newDoc());
+  let blocked = true, value = null;
+  const statuses = [];
+  const autosave = createAutosave({ store, storage: {
+    getItem() { if (blocked) throw Error('blocked'); return value; },
+    setItem(key, text) { if (blocked) throw Error('blocked'); value = text; },
+  }, onStatus: status => statuses.push(status) });
+  assert.deepEqual(statuses, ['error']);
+  blocked = false;
+  assert.equal(autosave.flush(), true);
+  assert.equal(statuses.at(-1), 'saved');
+  assert.equal(value, JSON.stringify(store.doc));
+});
+
+test('normalized startup data is pending until the guarded write succeeds', () => {
+  const store = new Store(newDoc());
+  let scheduled, blocked = true, writes = 0;
+  const statuses = [];
+  const autosave = createAutosave({ store, storage: {
+    getItem: () => '{"title":"Old format"}',
+    setItem() { writes++; if (blocked) throw Error('original needs recovery'); },
+  }, schedule: fn => { scheduled = fn; return 1; }, cancel() {},
+  onStatus: status => statuses.push(status) });
+  assert.deepEqual(statuses, ['pending']);
+  assert.equal(writes, 0);
+  scheduled();
+  assert.equal(statuses.at(-1), 'error');
+  blocked = false;
+  assert.equal(autosave.flush(), true);
+  assert.equal(statuses.at(-1), 'saved');
+});
+
+test('a write-only adapter must receive the first unchanged flush', () => {
+  const s = setup();
+  s.autosave.flush();
+  assert.equal(s.writes.length, 1);
+  assert.equal(s.writes[0].title, 'Start');
+});
+
 test('selection does not save or postpone a document edit', () => {
   const { store, writes, timers, autosave } = setup();
   store.setSelection(['n']);

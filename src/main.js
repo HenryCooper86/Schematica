@@ -13,6 +13,7 @@ import { importKiCad } from './kicad.js';
 import { initAppearance } from './ui/theme-ui.js';
 import { initCompare } from './ui/compare-ui.js';
 import { createAutosave } from './autosave.js';
+import { saveFeedback } from './save-feedback.js';
 // Boot: the store, renderer, and tools, the toolbar, autosave, and the
 // animation ticker. Every panel and dialog lives in src/ui/.
 import { Store, newDoc } from './state.js';
@@ -202,13 +203,18 @@ document.getElementById('btn-fullscreen').addEventListener('click', () => {
 // ---- Autosave ----
 // A failure (storage full, blocked, or unavailable) is reported once per
 // streak so the user knows the board only lives in this tab until saved.
-let autosaveState = 'saved';
-const recoveryStatus = document.createElement('button'); recoveryStatus.id = 'recovery-status'; recoveryStatus.setAttribute('aria-live', 'polite');
-document.getElementById('canvas-wrap').append(recoveryStatus);
+let autosaveState = 'new';
+const recoveryStatus = document.getElementById('recovery-status');
+const backupStatus = document.getElementById('backup-status');
 const showSaveState = () => {
-  const pending = persistence.pending() || revisions.list().some(r => !r.durable);
-  recoveryStatus.textContent = startupRecovery.pending() ? tr('Recovery needs review') : autosaveState === 'error' || pending ? tr('Unsaved changes — recovery') : autosaveState === 'pending' ? tr('Saving…') : tr('Saved on this device');
-  recoveryStatus.dataset.state = startupRecovery.pending() ? 'error' : autosaveState === 'error' || pending ? 'error' : autosaveState;
+  const feedback = saveFeedback({ autosave: autosaveState, recovery: startupRecovery.pending(),
+    conflict: !!persistence.pending(), pendingRevisions: revisions.list().some(r => !r.durable),
+    backup: projects.backupState(navigation.rootDoc()) });
+  recoveryStatus.textContent = feedback.label;
+  recoveryStatus.dataset.state = feedback.state;
+  recoveryStatus.title = tr('Review versions');
+  recoveryStatus.setAttribute('aria-label', `${feedback.label}. ${tr('Review versions')}`);
+  backupStatus.textContent = feedback.detail;
 };
 recoveryStatus.onclick = () => engineeringUI?.openRevisions();
 revisions.subscribe(showSaveState); startupRecovery.subscribe(showSaveState); onLanguageChange(showSaveState);
@@ -277,6 +283,8 @@ initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
 initReviewPath({ store, navigation, revisions, engineering: engineeringUI, connections });
 initProjects({ projects, store, navigation, revisions, autosave, engineering: engineeringUI });
+// Run after the project registry has recorded the downloaded file.
+document.addEventListener('schematica:board-saved', showSaveState);
 const recorder = initRecording({ svg, store });
 const journeyUI = initJourney({ svg, store, tools, render, recorder, propsPanel });
 initExamplesMenu({ store });
