@@ -89,6 +89,7 @@
 .guide-control p, .guide-part p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
 .guide-symbol { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: center; align-self: start; min-height: 42px; padding: 8px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 8px; color: var(--text); font-size: 12px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .guide-symbol svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.guide-symbol svg[viewBox="0 0 24 24"] { stroke-width: 2; }
 .guide-control kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--line2); border-radius: 4px; font: 11px/1.5 var(--mono); color: var(--muted); vertical-align: middle; }
 .guide-search-label { display: block; font-weight: 600; margin-top: 20px; }
 #guide-part-search { width: 100%; box-sizing: border-box; padding: 12px; margin: 8px 0 18px; background: var(--bg1); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; font: inherit; }

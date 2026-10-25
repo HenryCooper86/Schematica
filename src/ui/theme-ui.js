@@ -2,9 +2,9 @@ import { initTheme, getTheme, getThemePreference, nextThemePreference, cycleThem
 import { tr, onLanguageChange } from '../i18n.js';
 
 const ICONS = {
-  light: '<circle cx="9" cy="9" r="3"/><path d="M9 1.5V3 M9 15v1.5 M1.5 9H3 M15 9h1.5 M3.7 3.7l1.1 1.1 M13.2 13.2l1.1 1.1 M3.7 14.3l1.1-1.1 M13.2 4.8l1.1-1.1"/>',
-  dark: '<path d="M15 9.8A6.5 6.5 0 0 1 8.2 3a6.5 6.5 0 1 0 6.8 6.8z"/>',
-  system: '<rect x="2.5" y="3" width="13" height="9" rx="1.5"/><path d="M9 12v3 M6 15h6"/>',
+  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  dark: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+  system: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
 };
 
 export function initAppearance(storage) {
@@ -20,7 +20,7 @@ export function initAppearance(storage) {
     button.dataset.themeMode = mode;
     button.title = label;
     button.setAttribute('aria-label', label);
-    button.innerHTML = `<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">${ICONS[mode]}</svg>`;
+    button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${ICONS[mode]}</svg>`;
   };
   onThemeChange(paint);
   onLanguageChange(paint);

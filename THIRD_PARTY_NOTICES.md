@@ -37,7 +37,12 @@ actor, insider threat, malware, ransomware, botnet, phishing, C2 server) and the
 panel's controls in `src/ui/assistant-ui.js` (sparkles, message-square-plus,
 settings-2, x, arrow-up, square, undo-2, scan-search, layout-template,
 wrench, file-pen-line, check, circle-alert, circle-check, eye, eye-off,
-clipboard-list, presentation, shrink, file-input) are
+clipboard-list, presentation, shrink, file-input), and the editor toolbar
+icons in `index.html`, `src/ui/theme-ui.js` and `src/guide-icons.js` (folder,
+mouse-pointer-2, spline, square-dashed, rows-3, sticky-note, hand, undo, redo,
+focus, maximize, activity, search, list, flag, sparkles, sun, moon, monitor,
+book-open, download, upload, circle-check-big, workflow, share-2, file-plus,
+ellipsis, grip, magnet, panel-left, panel-right, keyboard, eraser, trash-2) are
 icons from [Lucide](https://lucide.dev) (`lucide-static` 1.41.0), used under
 the ISC licence below. The Lucide licence also notes which icons descend from the
 Feather project under the MIT licence; that notice is reproduced in full.
