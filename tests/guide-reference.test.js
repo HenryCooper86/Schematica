@@ -49,3 +49,18 @@ test('references render catalogue ports, searchable matches and translated conte
   assert.match(panelReference(), /助手图标与选项/);
   setLang('en');
 });
+
+test('no two guide controls share an icon', async () => {
+  const { toolbarReference, panelReference } = await import('../src/guide-reference.js');
+  const { actionCards } = await import('../src/ui/assistant-chrome.js');
+  const cards = actionCards().map(card => card.icon);
+  assert.equal(new Set(cards).size, cards.length, 'each assistant starter card has its own icon');
+  const entries = [...(toolbarReference(true) + panelReference()).matchAll(/data-guide-control="([^"]+)"><span class="guide-symbol" aria-hidden="true">([\s\S]*?)<\/span><div><h4>([^<]*)/g)];
+  const seen = new Map();
+  for (const [, , symbol, title] of entries) {
+    if (!symbol.startsWith('<svg')) continue;
+    const key = symbol.replace(/ style="[^"]*"/g, '');
+    assert.ok(!seen.has(key), `${title} reuses the icon of ${seen.get(key)}`);
+    seen.set(key, title);
+  }
+});

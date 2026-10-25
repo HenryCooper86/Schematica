@@ -22,6 +22,11 @@ const ICONS = {
   fix: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
   fill: '<path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"/><path d="M14.487 7.858A1 1 0 0 1 14 7V2"/><path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"/><path d="M8 18h1"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  blueprint: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  flow: '<rect width="12" height="5" x="6" y="2" rx="2.5"/><path d="M12 7v3"/><path d="m12 10 7 5.5-7 5.5-7-5.5z"/>',
+  presentation: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+  simplify: '<path d="m15 15 6 6m-6-6v4.8m0-4.8h4.8"/><path d="M9 19.8V15m0 0H4.2M9 15l-6 6"/><path d="M15 4.2V9m0 0h4.8M15 9l6-6"/><path d="M9 4.2V9m0 0H4.2M9 9 3 3"/>',
+  source: '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M2 15h10"/><path d="m9 18 3-3-3-3"/>',
   alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
   ok: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
   eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
@@ -34,10 +39,10 @@ export const icon = (name) => `<svg class="ai-ic" viewBox="0 0 24 24" aria-hidde
 export const states = () => ({ unset: tr('Set up'), untested: tr('Untested'), ready: tr('Ready'), single: tr('Single-shot') });
 
 export const actionCards = () => [
-  { act: 'blueprint', icon: 'build', title: tr('Plan a Blueprint'), desc: tr('Turn an idea into a reusable project plan') },
-  { act: 'flow', icon: 'build', title: tr('Build a flow'), desc: tr('Build from the saved Blueprint') },
-  { act: 'presentation', icon: 'show', title: tr('Create a presentation'), desc: tr('Chapters and guided stops from this board') },
-  { act: 'simplify', icon: 'eye', title: tr('Simplify the diagram'), desc: tr('Improve clarity while preserving meaning') },
+  { act: 'blueprint', icon: 'blueprint', title: tr('Plan a Blueprint'), desc: tr('Turn an idea into a reusable project plan') },
+  { act: 'flow', icon: 'flow', title: tr('Build a flow'), desc: tr('Build from the saved Blueprint') },
+  { act: 'presentation', icon: 'presentation', title: tr('Create a presentation'), desc: tr('Chapters and guided stops from this board') },
+  { act: 'simplify', icon: 'simplify', title: tr('Simplify the diagram'), desc: tr('Improve clarity while preserving meaning') },
   { act: 'review', icon: 'check', title: tr('Review architecture'), desc: tr('Check the board against its project plan') },
   { act: 'build', icon: 'build', title: tr('Build from a brief'), desc: tr('Start a board from a short spec') },
   { act: 'fix', icon: 'fix', title: tr('Fix checks'), desc: tr('Resolve the design-rule findings on this board') },
