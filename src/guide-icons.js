@@ -2,7 +2,7 @@
 export const GUIDE_ICONS = {
   "select": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M5 2l9 6.5-4.6 1L7.5 14z\"/></svg>",
   "wire": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M4 14c5 0 5-10 10-10\"/><circle cx=\"4\" cy=\"14\" r=\"1.8\"/><circle cx=\"14\" cy=\"4\" r=\"1.8\"/></svg>",
-  "zone": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M3 6V3h3 M12 3h3v3 M15 12v3h-3 M6 15H3v-3\"/></svg>",
+  "zone": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"3.5\" width=\"13\" height=\"11\" rx=\"1.5\" stroke-dasharray=\"2.6 2\"/></svg>",
   "lane": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M3 3h12v12H3z M3 7h12 M3 11h12\"/></svg>",
   "note": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M4 3h8l3 3v9H4z M12 3v3h3 M7 9h5 M7 12h4\"/></svg>",
   "pan": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M6 8V3.8a1.1 1.1 0 0 1 2.2 0V8 M8.2 7.5V3a1.1 1.1 0 0 1 2.2 0v4.5 M10.4 7.8V4a1.1 1.1 0 0 1 2.2 0v6.5c0 3-1.8 5-4.6 5-2.3 0-3.5-1.2-4.6-3.2L2.3 9.9c-.5-.9.6-1.8 1.5-1.2L6 10.3\"/></svg>",
@@ -37,7 +37,7 @@ export const GUIDE_ICONS = {
   "btn-lang": "中文",
   "btn-share": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M13.5 5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M4.5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M13.5 13.5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M6.3 8.1l5.4-2.3 M6.3 9.9l5.4 2.7\"/></svg>",
   "btn-new": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M5 2.5h5.5L14 6v9.5H5z M10.5 2.5V6H14 M9.5 8.5v4 M7.5 10.5h4\"/></svg>",
-  "btn-clear": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M3 5h12 M7 5V3h4v2 M5 5l1 10h6l1-10 M8 8v4 M10 8v4\"/></svg>",
+  "btn-clear": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"m5.25 15.75-3.225-3.225c-.75-.75-.75-1.875 0-2.55l7.2-7.2c.75-.75 1.875-.75 2.55 0l4.2 4.2c.75.75.75 1.875 0 2.55L9.75 15.75 M16.5 15.75H5.25 M3.75 8.25l6.75 6.75\"/></svg>",
   "btn-more": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M4 9h.01 M9 9h.01 M14 9h.01\" stroke-width=\"2.4\"/></svg>",
   "btn-remove": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M4 5h10 M7.2 5V3.5h3.6V5 M5.5 5l.7 9.5h5.6l.7-9.5 M8 7.5v4.5 M10 7.5v4.5\"/></svg>",
   "btn-engineering": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"5\" height=\"5\" rx=\"1\"/><rect x=\"11\" y=\"11\" width=\"5\" height=\"5\" rx=\"1\"/><path d=\"M7 4.5h6.5V11M4.5 7v6.5H11\"/></svg>",
