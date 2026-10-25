@@ -180,7 +180,8 @@ change in one tab to a different project is not a conflict for this one.
   editor on it. Use **Open** to bring a file into it.
 - Choose a project to switch. The editor saves what you were doing, then
   reloads on that project's board. Unsaved Engineering drafts are confirmed
-  first.
+  first. If autosave fails or detects a conflicting board, the current project
+  stays open; resolve the storage or conflict problem before trying again.
 - **Remove this project from the browser…** deletes the open project's board
   and revisions after a confirmation. It is disabled while only one project
   exists. A file saved with **Save** is the only copy outside the browser.
@@ -189,6 +190,8 @@ The board you had before projects existed is the project called by its own
 title; its storage did not move. The menu reads **No file backup**, **Backed
 up to a file** with the time, or **Changed since the file backup**; the last
 compares the board with the file you downloaded, not with a file on disk.
+The comparison includes report settings, review notes and saved views. Older
+backup records may appear changed until you save a fresh file copy.
 
 | Method | What it keeps | When to use it |
 | --- | --- | --- |

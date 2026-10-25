@@ -45,6 +45,106 @@ test('a switch or create that cannot be written rolls back and reports', () => {
   assert.equal(projects.activeId(), second.id);
   assert.throws(() => projects.create('Third'), /could not be saved/);
   assert.equal(projects.list().length, 2);
+  assert.equal(projects.activeId(), second.id, 'failed creation must keep the open project');
+});
+
+test('refreshing the registry keeps each tab on its own project', () => {
+  const storage = memory();
+  const a = createProjects(storage);
+  const b = createProjects(storage);
+  const second = b.create('Second');
+  a.reload();
+  assert.equal(a.activeId(), 'main');
+  assert.equal(a.key(), LEGACY_SLOT);
+  assert.equal(b.activeId(), second.id);
+  assert.equal(a.list().find(p => p.id === second.id).active, false);
+});
+
+test('metadata writes preserve other tabs additions, edits and deletions', () => {
+  const storage = memory();
+  const a = createProjects(storage);
+  const b = createProjects(storage);
+  const second = b.create('Second');
+  a.touch(newDoc('Main edited'));
+  let saved = JSON.parse(storage.getItem(REGISTRY_KEY));
+  assert.equal(saved.projects.find(p => p.id === second.id)?.title, 'Second');
+  b.touch(newDoc('Second edited'));
+  a.markBackup(newDoc('Main edited'));
+  saved = JSON.parse(storage.getItem(REGISTRY_KEY));
+  assert.equal(saved.projects.find(p => p.id === second.id)?.title, 'Second edited');
+  b.remove(second.id);
+  a.touch(newDoc('Main edited again'));
+  assert.deepEqual(JSON.parse(storage.getItem(REGISTRY_KEY)).projects.map(p => p.id), ['main']);
+});
+
+test('failed metadata writes do not claim a backup or suppress the next retry', () => {
+  const storage = memory();
+  const projects = createProjects(storage, { now: clock() });
+  const setItem = storage.setItem;
+  const doc = newDoc('Renamed');
+  storage.setItem = () => { throw new Error('quota'); };
+  assert.equal(projects.markBackup(doc), false);
+  assert.equal(projects.backupState(doc), 'none');
+  assert.equal(projects.touch(doc), false);
+  storage.setItem = setItem;
+  assert.equal(projects.touch(doc), true);
+  assert.equal(createProjects(storage).active().title, 'Renamed');
+});
+
+test('file backup freshness includes saved views, reviews and report settings', () => {
+  for (const edit of [
+    doc => { doc.savedViews = [{ id: 'v1', title: 'Detail' }]; },
+    doc => { doc.reviews = [{ id: 'r1', text: 'Review note' }]; },
+    doc => { doc.engineering = { technicalReport: { title: 'New report' } }; },
+  ]) {
+    const projects = createProjects(memory());
+    const doc = newDoc('Board');
+    projects.markBackup(doc);
+    edit(doc);
+    assert.equal(projects.backupState(doc), 'stale');
+  }
+});
+
+test('unreadable registry prevents stale writes and recovers when reads resume', () => {
+  const storage = memory();
+  const a = createProjects(storage);
+  const b = createProjects(storage);
+  b.create('Must survive');
+  const original = storage.getItem(REGISTRY_KEY), getItem = storage.getItem;
+  storage.getItem = () => { throw new Error('read blocked'); };
+  assert.equal(a.touch(newDoc('Edited')), false);
+  assert.equal(a.markBackup(newDoc('Edited')), false);
+  assert.throws(() => a.create('Third'), /could not be (read|saved)/);
+  assert.equal(storage.map.get(REGISTRY_KEY), original);
+  storage.getItem = getItem;
+  assert.equal(a.touch(newDoc('Edited')), true);
+  assert.equal(a.list().length, 2);
+});
+
+test('a malformed registry is preserved instead of replaced with an empty project', () => {
+  for (const raw of ['{}', '{"projects":[]}', '{"projects":[{"id":"lost","title":7}]}']) {
+    const storage = memory({ [REGISTRY_KEY]: raw });
+    const projects = createProjects(storage);
+    assert.equal(storage.getItem(REGISTRY_KEY), raw);
+    assert.equal(projects.touch(newDoc('Edited')), false);
+    assert.equal(storage.getItem(REGISTRY_KEY), raw);
+  }
+});
+
+test('inactive projects compare their file backup with the persisted board', () => {
+  const storage = memory();
+  const projects = createProjects(storage);
+  const doc = newDoc('Main');
+  projects.markBackup(doc);
+  storage.setItem(LEGACY_SLOT, JSON.stringify(doc));
+  projects.create('Second');
+  const first = projects.list().find(p => p.id === 'main');
+  assert.equal(projects.backupState(null, first), 'current');
+  doc.title = 'Main edited';
+  storage.setItem(LEGACY_SLOT, JSON.stringify(doc));
+  assert.equal(projects.backupState(null, first), 'stale');
+  storage.setItem(LEGACY_SLOT, 'unreadable');
+  assert.equal(projects.backupState(null, first), 'stale');
 });
 
 test('removing a project deletes its slot, keeps the others and refuses the last one', () => {

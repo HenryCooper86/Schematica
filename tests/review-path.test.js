@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { EXAMPLES } from '../src/examples.js';
 import { deserialize } from '../src/serialize.js';
 import { newDoc } from '../src/state.js';
-import { reviewPath, STAGES } from '../src/review-path.js';
+import { reviewPath } from '../src/review-path.js';
 import { interfaceCompatibility } from '../src/interface-checks.js';
 
 const seeded = () => deserialize(readFileSync(new URL('../docs/validation/study/seeded-review-board.schematica.json', import.meta.url), 'utf8')).doc;
@@ -12,7 +12,7 @@ const byId = (path, stage) => path.stages.find(s => s.id === stage);
 
 test('an empty board starts at Prepare with the three building steps open', () => {
   const path = reviewPath(newDoc());
-  assert.deepEqual(path.stages.map(s => s.id), STAGES);
+  assert.deepEqual(path.stages.map(s => s.id), ['prepare', 'check', 'resolve', 'handoff']);
   assert.equal(path.current, 'prepare');
   assert.deepEqual(byId(path, 'prepare').items.map(i => [i.id, i.done]), [['title', false], ['parts', false], ['wires', false]]);
   assert.equal(path.complete, false);

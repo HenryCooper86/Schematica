@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initProjects } from '../src/ui/projects-ui.js';
+import { createProjects } from '../src/projects.js';
+import { createAutosave } from '../src/autosave.js';
+import { Store, newDoc } from '../src/state.js';
+
+function setup(t) {
+  const values = new Map();
+  let blocked = false, reloads = 0, purges = 0, hashClears = 0;
+  const storage = { getItem: key => values.get(key) ?? null,
+    setItem(key, value) { if (blocked && key.startsWith('schematica.autosave')) throw new Error('quota'); values.set(key, value); },
+    removeItem: key => values.delete(key) };
+  const projects = createProjects(storage);
+  const second = projects.create('Second');
+  projects.switchTo('main');
+  const store = new Store(newDoc('Original'));
+  const autosave = createAutosave({ store, storage, schedule: () => 1, cancel() {} });
+  t.after(() => { blocked = false; autosave.dispose(); });
+  const buttons = new Map();
+  const element = () => ({ style: {}, dataset: {}, hidden: true,
+    classList: { add() {}, remove() {} },
+    setAttribute() {}, addEventListener() {}, focus() {}, contains: () => false,
+    getBoundingClientRect: () => ({ left: 0, bottom: 20, width: 200, height: 200 }),
+    querySelector(selector) { if (!buttons.has(selector)) buttons.set(selector, element()); return buttons.get(selector); },
+    querySelectorAll: () => [] });
+  const menu = element(), button = element(), notice = element();
+  const switchButton = { ...element(), dataset: { project: second.id } };
+  menu.querySelectorAll = () => [switchButton];
+  const replace = (key, value) => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
+  };
+  replace('document', { body: { append() {} }, createElement: () => menu,
+    getElementById: id => id === 'toast' ? notice : button, addEventListener() {} });
+  replace('window', { innerWidth: 1000, innerHeight: 800, addEventListener() {}, removeEventListener() {} });
+  replace('history', { replaceState() { hashClears++; } });
+  replace('location', { pathname: '/', search: '' });
+  replace('confirm', () => true);
+  t.mock.method(globalThis, 'setTimeout', () => 1);
+  t.mock.method(globalThis, 'clearTimeout', () => {});
+  const ui = initProjects({ projects, store, navigation: { rootDoc: () => store.doc }, autosave,
+    revisions: { purge: async () => { purges++; } }, reload: () => { reloads++; } });
+  return { projects, store, autosave, ui, notice, buttons, switchButton, values,
+    block: value => { blocked = value; },
+    state: () => ({ reloads, purges, hashClears }) };
+}
+
+for (const action of ['new', 'switch', 'remove']) {
+  test(`${action} project keeps the current board open when autosave fails`, async t => {
+    const h = setup(t);
+    h.store.apply(doc => { doc.title = 'Unsaved work'; });
+    h.block(true);
+    h.ui.open();
+    const run = action === 'switch' ? h.switchButton : h.buttons.get(`[data-project-${action}]`);
+    await run.onclick();
+    assert.deepEqual(h.state(), { reloads: 0, purges: 0, hashClears: 0 });
+    assert.equal(h.projects.activeId(), 'main');
+    assert.equal(h.store.doc.title, 'Unsaved work');
+    assert.match(h.notice.textContent, /[Ss]av/);
+    h.block(false);
+    h.ui.open();
+    await run.onclick();
+    assert.equal(h.state().reloads, 1, 'the same action works after storage recovers');
+    if (action === 'remove') {
+      h.autosave.flush(); // pagehide after the reload request
+      assert.equal(h.values.has('schematica.autosave'), false, 'lifecycle flushing must not recreate the deleted board');
+    }
+  });
+}

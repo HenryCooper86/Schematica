@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store, newDoc } from '../src/state.js';
 import { createAutosave } from '../src/autosave.js';
+import { conflictStorage, createRevisions } from '../src/revisions.js';
 
 function setup() {
   const store = new Store(newDoc('Start'));
@@ -81,4 +82,59 @@ test('failed saves retry, with one notification per failure streak', () => {
   assert.equal(s.writes.at(-1).title, 'Keep me');
   s.block(true); s.store.apply(doc => { doc.title = 'Next'; }); s.autosave.flush();
   assert.equal(s.failures(), 2);
+});
+
+test('flush tells callers whether leaving the current document is safe', () => {
+  const s = setup();
+  s.block(true);
+  s.store.apply(doc => { doc.title = 'Unsaved work'; });
+  assert.equal(s.autosave.flush(), false);
+  s.block(false);
+  assert.equal(s.autosave.flush(), true);
+  assert.equal(s.autosave.flush(), true, 'an already saved document may be left');
+  assert.equal(s.writes.at(-1).title, 'Unsaved work');
+});
+
+test('an unchanged board cannot be left after another tab replaces its only durable copy', () => {
+  const store = new Store(newDoc('Local board'));
+  const values = new Map([['schematica.autosave', JSON.stringify(store.doc)]]);
+  const storage = {
+    get length() { return values.size; }, key: i => [...values.keys()][i],
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) {
+      if (key.startsWith('schematica.revision.')) throw new Error('quota');
+      values.set(key, value);
+    },
+    removeItem: key => values.delete(key),
+  };
+  const revisions = createRevisions(storage);
+  const persistence = conflictStorage(storage, { getDoc: () => store.doc, revisions, onConflict() {} });
+  const autosave = createAutosave({ store, storage: persistence });
+  const remote = JSON.stringify(newDoc('Remote board'));
+  values.set('schematica.autosave', remote);
+  assert.equal(autosave.flush(), false, 'the unchanged fast path must still detect a replacement');
+  assert.ok(persistence.pending());
+  assert.equal(values.get('schematica.autosave'), remote);
+  assert.equal(store.doc.title, 'Local board');
+  persistence.resolve();
+  assert.equal(autosave.flush(), true, 'an explicit keep-local decision permits saving');
+  assert.equal(JSON.parse(values.get('schematica.autosave')).title, 'Local board');
+});
+
+test('an unchanged board reports unreadable storage instead of claiming success', () => {
+  const store = new Store(newDoc('Local board'));
+  const autosave = createAutosave({ store, storage: {
+    getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); },
+  } });
+  assert.equal(autosave.flush(), false);
+});
+
+test('retiring autosave without a flush cancels pending writes and later lifecycle flushes', () => {
+  const s = setup();
+  s.store.apply(doc => { doc.title = 'Project to remove'; });
+  s.autosave.dispose({ flush: false });
+  s.autosave.flush();
+  s.store.apply(doc => { doc.title = 'Late edit'; });
+  assert.equal(s.writes.length, 0);
+  assert.equal(s.timers.size, 0);
 });

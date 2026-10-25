@@ -20,8 +20,6 @@ const MODES = {
   bottom: { axis: 'y', edge: (i) => i.y + i.h, place: (t, i) => t - i.h },
 };
 
-export const ALIGN_MODES = Object.keys(MODES);
-
 const AXES = { x: { pos: 'x', size: 'w' }, y: { pos: 'y', size: 'h' } };
 
 const movableOf = (items) => items.filter((i) => !i.locked);

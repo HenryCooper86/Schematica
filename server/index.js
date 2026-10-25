@@ -309,7 +309,13 @@ export function createAppServer({
       try { pathname = decodeURIComponent(url.pathname); } catch { throw error(400, 'Invalid URL.'); }
       let immutable = false;
       const versioned = releasePrefix ? pathname.match(RELEASE_PATH) : null;
-      if (versioned) { pathname = '/' + versioned[2]; immutable = true; }
+      if (versioned) {
+        // This process has only the current release. Serving its bytes under
+        // an older prefix would permanently cache a mixture of releases.
+        if (versioned[1] !== release.slice(0, 12)) throw error(404, 'This release is no longer available. Reload the page.');
+        pathname = '/' + versioned[2];
+        immutable = true;
+      }
       if (pathname === '/src/ai/runtime.js') {
         res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' });
         res.end(req.method === 'HEAD' ? undefined : `export const BACKEND = true;\nexport const CVE_PROXY = ${cveSource ? 'true' : 'false'};\n`);
@@ -330,15 +336,18 @@ export function createAppServer({
       // turn that into a 304 instead of the whole module graph again. The tag
       // is weak so the proxy may serve the same file compressed.
       const modified = new Date(Math.floor(info.mtimeMs / 1000) * 1000);
-      const etag = `W/"${info.size.toString(16)}-${modified.getTime().toString(16)}"`;
+      const rewrittenPage = releasePrefix && pathname.endsWith('.html');
+      const etag = `W/"${release}-${info.size.toString(16)}-${info.mtimeMs.toString(16)}-${info.ctimeMs.toString(16)}"`;
       const validators = { 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache', etag, 'last-modified': modified.toUTCString() };
       const tags = req.headers['if-none-match'];
       const since = Date.parse(req.headers['if-modified-since'] || '');
-      const fresh = tags ? tags.split(',').some((t) => { t = t.trim(); return t === etag || t === '*'; }) : modified.getTime() <= since;
+      // The on-disk date does not describe HTML whose release URLs change at
+      // runtime. Only its release-aware ETag can validate that representation.
+      const fresh = tags ? tags.split(',').some((t) => { t = t.trim(); return t === etag || t === '*'; }) : !rewrittenPage && modified.getTime() <= since;
       if (fresh) { res.writeHead(304, validators); res.end(); return; }
       res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators });
       if (req.method === 'HEAD') res.end();
-      else if (releasePrefix && pathname.endsWith('.html')) res.end(pageFor(await readFile(path, 'utf8')));
+      else if (rewrittenPage) res.end(pageFor(await readFile(path, 'utf8')));
       else await pipeline(createReadStream(path), res);
     } catch (err) {
       if (res.headersSent || res.destroyed) res.destroy();

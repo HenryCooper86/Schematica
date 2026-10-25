@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once, EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { mkdtemp, mkdir, writeFile, utimes, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { createAppServer } from '../server/index.js';
 import { fetchPublicSource, isPublicAddress, publicUrl, requestPage } from '../server/web.js';
 
@@ -147,7 +150,7 @@ test('a release serves its files under an immutable per-release path and points 
     const res=await fetch(origin+path); assert.equal(res.status,404,path); await res.arrayBuffer();
   }
   const other=await fetch(origin+'/r/'+'0'.repeat(12)+'/src/main.js');
-  assert.equal(other.status,200,'a tab loaded before a deploy may still fetch under its own prefix'); await other.arrayBuffer();
+  assert.equal(other.status,404,'an old release URL must never return another release\'s immutable bytes'); await other.arrayBuffer();
   const plainServer=createAppServer();
   plainServer.listen(0,'127.0.0.1'); await once(plainServer,'listening');
   t.after(()=>new Promise(resolve=>{plainServer.close(resolve);plainServer.closeAllConnections();}));
@@ -156,4 +159,43 @@ test('a release serves its files under an immutable per-release path and points 
   const none=await fetch(`http://127.0.0.1:${plainServer.address().port}/r/${sha.slice(0,12)}/src/main.js`);
   assert.equal(none.status,404,'no release, no release paths'); await none.arrayBuffer();
   assert.throws(()=>createAppServer({release:'not-a-sha'}),/SCHEMATICA_RELEASE/);
+});
+
+test('page validators change with the release even when the source HTML is unchanged', async t => {
+  const servers = ['a'.repeat(40), 'b'.repeat(40)].map(release => createAppServer({ release }));
+  for (const server of servers) {
+    server.listen(0, '127.0.0.1'); await once(server, 'listening');
+    t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  }
+  const origins = servers.map(server => `http://127.0.0.1:${server.address().port}`);
+  const first = await fetch(origins[0] + '/');
+  const tag = first.headers.get('etag'), date = first.headers.get('last-modified');
+  assert.match(await first.text(), /r\/aaaaaaaaaaaa\/src\/main.js/);
+  const second = await fetch(origins[1] + '/', { headers: { 'if-none-match': tag } });
+  assert.equal(second.status, 200);
+  assert.notEqual(second.headers.get('etag'), tag);
+  assert.match(await second.text(), /r\/bbbbbbbbbbbb\/src\/main.js/);
+  const dateOnly = await fetch(origins[1] + '/', { headers: { 'if-modified-since': date } });
+  assert.equal(dateOnly.status, 200, 'the source file date cannot validate release-rewritten HTML');
+  await dateOnly.arrayBuffer();
+});
+
+test('same-size edits within one second invalidate a static module ETag', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'schematica-cache-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'src'));
+  const file = join(root, 'src', 'sample.js');
+  await writeFile(file, 'export const value = 1;');
+  await utimes(file, 1700000000.1, 1700000000.1);
+  const server = createAppServer({ root });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const url = `http://127.0.0.1:${server.address().port}/src/sample.js`;
+  const first = await fetch(url), tag = first.headers.get('etag');
+  await first.arrayBuffer();
+  await writeFile(file, 'export const value = 2;');
+  await utimes(file, 1700000000.2, 1700000000.2);
+  const next = await fetch(url, { headers: { 'if-none-match': tag } });
+  assert.equal(next.status, 200);
+  assert.equal(await next.text(), 'export const value = 2;');
 });

@@ -24,7 +24,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   };
   const when = at => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const backupText = p => {
-    const state = p.active ? projects.backupState(navigation.rootDoc()) : p.backup ? 'current' : 'none';
+    const state = projects.backupState(p.active ? navigation.rootDoc() : null, p);
     if (state === 'none') return tr('No file backup');
     if (state === 'stale') return tr('Changed since the file backup of {time}', { time: when(p.backup.at) });
     return tr('Backed up to a file {time}', { time: when(p.backup.at) });
@@ -38,7 +38,10 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   // Engineering drafts, no share-link hash to replay after the reload.
   const leave = () => {
     if (engineering?.confirmDiscardDrafts() === false) return false;
-    autosave.flush();
+    if (!autosave.flush()) {
+      toast(tr('Autosave failed: this browser\'s storage is full or blocked. Save the board to a file to keep it.'));
+      return false;
+    }
     history.replaceState(null, '', location.pathname + location.search);
     return true;
   };
@@ -78,6 +81,9 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
         if (!leave()) return;
         const id = current.id;
         projects.remove(id);
+        // pagehide/visibilitychange still run during reload. The deleted
+        // project's binding must not interpret deletion as a new conflict.
+        autosave.dispose({ flush: false });
         await revisions.purge(id);
         reload();
       } catch (error) { toast(error.message); }

@@ -64,7 +64,11 @@ so a browser revalidates them on every load. When the image was built with
 argument), the pages point their scripts, styles and vendor files at
 `r/<commit12>/…`, which the app serves with a one-year immutable lifetime:
 unchanged files never leave the browser cache, and a new release changes the
-prefix so visitors pick it up on the next load. The plain `src/`, `css/` and
+prefix so visitors pick it up on the next load. Versioned paths only serve the
+running release; an old tab requesting an uncached file from a previous release
+receives a 404 and needs a reload. This avoids caching new code under an old
+release URL. Page ETags include the release, and date-only conditional requests
+cannot validate rewritten pages. The plain `src/`, `css/` and
 `vendor/` paths stay available with `no-cache` for tabs opened before a
 deploy and for the deploy health check. A local `npm start` or `docker
 compose up` without the build argument serves everything as committed. Both

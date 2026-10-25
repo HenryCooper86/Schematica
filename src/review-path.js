@@ -11,7 +11,6 @@ import { interfaceChecklist } from './interface-workbench.js';
 import { designFingerprint } from './workflows.js';
 import { tr } from './i18n.js';
 
-export const STAGES = ['prepare', 'check', 'resolve', 'handoff'];
 export const stageName = id => ({ prepare: tr('Prepare'), check: tr('Check'), resolve: tr('Resolve'), handoff: tr('Handoff') })[id];
 
 const EXCLUDED = new Set(['flow', 'link']);
