@@ -70,8 +70,8 @@ html, body {
 #project-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 4px; width: 190px; flex: none; }
 #toolbar #recovery-status { width: 24px; height: 28px; padding: 4px; }
 #save-status-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#recovery-status svg path { display: none; }
-#recovery-status[data-state=saved] .save-check,
+#recovery-status :is(.save-warning, .save-pending),
+#recovery-status:is([data-state=error], [data-state=pending]) .save-detail { display: none; }
 #recovery-status[data-state=error] .save-warning,
 #recovery-status[data-state=pending] .save-pending { display: initial; }
 #toolbar #recovery-status[data-state=error] { color: #fbbf24; }
