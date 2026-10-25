@@ -6,7 +6,7 @@
 import { toast, escAttr as esc } from './press.js';
 import { tr, onLanguageChange } from '../i18n.js';
 
-export function initProjects({ projects, store, navigation, revisions, autosave, engineering, reload = () => location.reload() }) {
+export function initProjects({ projects, store, navigation, revisions, autosave, engineering, getSaveFeedback, save, reload = () => location.reload() }) {
   // The button ships in index.html beside the title so the first paint has it.
   const button = document.getElementById('btn-projects');
   const menu = document.createElement('div');
@@ -18,9 +18,18 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
 
   const label = () => {
     const count = projects.list().length;
-    button.title = tr('Projects on this device ({count})', { count });
+    const feedback = getSaveFeedback();
+    button.dataset.state = feedback.state;
+    button.title = `${tr('Projects on this device ({count})', { count })}. ${feedback.label}. ${feedback.detail}`;
     button.setAttribute('aria-label', button.title);
-    button.querySelector('.projects-count').textContent = count > 1 ? String(count) : '';
+    button.querySelector('.projects-count').textContent = feedback.state === 'error' ? '!' : count > 1 ? String(count) : '';
+    document.getElementById('save-status-label').textContent = `${feedback.label}. ${feedback.detail}`;
+    const status = menu.querySelector('.project-save-status');
+    if (status) {
+      status.dataset.state = feedback.state;
+      status.querySelector('strong').textContent = feedback.label;
+      status.querySelector('small').textContent = feedback.detail;
+    }
   };
   const when = at => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const backupText = p => {
@@ -53,12 +62,16 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   function open() {
     projects.reload();
     const list = projects.list();
-    menu.innerHTML = `<div class="menu-group">${esc(tr('Projects on this device'))}</div>`
+    menu.innerHTML = `<div class="project-save-status"><strong></strong><small></small></div>
+      <button type="button" role="menuitem" data-project-save>${esc(tr('Save a file copy'))}</button>
+      <button type="button" role="menuitem" data-project-revisions>${esc(tr('Review versions'))}</button>
+      <div class="menu-group">${esc(tr('Projects on this device'))}</div>`
       + list.map(p => `<button type="button" role="menuitemradio" data-project="${esc(p.id)}" aria-checked="${p.active}"><span class="example-name">${esc(p.title)}</span><small>${esc(p.active ? tr('Open now') : tr('Edited {time}', { time: when(p.updatedAt) }))} · ${esc(backupText(p))}</small></button>`).join('')
       + `<div class="menu-group">${esc(tr('Actions'))}</div>
       <button type="button" role="menuitem" data-project-new>${esc(tr('New project'))}</button>
       <button type="button" role="menuitem" data-project-remove${list.length > 1 ? '' : ' disabled'}>${esc(tr('Remove this project from the browser…'))}</button>
       <p>${esc(tr('Each project keeps its own board, autosave and revisions in this browser. Only a saved file leaves the browser.'))}</p>`;
+    label();
     const r = button.getBoundingClientRect();
     menu.hidden = false;
     button.setAttribute('aria-expanded', 'true');
@@ -73,6 +86,8 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
       try { if (!leave()) return; projects.switchTo(id); reload(); }
       catch (error) { toast(error.message); }
     });
+    menu.querySelector('[data-project-save]').onclick = () => { close(); button.focus(); save(); };
+    menu.querySelector('[data-project-revisions]').onclick = () => { close(); button.focus(); engineering.openRevisions(); };
     menu.querySelector('[data-project-new]').onclick = create;
     menu.querySelector('[data-project-remove]').onclick = async () => {
       close();
@@ -104,5 +119,5 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   document.addEventListener('schematica:board-saved', () => { projects.markBackup(navigation.rootDoc()); });
   onLanguageChange(label);
   label();
-  return { open, close };
+  return { open, close, refreshSaveStatus: label };
 }

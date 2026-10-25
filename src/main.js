@@ -204,19 +204,11 @@ document.getElementById('btn-fullscreen').addEventListener('click', () => {
 // A failure (storage full, blocked, or unavailable) is reported once per
 // streak so the user knows the board only lives in this tab until saved.
 let autosaveState = 'new';
-const recoveryStatus = document.getElementById('recovery-status');
-const backupStatus = document.getElementById('backup-status');
-const showSaveState = () => {
-  const feedback = saveFeedback({ autosave: autosaveState, recovery: startupRecovery.pending(),
+let projectsUI;
+const getSaveFeedback = () => saveFeedback({ autosave: autosaveState, recovery: startupRecovery.pending(),
     conflict: !!persistence.pending(), pendingRevisions: revisions.list().some(r => !r.durable),
     backup: projects.backupState(navigation.rootDoc()) });
-  document.getElementById('save-status-label').textContent = feedback.label;
-  recoveryStatus.dataset.state = feedback.state;
-  recoveryStatus.title = `${feedback.label}. ${feedback.detail}. ${tr('Review versions')}`;
-  recoveryStatus.setAttribute('aria-label', recoveryStatus.title);
-  backupStatus.textContent = feedback.detail;
-};
-recoveryStatus.onclick = () => engineeringUI?.openRevisions();
+const showSaveState = () => projectsUI?.refreshSaveStatus();
 revisions.subscribe(showSaveState); startupRecovery.subscribe(showSaveState); onLanguageChange(showSaveState);
 const autosave = createAutosave({ store, storage: startupRecovery.protect(persistence), getDoc: () => navigation.rootDoc(), key: projects.key(), onStatus: state => { autosaveState = state; showSaveState(); }, onError: () => {
   if (persistence.pending()) return;
@@ -282,7 +274,8 @@ const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
 initReviewPath({ store, navigation, revisions, engineering: engineeringUI, connections, runChecks: dialogs.runChecks });
-initProjects({ projects, store, navigation, revisions, autosave, engineering: engineeringUI });
+projectsUI = initProjects({ projects, store, navigation, revisions, autosave, engineering: engineeringUI,
+  getSaveFeedback, save: () => dialogs.saveJSON() });
 // Run after the project registry has recorded the downloaded file.
 document.addEventListener('schematica:board-saved', showSaveState);
 const recorder = initRecording({ svg, store });

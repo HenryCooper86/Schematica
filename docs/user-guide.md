@@ -196,13 +196,16 @@ compares the board with the file you downloaded, not with a file on disk.
 The comparison includes report settings, review notes and saved views. Older
 backup records may appear changed until you save a fresh file copy.
 
-The status indicator beside the title starts at **New board**, changes to **Saving…**
+The folder beside the title combines projects, saving and recovery. Its menu
+shows **New board**, changes to **Saving…**
 during a write, and confirms **Autosaved in this browser** only when the board
-has been persisted. Hover over the indicator for the full status and whether a file copy
-was downloaded or the board has changed since. These details are also available to screen readers; the Projects menu shows each board's backup status. Browser autosave is local to
+has been persisted. Hover over the folder for the full status or open it to see
+whether a file copy was downloaded or the board has changed since. Choose
+**Save a file copy** to download the board, or **Review versions** for recovery.
+These details are also available to screen readers. Browser autosave is local to
 this browser and site; it does not create a portable file or sync devices.
-Click the status to review recovery versions. Storage failures, conflicting
-changes and revisions that have not been saved show a warning icon there.
+Storage failures, conflicting changes and revisions that have not been saved
+replace the folder's project-count badge with **!** until resolved.
 
 | Method | What it keeps | When to use it |
 | --- | --- | --- |

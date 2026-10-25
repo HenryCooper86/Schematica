@@ -485,6 +485,7 @@ export default {
   "Revision storage failed. Export a board file to keep a durable copy.": "版本保存失败。请导出板图文件以保留副本。",
   "Another tab changed this board. Open Engineering to choose which version to keep.": "另一个标签页修改了板图。请打开工程面板选择要保留的版本。",
   "Review versions": "查看版本",
+  "Save a file copy": "保存文件副本",
   "Subsystem nesting exceeds eight levels.": "子系统嵌套超过八层。",
   "Revisions": "版本历史",
   "Interfaces": "接口",

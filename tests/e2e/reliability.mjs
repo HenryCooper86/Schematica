@@ -132,17 +132,17 @@ export async function runReliabilityChecks({ js, check, send, origin, sleep, cap
   await wait(`document.readyState==='complete'&&!!document.getElementById('guide-part-search')`);
   await js(`localStorage.setItem('schematica.autosave','{"nodes":');true`);
   await navigate();
-  check('unreadable autosave presents a persistent recovery notice', await js(`document.getElementById('recovery-status').textContent.includes('Recovery')`));
-  await js(`document.getElementById('title').value='After recovery';document.getElementById('title').dispatchEvent(new Event('change'));window.dispatchEvent(new Event('pagehide'));document.getElementById('recovery-status').click();true`);
+  check('unreadable autosave presents a persistent recovery notice', await js(`document.getElementById('btn-projects').title.includes('Recovery')`));
+  await js(`document.getElementById('title').value='After recovery';document.getElementById('title').dispatchEvent(new Event('change'));window.dispatchEvent(new Event('pagehide'));document.getElementById('btn-projects').click();document.querySelector('[data-project-revisions]').click();true`);
   check('original startup bytes remain exportable after an edit', await js(`(async()=>{const {RECOVERY_PREFIX}=await import('/src/startup-recovery.js');return Object.keys(localStorage).filter(k=>k.startsWith(RECOVERY_PREFIX)).some(k=>JSON.parse(localStorage.getItem(k)).text==='{"nodes":')&&!!document.querySelector('[data-recovery-export]')})()`));
   await capture?.('startup-recovery');
   await navigate();
-  check('recovery originals and notice survive reload', await js(`document.getElementById('title').value==='After recovery'&&document.getElementById('recovery-status').textContent.includes('Recovery')`));
-  await js(`document.getElementById('recovery-status').click();document.querySelector('[data-recovery-reviewed]').click();true`);
-  check('reviewing recovery clears the notice but retains the original export', await js(`!document.getElementById('recovery-status').textContent.includes('Recovery')&&!!document.querySelector('[data-recovery-export]')`));
+  check('recovery originals and notice survive reload', await js(`document.getElementById('title').value==='After recovery'&&document.getElementById('btn-projects').title.includes('Recovery')`));
+  await js(`document.getElementById('btn-projects').click();document.querySelector('[data-project-revisions]').click();document.querySelector('[data-recovery-reviewed]').click();true`);
+  check('reviewing recovery clears the notice but retains the original export', await js(`!document.getElementById('btn-projects').title.includes('Recovery')&&!!document.querySelector('[data-recovery-export]')`));
   await js(`localStorage.clear();window.dispatchEvent(new StorageEvent('storage',{key:null,newValue:null,storageArea:localStorage}));true`);
-  check('another tab clearing local storage restores the recovery warning', await js(`document.getElementById('recovery-status').textContent.includes('Recovery')`));
-  await js(`document.querySelector('#engineering-dialog [data-action=close]').click();document.getElementById('recovery-status').click();true`);
+  check('another tab clearing local storage restores the recovery warning', await js(`document.getElementById('btn-projects').title.includes('Recovery')`));
+  await js(`document.querySelector('#engineering-dialog [data-action=close]').click();document.getElementById('btn-projects').click();document.querySelector('[data-project-revisions]').click();true`);
   check('cleared recovery copies remain exportable in memory and can be preserved again', await js(`(async()=>{
     const {RECOVERY_PREFIX}=await import('/src/startup-recovery.js');
     const retained=!!document.querySelector('[data-recovery-export]')&&document.getElementById('startup-recovery').textContent.includes('Autosave is paused');

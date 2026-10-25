@@ -15,14 +15,15 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
       const heading = document.getElementById('project-heading').getBoundingClientRect();
       const toolbar = document.getElementById('toolbar').getBoundingClientRect();
       const title = document.getElementById('title').getBoundingClientRect();
-      const status = document.getElementById('recovery-status');
+      const status = document.getElementById('btn-projects');
       const indicator = status.getBoundingClientRect();
       return { height: toolbar.height, headingHeight: heading.height,
         aligned: Math.abs(title.top + title.height / 2 - indicator.top - indicator.height / 2) < 1,
         details: status.title.includes('Autosaved in this browser') && status.title.includes('No file backup'),
-        accessible: status.getAttribute('aria-label') === status.title };
+        accessible: status.getAttribute('aria-label') === status.title,
+        buttons: document.querySelectorAll('#project-heading button').length };
     })()`);
-    check(`project status keeps the desktop toolbar in one compact row at ${width}px`, layout.height <= 56 && layout.headingHeight <= 36 && layout.aligned && layout.details && layout.accessible, JSON.stringify(layout));
+    check(`one folder keeps the desktop toolbar compact at ${width}px`, layout.height <= 56 && layout.headingHeight <= 36 && layout.aligned && layout.details && layout.accessible && layout.buttons === 1, JSON.stringify(layout));
     if (layout.height > 56) await capture(`projects-header-overflow-${width}`);
     if (width === 1728) {
       await capture('projects-compact-header');
@@ -34,17 +35,26 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
     }
   }
   await restoreViewport();
+  // Let the resize event dismiss menus before starting menu interactions.
+  await sleep(100);
   const firstNodes = await js(`document.querySelectorAll('#canvas .node').length`);
   check('the Projects button sits beside the title with one project and no count badge', await js(`(() => { const b = document.getElementById('btn-projects'); return b.previousElementSibling?.id === 'title' && b.getAttribute('aria-expanded') === 'false' && b.querySelector('.projects-count').textContent === '' && JSON.parse(localStorage.getItem('schematica.projects')).projects.length === 1; })()`));
 
   await js(`document.getElementById('btn-projects').click(); true`);
   let s = JSON.parse(await menuState());
   check('the menu lists the migrated project "main" as open, with no file backup, and cannot remove the last project', !s.hidden && s.rows.length === 1 && s.rows[0].id === 'main' && s.rows[0].active && s.rows[0].title === 'First project board' && s.rows[0].note.includes('No file backup') && s.removeDisabled === true && s.focus === 'main', JSON.stringify(s));
+  check('the folder menu includes save status, file download and recovery', await js(`document.querySelector('#projects-menu .project-save-status').textContent.includes('Autosaved in this browser') && !!document.querySelector('[data-project-save]') && !!document.querySelector('[data-project-revisions]')`));
+  await js(`document.querySelector('[data-project-revisions]').click(); true`);
+  check('Review versions opens recovery and dismisses the folder menu', await js(`document.getElementById('engineering-dialog').open && document.getElementById('projects-menu').hidden && !!document.querySelector('#engineering-body [name=label]')`));
+  await js(`document.getElementById('engineering-dialog').close(); true`);
+  await waitFor(`!document.getElementById('engineering-dialog').open && document.activeElement.id === 'btn-projects'`);
+  await js(`document.getElementById('btn-projects').click(); true`);
   await key('Escape', 'Escape', 27);
-  check('Escape closes the menu and returns focus to the button', await js(`document.getElementById('projects-menu').hidden && document.activeElement.id === 'btn-projects'`));
+  check('Escape closes the menu and returns focus to the button', await js(`document.getElementById('projects-menu').hidden && document.activeElement.id === 'btn-projects'`), await js(`JSON.stringify({ hidden: document.getElementById('projects-menu').hidden, focus: document.activeElement.id })`));
 
   // Saving the board to a file records a backup for this project.
-  await js(`(() => { const a = document.createElement('a'); window.__clickA = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {}; document.getElementById('btn-save').click(); HTMLAnchorElement.prototype.click = window.__clickA; return true; })()`);
+  await js(`(() => { window.__clickA = HTMLAnchorElement.prototype.click; window.__projectDownload = ''; HTMLAnchorElement.prototype.click = function () { window.__projectDownload = this.download; }; document.getElementById('btn-projects').click(); document.querySelector('[data-project-save]').click(); HTMLAnchorElement.prototype.click = window.__clickA; return true; })()`);
+  check('Save a file copy downloads the board and dismisses the folder menu', await js(`window.__projectDownload.endsWith('.schematica.json') && document.getElementById('projects-menu').hidden`));
   await js(`document.getElementById('btn-projects').click(); true`);
   s = JSON.parse(await menuState());
   check('a file save shows as a current backup; an edit makes it stale', s.rows[0].note.includes('Backed up to a file'), JSON.stringify(s));
@@ -62,9 +72,9 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
   const registry = JSON.parse(await js(`localStorage.getItem('schematica.projects')`));
   const second = registry.projects.find(p => p.id !== 'main');
   check('New project reloads onto an empty board and becomes the active project', !!second && registry.active === second.id && await js(`document.querySelectorAll('#canvas .node').length === 0 && document.getElementById('title').value === 'Untitled Board' && document.getElementById('btn-projects').querySelector('.projects-count').textContent === '2'`), JSON.stringify(registry));
-  check('a fresh project reports New board and backup details through its status indicator', await js(`document.getElementById('project-heading').contains(document.getElementById('recovery-status')) && document.getElementById('recovery-status').textContent === 'New board' && document.getElementById('recovery-status').title.includes('No file backup')`));
+  check('a fresh project reports New board and backup details through its status indicator', await js(`document.getElementById('project-heading').contains(document.getElementById('btn-projects')) && document.getElementById('btn-projects').title.includes('New board') && document.getElementById('btn-projects').title.includes('No file backup')`));
   await setTitle('Second project board');
-  check('editing confirms autosave in this browser', await js(`document.getElementById('recovery-status').textContent === 'Autosaved in this browser'`));
+  check('editing confirms autosave in this browser', await js(`document.getElementById('btn-projects').title.includes('Autosaved in this browser')`));
   await js(`document.getElementById('btn-examples').click(); window.__confirm = window.confirm; window.confirm = () => true; document.querySelector('#examples-menu [data-example="declared-uart-reference"]').click(); window.confirm = window.__confirm; true`);
   await sleep(500);
   check('the second project autosaves to its own slot and the first slot keeps the first board', await js(`(() => { const reg = JSON.parse(localStorage.getItem('schematica.projects')); const mine = JSON.parse(localStorage.getItem('schematica.autosave.' + reg.active)); const first = JSON.parse(localStorage.getItem('schematica.autosave')); return mine.nodes.length === 5 && first.title === 'First project board (edited)' && first.nodes.length === ${firstNodes}; })()`));
@@ -79,7 +89,7 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
   // A storage event on the other project's slot is not a conflict here.
   await js(`window.dispatchEvent(new StorageEvent('storage', { key: 'schematica.autosave', newValue: '{"schema":4,"title":"Edited elsewhere","nodes":[],"wires":[]}', storageArea: localStorage })); true`);
   await sleep(200);
-  check('another tab writing the first project\'s slot does not raise a conflict on the second', await js(`!document.getElementById('toast').textContent.includes('Another tab') && document.getElementById('recovery-status').dataset.state !== 'error'`), await js(`document.getElementById('recovery-status').textContent + ' | ' + document.getElementById('toast').textContent`));
+  check('another tab writing the first project\'s slot does not raise a conflict on the second', await js(`!document.getElementById('toast').textContent.includes('Another tab') && document.getElementById('btn-projects').dataset.state !== 'error'`), await js(`document.getElementById('btn-projects').title + ' | ' + document.getElementById('toast').textContent`));
 
   // Switch back: the first board and only its revisions.
   await js(`document.getElementById('btn-projects').click(); document.querySelector('#projects-menu [data-project="main"]').click(); true`);

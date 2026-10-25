@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { initProjects } from '../src/ui/projects-ui.js';
 import { createProjects } from '../src/projects.js';
 import { createAutosave } from '../src/autosave.js';
+import { saveFeedback } from '../src/save-feedback.js';
 import { Store, newDoc } from '../src/state.js';
 
 function setup(t) {
@@ -42,6 +43,7 @@ function setup(t) {
   t.mock.method(globalThis, 'setTimeout', () => 1);
   t.mock.method(globalThis, 'clearTimeout', () => {});
   const ui = initProjects({ projects, store, navigation: { rootDoc: () => store.doc }, autosave,
+    getSaveFeedback: () => saveFeedback({ autosave: 'saved', backup: projects.backupState(store.doc) }), save() {},
     revisions: { purge: async () => { purges++; } }, reload: () => { reloads++; } });
   return { projects, store, autosave, ui, notice, buttons, switchButton, values, newButton,
     block: value => { blocked = value; },

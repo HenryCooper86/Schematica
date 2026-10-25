@@ -57,10 +57,11 @@ test('both pages set the saved theme before the stylesheet loads, with the key t
   }
 });
 
-test('save feedback ships beside the title and Review has a visible label', () => {
+test('one folder combines project access and save feedback beside the title', () => {
   const heading = section(index, '<div id="project-heading">', '</div>');
-  for (const id of ['title', 'btn-projects', 'recovery-status', 'backup-status']) assert.ok(heading.includes(`id="${id}"`));
-  assert.match(heading, /id="recovery-status"[^>]*aria-live="polite"/);
+  for (const id of ['title', 'btn-projects', 'save-status-label']) assert.ok(heading.includes(`id="${id}"`));
+  assert.equal((heading.match(/<button\b/g) || []).length, 1);
+  assert.match(heading, /id="save-status-label"[^>]*aria-live="polite"/);
   assert.match(index, /id="btn-review-path"[^>]*>[\s\S]*?<span>Review<\/span><\/button>/);
   assert.match(index, /id="btn-new" title="New project"/);
 });
