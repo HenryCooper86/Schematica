@@ -78,7 +78,7 @@ export async function runTechnicalReportChecks({ js, check, sleep, send, origin,
   writeFileSync(pdfPath, Buffer.from(printed.result.data, 'base64'));
   await send('Emulation.setEmulatedMedia', { media: '' });
   await send('Page.navigate', { url: origin + '/' });
-  await wait(`!!document.getElementById('btn-engineering')`);
+  await wait(`document.readyState==='complete'&&!!document.getElementById('btn-engineering')`);
   const pdf = await js(`(async()=>{const pdfjs=await import('/vendor/pdfjs/pdf.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.mjs';const task=pdfjs.getDocument({data:Uint8Array.from(atob(${JSON.stringify(printed.result.data)}),c=>c.charCodeAt(0))});const d=await task.promise;const pages=[];for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i);const t=await p.getTextContent();pages.push(t.items.map(item=>item.str).join(' '));}const result={count:d.numPages,text:pages.join('\\n'),pages};await task.destroy();return result;})()`);
   writeFileSync(join(artifactDir, 'technical-report-text.txt'), pdf.text);
   const compact = pdf.text.replace(/\s+/g, '');

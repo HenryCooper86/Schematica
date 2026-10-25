@@ -9,7 +9,9 @@ export async function runMediaReliabilityChecks({ js, check, sleep, send, origin
   };
   const before = await js('performance.timeOrigin');
   await send('Page.navigate', { url: origin + '/?media-reliability=' + Date.now() });
-  await wait(`performance.timeOrigin!==${before}&&!!document.getElementById('btn-engineering')`);
+  // The toolbar ships in the HTML, so a button's presence says nothing about
+  // the scripts; the load event fires only after every module has run.
+  await wait(`performance.timeOrigin!==${before}&&document.readyState==='complete'&&!!document.getElementById('btn-engineering')`);
   await js(`(async()=>{
     for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
     const {EXAMPLES}=await import('/src/examples.js');

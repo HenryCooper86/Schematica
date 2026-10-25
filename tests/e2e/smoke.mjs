@@ -159,6 +159,10 @@ const server = createServer(async (req, res) => {
   const file = join(ROOT, path === '/' ? 'index.html' : path);
   try {
     const body = await readFile(file);
+    // E2E_MODULE_DELAY_MS slows every module file to stand in for a busy CI
+    // runner: the page's markup is complete long before its scripts have run,
+    // which is what a readiness probe must survive.
+    if (process.env.E2E_MODULE_DELAY_MS && path.startsWith('/src/')) await new Promise((r) => setTimeout(r, Number(process.env.E2E_MODULE_DELAY_MS)));
     res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' });
     res.end(body);
   } catch {
@@ -1218,14 +1222,16 @@ try {
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(200);
   await send('Page.navigate', { url: `${origin}/` });
-  await sleep(1200);
+  // The markup is complete long before the scripts have run on a busy
+  // runner: wait for the load event, then for the thread to be restored.
+  await waitFor(`document.readyState === 'complete' && document.querySelectorAll('#ai-thread .ai-msg').length > 0`);
   const restored2 = await js(`document.querySelectorAll('#ai-thread .ai-msg').length`);
   check('the thread is restored after a reload', restored2 === threadCount && restored2 > 0, `${restored2} vs ${threadCount}`);
   check('restored conversations keep starter actions hidden and options folded', await js(`document.getElementById('ai-actions').hidden && !document.getElementById('ai-options').open`));
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(200);
   await send('Page.navigate', { url: `${origin}/#${await encodeShare(drone)}` });
-  await sleep(1200);
+  await waitFor(`document.readyState === 'complete' && document.getElementById('title').value === ${JSON.stringify(drone.title)}`);
   const cleared = await js(`(() => ({ title: document.getElementById('title').value, msgs: document.querySelectorAll('#ai-thread .ai-msg').length }))()`);
   check('replacing the board through a share link clears the thread', cleared.title === drone.title && cleared.msgs === 0, JSON.stringify(cleared));
 
@@ -1340,7 +1346,7 @@ try {
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(200);
   await send('Page.navigate', { url: `${origin}/` });
-  await sleep(1200);
+  await waitFor(`document.readyState === 'complete' && document.querySelectorAll('#canvas g.node').length > 0`);
   const afterReload = await js(`(() => ({ mine: [...document.querySelectorAll('#my-parts .pi-name')].map((e) => e.textContent), nodes: document.querySelectorAll('#canvas g.node').length, ports: document.querySelectorAll('#canvas .portg[data-port="p3"]').length, onBoardHidden: document.getElementById('board-parts').hidden }))()`);
   check('after a reload My parts still lists the template and the board keeps its custom part', JSON.stringify(afterReload.mine) === '["Motor driver x4"]' && afterReload.nodes === 2 && afterReload.ports === 1 && afterReload.onBoardHidden === true, JSON.stringify(afterReload));
   const nodesBeforeKey = await js(`document.querySelectorAll('#canvas g.node').length`);
