@@ -286,7 +286,7 @@ initLayoutToggles();
 initShortcuts();
 const aiSettings = createSettings(storage);
 initAssistant({ store, tools, render, svg, library, settings: aiSettings, importer });
-// Last: moves already-initialised toolbar buttons into the More menu.
+// Wires the More menu that index.html ships with its buttons already inside.
 initToolbarMore();
 initKeepClear({ svg, store, tools, render });
 initReplay({ store, tools, render, svg });

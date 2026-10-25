@@ -312,8 +312,19 @@ export function createAppServer({
       const base = await publicRoot;
       let path;
       try { path = await realpath(resolve(base, '.' + pathname)); } catch { throw error(404, 'Not found.'); }
-      if (!path.startsWith(base + sep) || !(await stat(path)).isFile()) throw error(404, 'Not found.');
-      res.writeHead(200, { 'content-type': MIME[extname(pathname)], 'cache-control': 'no-cache' });
+      const info = await stat(path);
+      if (!path.startsWith(base + sep) || !info.isFile()) throw error(404, 'Not found.');
+      // no-cache makes the browser revalidate on every load; the validators
+      // turn that into a 304 instead of the whole module graph again. The tag
+      // is weak so the proxy may serve the same file compressed.
+      const modified = new Date(Math.floor(info.mtimeMs / 1000) * 1000);
+      const etag = `W/"${info.size.toString(16)}-${modified.getTime().toString(16)}"`;
+      const validators = { 'cache-control': 'no-cache', etag, 'last-modified': modified.toUTCString() };
+      const tags = req.headers['if-none-match'];
+      const since = Date.parse(req.headers['if-modified-since'] || '');
+      const fresh = tags ? tags.split(',').some((t) => { t = t.trim(); return t === etag || t === '*'; }) : modified.getTime() <= since;
+      if (fresh) { res.writeHead(304, validators); res.end(); return; }
+      res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators });
       if (req.method === 'HEAD') res.end();
       else await pipeline(createReadStream(path), res);
     } catch (err) {

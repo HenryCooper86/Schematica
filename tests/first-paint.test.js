@@ -1,0 +1,62 @@
+// The first paint must already look like the finished page: the markup the
+// server sends is what the browser shows for as long as the 150-module graph
+// takes to arrive, so anything the scripts would rearrange or recolour on
+// startup has to be in the HTML (and the saved theme set) before the stylesheet.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (name) => readFileSync(join(ROOT, name), 'utf8');
+const index = read('index.html');
+const section = (html, open, close) => { const a = html.indexOf(open); assert.ok(a >= 0, open); const b = html.indexOf(close, a); return html.slice(a, b); };
+
+test('the More menu and its buttons ship in index.html, in the order the script expects', () => {
+  const toolbar = section(index, '<header id="toolbar">', '</header>');
+  const menu = toolbar.match(/<div id="more-menu"[\s\S]*?<\/button>\s*<\/div>/)?.[0] || '';
+  const ids = [...menu.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ['btn-grid', 'btn-snap', 'btn-palette', 'btn-panels', 'btn-shortcuts']);
+  assert.match(menu, /<div class="more-sep"><\/div>\s*<button id="btn-shortcuts"/, 'a separator before the shortcuts row');
+  assert.match(menu, /id="more-menu" hidden/, 'the menu starts closed');
+  assert.ok(menu.includes('<button id="btn-shortcuts"') && /btn-shortcuts"[^>]*>\s*<svg/.test(menu), 'the shortcuts row has an icon like the others');
+  for (const id of ids) assert.equal(toolbar.split(`id="${id}"`).length, 2, `${id} appears once`);
+  const more = toolbar.indexOf('id="btn-more"'), remove = toolbar.indexOf('id="btn-remove"');
+  assert.ok(more > 0 && more < remove, 'More sits just before Delete, as the script used to place it');
+  assert.match(toolbar, /<div class="more-wrap">\s*<button id="btn-more" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu" title="More" aria-label="More">/);
+  const script = read('src/ui/toolbar-more.js');
+  assert.ok(!/document\.createElement\('button'\)/.test(script), 'the script adopts the shipped markup instead of building it');
+});
+
+test('the buttons other scripts used to insert ship in index.html at the same places', () => {
+  const toolbar = section(index, '<header id="toolbar">', '</header>');
+  const at = (needle) => { const i = toolbar.indexOf(needle); assert.ok(i >= 0, needle); return i; };
+  assert.ok(at('id="title"') < at('id="btn-projects"') && at('id="btn-projects"') < at('data-tool="select"'), 'Projects sits between the title and the tools');
+  assert.ok(at('id="btn-examples"') < at('id="btn-review-path"') && at('id="btn-review-path"') < at('id="btn-check"'), 'Review path sits before Check');
+  assert.ok(at('id="btn-bom"') < at('id="btn-engineering"') && at('id="btn-engineering"') < at('id="btn-lang"'), 'Engineering sits after BOM');
+  assert.match(toolbar, /id="btn-projects"[^>]*>\s*<svg[^>]*>.*?<\/svg><span class="projects-count" aria-hidden="true"><\/span>/s, 'the count badge is in the markup');
+  for (const [file, id] of [['src/ui/projects-ui.js', 'btn-projects'], ['src/ui/review-path-ui.js', 'btn-review-path'], ['src/ui/engineering-ui.js', 'btn-engineering']]) {
+    const script = read(file);
+    assert.ok(script.includes(`document.getElementById('${id}')`), `${file} adopts the shipped button`);
+    assert.ok(!script.includes(`button.id = '${id}'`), `${file} no longer builds it`);
+  }
+});
+
+test('both pages set the saved theme before the stylesheet loads, with the key theme.js uses', () => {
+  assert.match(read('src/theme.js'), /const THEME_KEY = 'schematica\.theme'/);
+  for (const name of ['index.html', 'guide.html']) {
+    const html = read(name);
+    const script = html.indexOf('<script>'), css = html.indexOf('<link rel="stylesheet"');
+    assert.ok(script > 0 && script < css, `${name}: the theme script precedes the stylesheet`);
+    const body = section(html, '<script>', '</script>');
+    assert.ok(body.includes("'schematica.theme'"), `${name}: reads the saved preference`);
+    assert.ok(body.includes('prefers-color-scheme: light'), `${name}: system mode follows the OS`);
+    assert.ok(body.includes('dataset.theme'), `${name}: sets html[data-theme]`);
+    assert.ok(/try\s*\{[\s\S]*\}\s*catch/.test(body), `${name}: blocked storage must not throw`);
+  }
+});
+
+test('Caddy compresses what it proxies', () => {
+  for (const name of ['deploy/Caddyfile', 'deploy/Caddyfile.ip']) assert.match(read(name), /^\s*encode zstd gzip$/m, name);
+});

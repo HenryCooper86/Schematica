@@ -24,10 +24,9 @@ import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, d
 import { tr, onLanguageChange } from '../i18n.js';
 
 export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools }) {
-  const button = document.createElement('button'); button.id = 'btn-engineering';
-  button.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/><path d="M7 4.5h6.5V11M4.5 7v6.5H11"/></svg>';
+  // The button ships in index.html after BOM so the first paint has it.
+  const button = document.getElementById('btn-engineering');
   const labelButton = () => { button.title = tr('Engineering'); button.setAttribute('aria-label', tr('Engineering')); };
-  document.getElementById('btn-bom').after(button);
   const dialog = document.createElement('dialog'); dialog.id = 'engineering-dialog';
   dialog.setAttribute('aria-labelledby', 'engineering-heading'); document.body.append(dialog);
   let tab = 'revisions', selected = null, baseline = null, reuseTargets = new Set(), reusePreview = null;

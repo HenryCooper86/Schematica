@@ -1,21 +1,11 @@
 // The toolbar's "More" menu: occasional view switches and board actions
-// move out of the always-visible row so the everyday tools stand out. The
-// existing buttons are moved, not rebuilt, so their handlers, ids, states
-// (aria-pressed) and translated titles keep working; each menu row reads
-// its label from the button's own title.
+// live in a dropdown so the everyday tools stand out. The menu and its
+// buttons ship in index.html, inside the dropdown, so the first paint already
+// shows the finished toolbar while the module graph is still loading; this
+// script only wires the markup. Buttons keep their ids, handlers, states
+// (aria-pressed) and translated titles; each row reads its label from
+// data-menu-label, set here in the interface language.
 import { tr, onLanguageChange } from '../i18n.js';
-
-const GROUPS = [
-  // Signal-flow animation and the bus legend stay in the toolbar: animation
-  // is how a board shows traffic and the legend is how a viewer reads wires.
-  // Fullscreen, the bill of materials and New board stay in the toolbar too.
-  ['btn-grid', 'btn-snap', 'btn-palette', 'btn-panels'],
-  ['btn-shortcuts'],
-];
-// Text-only buttons get an icon so every row lines up.
-const ICONS = {
-  'btn-shortcuts': '<rect x="2" y="4.5" width="14" height="9" rx="1.5"/><path d="M5 7.5h.01 M8 7.5h.01 M11 7.5h.01 M5.5 10.5h7"/>',
-};
 
 // Menu rows name the setting, not the next action: a toggle's tooltip says
 // "Hide the parts palette", which beside a check mark would read backwards.
@@ -28,31 +18,10 @@ const LABELS = {
 };
 
 export function initToolbarMore() {
-  const remove = document.getElementById('btn-remove');
-  if (!remove) return;
-  const wrap = document.createElement('div');
-  wrap.className = 'more-wrap';
-  const button = document.createElement('button');
-  button.id = 'btn-more';
-  button.type = 'button';
-  button.setAttribute('aria-haspopup', 'true');
-  button.setAttribute('aria-expanded', 'false');
-  button.setAttribute('aria-controls', 'more-menu');
-  button.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h.01 M9 9h.01 M14 9h.01" stroke-width="2.4"/></svg>';
-  const menu = document.createElement('div');
-  menu.id = 'more-menu';
-  menu.hidden = true;
-  GROUPS.forEach((ids, i) => {
-    if (i) menu.append(Object.assign(document.createElement('div'), { className: 'more-sep' }));
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      if (ICONS[id] && !el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 18 18" aria-hidden="true">${ICONS[id]}</svg>`);
-      menu.append(el);
-    }
-  });
-  wrap.append(button, menu);
-  remove.before(wrap);
+  const button = document.getElementById('btn-more');
+  const menu = document.getElementById('more-menu');
+  if (!button || !menu) return;
+  const wrap = button.parentElement;
 
   const label = () => {
     const t = tr('More'); button.title = t; button.setAttribute('aria-label', t);

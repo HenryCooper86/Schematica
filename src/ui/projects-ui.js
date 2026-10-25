@@ -7,13 +7,8 @@ import { toast, escAttr as esc } from './press.js';
 import { tr, onLanguageChange } from '../i18n.js';
 
 export function initProjects({ projects, store, navigation, revisions, autosave, engineering, reload = () => location.reload() }) {
-  const title = document.getElementById('title');
-  const button = document.createElement('button');
-  button.id = 'btn-projects';
-  button.setAttribute('aria-haspopup', 'menu');
-  button.setAttribute('aria-expanded', 'false');
-  button.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h3.2l1.6 1.8h6.2A1.5 1.5 0 0 1 16 7.3v5.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 2 12.5z"/></svg><span class="projects-count" aria-hidden="true"></span>';
-  title.after(button);
+  // The button ships in index.html beside the title so the first paint has it.
+  const button = document.getElementById('btn-projects');
   const menu = document.createElement('div');
   menu.id = 'projects-menu';
   menu.hidden = true;

@@ -90,3 +90,28 @@ test('web endpoint enforces origin/method/size and forwards only the URL',async 
   assert.equal((await read({url:'x'.repeat(9000)})).status,413);
   assert.equal((await fetch(origin+'/api/web')).status,405);
 });
+test('static files carry validators and a conditional request gets a 304',async t=>{
+  const server=createAppServer();
+  server.listen(0,'127.0.0.1'); await once(server,'listening');
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  const first=await fetch(origin+'/src/main.js');
+  assert.equal(first.status,200);
+  assert.equal(first.headers.get('cache-control'),'no-cache','the browser revalidates every load');
+  const etag=first.headers.get('etag'), modified=first.headers.get('last-modified');
+  assert.match(etag||'',/^W\/"[^"]+"$/,'a weak validator the proxy may recompress behind');
+  assert.ok(!Number.isNaN(Date.parse(modified||'')),`last-modified is a date: ${modified}`);
+  await first.arrayBuffer();
+  const byTag=await fetch(origin+'/src/main.js',{headers:{'if-none-match':etag}});
+  assert.equal(byTag.status,304); assert.equal((await byTag.arrayBuffer()).byteLength,0);
+  assert.equal(byTag.headers.get('etag'),etag,'the 304 repeats the validator');
+  assert.equal(byTag.headers.get('cache-control'),'no-cache');
+  const byDate=await fetch(origin+'/src/main.js',{headers:{'if-modified-since':modified}});
+  assert.equal(byDate.status,304); await byDate.arrayBuffer();
+  const stale=await fetch(origin+'/src/main.js',{headers:{'if-none-match':'W/"something-else"','if-modified-since':modified}});
+  assert.equal(stale.status,200,'a mismatched tag wins over a matching date'); await stale.arrayBuffer();
+  const html=await fetch(origin+'/',{headers:{'if-none-match':etag}});
+  assert.equal(html.status,200,'a tag for another file does not match'); await html.arrayBuffer();
+  const head=await fetch(origin+'/css/style.css',{method:'HEAD'});
+  assert.equal(head.status,200); assert.ok(head.headers.get('etag')); await head.arrayBuffer();
+});

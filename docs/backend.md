@@ -57,6 +57,13 @@ reachable for HTTP validation and port 443 for visitors. The IP configuration
 requires Caddy 2.11 or newer (validated with 2.11.4).
 Its default proxy handling flushes `text/event-stream` responses immediately,
 so replies remain streamed. See [Caddy's proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#streaming).
+Both Caddyfiles compress what they proxy (`encode zstd gzip`), and the app
+serves every page, script and stylesheet with `Cache-Control: no-cache` plus a
+weak ETag and Last-Modified, so a browser revalidates on every load and gets a
+304 for the unchanged files instead of downloading the module graph again. A
+release is extracted from GitHub's tarball, which stamps every file with the
+commit's time, so the validators change with each release and visitors pick
+it up on the next load without any cache-busting in the URLs.
 The app container runs as an unprivileged user with a read-only filesystem.
 Only Caddy publishes ports; its certificate state lives in persistent volumes.
 Neither the app nor the supplied Caddy configuration logs request bodies or

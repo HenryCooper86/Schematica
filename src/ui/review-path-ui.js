@@ -13,12 +13,8 @@ import { tr, onLanguageChange } from '../i18n.js';
 const normalized = doc => deserialize(JSON.stringify(doc)).doc;
 
 export function initReviewPath({ store, navigation, revisions, engineering, connections }) {
-  const button = document.createElement('button');
-  button.id = 'btn-review-path';
-  button.setAttribute('aria-pressed', 'false');
-  button.setAttribute('aria-controls', 'review-path');
-  button.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="4" cy="9" r="2"/><circle cx="14" cy="4.5" r="2"/><circle cx="14" cy="13.5" r="2"/><path d="M6 8.3l6-3.2M6 9.7l6 3.2"/></svg>';
-  document.getElementById('btn-check').before(button);
+  // The button ships in index.html before Check so the first paint has it.
+  const button = document.getElementById('btn-review-path');
   const panel = document.createElement('aside');
   panel.id = 'review-path';
   panel.hidden = true;
