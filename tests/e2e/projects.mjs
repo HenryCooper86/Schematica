@@ -23,10 +23,12 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
         accessible: status.getAttribute('aria-label') === status.title };
     })()`);
     check(`project status keeps the desktop toolbar in one compact row at ${width}px`, layout.height <= 56 && layout.headingHeight <= 36 && layout.aligned && layout.details && layout.accessible, JSON.stringify(layout));
+    if (layout.height > 56) await capture(`projects-header-overflow-${width}`);
     if (width === 1728) {
       await capture('projects-compact-header');
       const theme = await js(`document.documentElement.dataset.theme || ''`);
       await js(`document.documentElement.dataset.theme = 'light'`);
+      await sleep(200);
       await capture('projects-compact-header-light');
       await js(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
     }

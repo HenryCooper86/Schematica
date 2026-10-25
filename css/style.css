@@ -164,6 +164,11 @@ html[data-theme="light"] #more-menu { background: #fff; box-shadow: 0 12px 32px 
   #app #toolbar :is(button, a) { padding-inline: 3px; }
   #project-heading { width: 160px; }
 }
+@media (min-width: 1366px) and (max-width: 1439px) {
+  /* Leave room for wider system fonts while keeping the guide accessible. */
+  #toolbar #btn-help { gap: 0; }
+  #btn-help span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* ---- Palette ---- */
 #palette {
