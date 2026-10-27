@@ -346,3 +346,23 @@ test('the showcase incident replay examples reconstruct cleanly and present for 
     assert.deepEqual(doc.incident, ex.doc.incident, `${id} incident timeline survives serialization`);
   }
 });
+
+// The network-topology boards are clean reference architectures: the IT
+// palette arranged in tier zones, no attacker, no incident, no conditions.
+test('the network topology examples are clean architectures with no attack or conditions', async () => {
+  const { checkLayout } = await import('../src/layout-checks.js');
+  for (const id of ['dmz-web-topology']) {
+    const ex = EXAMPLES.find((e) => e.id === id);
+    assert.ok(ex, id);
+    assert.equal(ex.group, 'Security');
+    assert.deepEqual(checkDoc(ex.doc), [], `${id} passes every rule`);
+    assert.deepEqual(checkLayout(ex.doc), [], `${id} has no overlaps`);
+    assert.ok(ex.doc.nodes.every((n) => !n.disposition && !n.condition), `${id} has no dispositions or conditions`);
+    assert.ok(ex.doc.nodes.every((n) => getPart(n.kind).category !== 'threats'), `${id} uses no threat parts`);
+    const cats = new Set(ex.doc.nodes.map((n) => getPart(n.kind).category));
+    assert.ok(cats.has('network') && cats.has('security'), `${id} uses the network and security palette`);
+    const { doc, warnings } = deserialize(serialize(ex.doc));
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(doc, ex.doc);
+  }
+});
