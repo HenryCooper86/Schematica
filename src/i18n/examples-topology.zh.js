@@ -39,7 +39,7 @@ export default {
       j1: { label: '边界与 DMZ', caption: '公网流量先到达边界防火墙，经负载均衡器分发，再通过 Web 应用防火墙，最后到达 Web 服务器。' },
       j2: { label: '应用层', caption: 'Web 服务器调用 API 网关，网关将请求分发到无状态的应用服务器；一旁是共享缓存。' },
       j3: { label: '数据层', caption: '只有应用服务器才能访问主数据库；备份服务器每夜复制一份。' },
-      j4: { label: '管理与监控', caption: '管理员只能通过 VPN 和堡垒机访问应用层；防火墙与应用服务器将日志发送到 SIEM。' },
+      j4: { label: '管理与监控', caption: '管理员只能通过 VPN 和堡垒机访问应用层；一台应用服务器将日志发送到 SIEM。' },
     },
   },
   'cloud-vpc-topology': {

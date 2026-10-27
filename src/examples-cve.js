@@ -25,8 +25,8 @@ export const CVE_EXAMPLES = [
         { id: 'w1', bus: 'link', from: { node: 'atk', port: 'e' }, to: { node: 'req', port: 'w' }, label: 'sends', arrow: 'fwd', style: null, flow: null },
         { id: 'w2', bus: 'link', from: { node: 'req', port: 'e' }, to: { node: 'srv', port: 'net' }, label: 'oversized length', arrow: 'fwd', style: null, flow: null },
         { id: 'w3', bus: 'link', from: { node: 'srv', port: 'net' }, to: { node: 'mem', port: 'n' }, label: 'reads past the buffer', arrow: 'fwd', style: null, flow: null },
-        { id: 'w4', bus: 'link', from: { node: 'mem', port: 'w' }, to: { node: 'vuln', port: 'e' }, label: 'returned to the attacker', arrow: 'fwd', style: null, flow: null },
-        { id: 'w5', bus: 'link', from: { node: 'mem', port: 'e' }, to: { node: 'leak', port: 'w' }, label: 'contains', arrow: 'fwd', style: null, flow: null },
+        { id: 'w4', bus: 'link', from: { node: 'mem', port: 'e' }, to: { node: 'leak', port: 'w' }, label: 'contains', arrow: 'fwd', style: null, flow: null },
+        { id: 'w5', bus: 'link', from: { node: 'leak', port: 'n' }, to: { node: 'atk', port: 'e' }, label: 'returned to the attacker', arrow: 'fwd', style: null, flow: null },
         { id: 'w6', bus: 'link', from: { node: 'vuln', port: 'n' }, to: { node: 'srv', port: 'net' }, label: 'affects', arrow: null, style: 'dashed', flow: null },
       ],
       zones: [
@@ -108,13 +108,13 @@ export const CVE_EXAMPLES = [
         { id: 'z2', x: 660, y: 90, w: 580, h: 470, label: 'Corporate host', color: '#38bdf8' },
       ],
       notes: [
-        { id: 't1', x: 30, y: 470, text: 'Fix: apply the May 2022 Windows update that removes the MSDT URL handler, or disable it until patched. An illustration of a published CVE, not an assessment of a real system; nothing was run or tested.' },
+        { id: 't1', x: 30, y: 470, text: 'Fix: apply the June 2022 Windows update that removes the MSDT URL handler; until it is installed, use Microsoft\'s May 2022 workaround and unregister the ms-msdt handler. An illustration of a published CVE, not an assessment of a real system; nothing was run or tested.' },
       ],
       journey: [
         { id: 'j1', label: 'The lure', view: { cx: 360, cy: 200, zoom: 1.0 }, caption: 'An attacker emails an Office document; opening it is all the victim has to do.' },
         { id: 'j2', label: 'The remote template', view: { cx: 590, cy: 280, zoom: 0.85 }, caption: 'Word reaches out to the attacker\'s server for a template and gets back an ms-msdt: URL.' },
         { id: 'j3', label: 'MSDT executes', view: { cx: 900, cy: 380, zoom: 0.9 }, caption: 'The URL scheme launches MSDT, which runs the attacker\'s command as the user — no macro, no prompt.' },
-        { id: 'j4', label: 'Fix', view: { cx: 430, cy: 430, zoom: 0.9 }, caption: 'The May 2022 update removes the MSDT URL handler; until then, unregister the handler.' },
+        { id: 'j4', label: 'Fix', view: { cx: 430, cy: 430, zoom: 0.9 }, caption: 'The June 2022 update removes the MSDT URL handler; until then, use the May 2022 workaround and unregister the handler.' },
       ],
     },
   },

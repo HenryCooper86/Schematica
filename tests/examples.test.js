@@ -366,3 +366,27 @@ test('the network topology examples are clean architectures with no attack or co
     assert.deepEqual(doc, ex.doc);
   }
 });
+
+test('the Heartbleed board returns the over-read memory to the attacker, not to the flaw card', () => {
+  const doc = EXAMPLES.find((e) => e.id === 'cve-heartbleed').doc;
+  const atk = doc.nodes.find((n) => n.disposition === 'adversary');
+  const w = doc.wires.find((wire) => wire.label === 'returned to the attacker');
+  assert.ok(w, 'the return wire exists');
+  assert.equal(w.to.node, atk.id, 'the "returned to the attacker" wire ends at the attacker node');
+});
+
+test('the Follina board names the June 2022 patch, not a non-existent May 2022 update', () => {
+  const doc = EXAMPLES.find((e) => e.id === 'cve-follina').doc;
+  const text = doc.notes.map((n) => n.text).concat(doc.journey.map((j) => j.caption)).join(' ');
+  assert.ok(/June 2022/.test(text), 'the fix text names the June 2022 update');
+  assert.ok(!/May 2022 (Windows )?update/.test(text), 'the fix text does not call a May 2022 action an update');
+});
+
+test('the DMZ topology monitoring caption only names log sources that are actually wired to the SIEM', () => {
+  const doc = EXAMPLES.find((e) => e.id === 'dmz-web-topology').doc;
+  const siem = doc.nodes.find((n) => n.label === 'SIEM');
+  const fw = doc.nodes.find((n) => n.label === 'Edge firewall');
+  const fwLogs = doc.wires.some((w) => (w.from.node === fw.id && w.to.node === siem.id) || (w.to.node === fw.id && w.from.node === siem.id));
+  const cap = doc.journey.find((j) => j.label === 'Admin & monitoring').caption;
+  assert.ok(fwLogs || !/firewall/i.test(cap), 'the caption claims the firewall ships logs but no firewall→SIEM wire is drawn');
+});

@@ -91,7 +91,7 @@ const EXAMPLE_STORIES = {
       ['vuln', 'This is Follina, CVE-2022-30190, CVSS 7.8.', '这就是 Follina（CVE-2022-30190，CVSS 7.8）。'],
     ],
     j4: [
-      ['vuln', 'The May 2022 Windows update removes the MSDT URL handler.', '2022 年 5 月的 Windows 更新移除了 MSDT 的 URL 处理程序。'],
+      ['vuln', 'The June 2022 Windows update removes the MSDT URL handler.', '2022 年 6 月的 Windows 更新移除了 MSDT 的 URL 处理程序。'],
       ['host', 'Until patched, unregister the ms-msdt handler so the scheme does nothing.', '在打补丁之前，可注销 ms-msdt 处理程序，使该协议失效。'],
     ],
   },

@@ -60,7 +60,7 @@ export const TOPOLOGY_EXAMPLES = [
         {"id":"j1","label":"Edge & DMZ","view":{"cx":430,"cy":380,"zoom":0.8},"caption":"Public traffic terminates at the edge firewall, spreads across the load balancer, and passes the web application firewall before reaching the web servers."},
         {"id":"j2","label":"Application tier","view":{"cx":980,"cy":380,"zoom":0.85},"caption":"The web servers call the API gateway, which fans requests to the stateless app servers; a shared cache sits beside them."},
         {"id":"j3","label":"Data tier","view":{"cx":1360,"cy":380,"zoom":0.95},"caption":"Only the app servers reach the primary database; a backup server takes a nightly copy."},
-        {"id":"j4","label":"Admin & monitoring","view":{"cx":660,"cy":800,"zoom":0.85},"caption":"Admins reach the app tier only through a VPN and a bastion host; the firewall and app servers ship logs to the SIEM."},
+        {"id":"j4","label":"Admin & monitoring","view":{"cx":660,"cy":800,"zoom":0.85},"caption":"Admins reach the app tier only through a VPN and a bastion host; an app server ships its logs to the SIEM."},
       ],
     },
   },
