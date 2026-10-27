@@ -80,4 +80,42 @@ export const CVE_EXAMPLES = [
       ],
     },
   },
+  {
+    id: 'cve-follina',
+    name: 'CVE Explainer: Follina (CVE-2022-30190)',
+    group: 'Security',
+    doc: {
+      schema: 4, title: 'Follina in an Office Document',
+      nodes: [
+        { id: 'atk', kind: 'threatactor', x: 60, y: 150, label: 'Remote attacker', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { type: 'unknown', origin: '203.0.113.44', severity: 'high' }, disposition: 'adversary' },
+        { id: 'lure', kind: 'phishing', x: 270, y: 150, label: 'Office document lure', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { campaign: 'invoice', email: 'ap@examp1e-billing.net', severity: 'high' } },
+        { id: 'c2', kind: 'c2', x: 470, y: 150, label: 'Attacker web server', sublabel: 'remote HTML', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { dns: 'cdn.examp1e-billing.net', severity: 'high' } },
+        { id: 'user', kind: 'person', x: 700, y: 150, label: 'A user', sublabel: 'must open the document', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { role: 'Accounts payable', org: 'Corp' }, disposition: 'victim' },
+        { id: 'host', kind: 'windows', x: 700, y: 380, label: 'Windows host', sublabel: 'Office + MSDT', color: null, addr: '', rail: '', notes: 'Word loads a remote template over the ms-msdt: URL scheme.', status: null, flags: [], fields: { ip: '10.0.14.7', dns: 'ws-ap-02.corp.local', version: '21H2' }, disposition: 'victim' },
+        { id: 'rce', kind: 'codeexec', x: 1050, y: 362, label: 'Code runs as the user', sublabel: 'no macros needed', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { precondition: 'Office fetches the remote template; MSDT URL handler enabled', severity: 'high' } },
+        { id: 'vuln', kind: 'vulnerability', x: 420, y: 430, label: 'Follina (ms-msdt)', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { cve: 'CVE-2022-30190', cvss: '7.8', affected: 'Windows MSDT via Office', severity: 'high' } },
+      ],
+      wires: [
+        { id: 'w1', bus: 'link', from: { node: 'atk', port: 'e' }, to: { node: 'lure', port: 'w' }, label: 'crafts', arrow: 'fwd', style: null, flow: null },
+        { id: 'w2', bus: 'link', from: { node: 'lure', port: 'e' }, to: { node: 'user', port: 'w' }, label: 'emailed to', arrow: 'fwd', style: null, flow: null },
+        { id: 'w3', bus: 'link', from: { node: 'user', port: 's' }, to: { node: 'host', port: 'n' }, label: 'opens the document', arrow: 'fwd', style: null, flow: null },
+        { id: 'w4', bus: 'link', from: { node: 'host', port: 'w' }, to: { node: 'c2', port: 's' }, label: 'fetches the remote template', arrow: 'fwd', style: null, flow: null },
+        { id: 'w5', bus: 'link', from: { node: 'host', port: 'e' }, to: { node: 'rce', port: 'w' }, label: 'MSDT runs the payload', arrow: 'fwd', style: null, flow: null },
+        { id: 'w6', bus: 'link', from: { node: 'vuln', port: 'e' }, to: { node: 'host', port: 'w' }, label: 'affects', arrow: null, style: 'dashed', flow: null },
+      ],
+      zones: [
+        { id: 'z1', x: 30, y: 90, w: 600, h: 210, label: 'Internet (attacker controlled)', color: '#f87171' },
+        { id: 'z2', x: 660, y: 90, w: 580, h: 470, label: 'Corporate host', color: '#38bdf8' },
+      ],
+      notes: [
+        { id: 't1', x: 30, y: 470, text: 'Fix: apply the May 2022 Windows update that removes the MSDT URL handler, or disable it until patched. An illustration of a published CVE, not an assessment of a real system; nothing was run or tested.' },
+      ],
+      journey: [
+        { id: 'j1', label: 'The lure', view: { cx: 360, cy: 200, zoom: 1.0 }, caption: 'An attacker emails an Office document; opening it is all the victim has to do.' },
+        { id: 'j2', label: 'The remote template', view: { cx: 590, cy: 280, zoom: 0.85 }, caption: 'Word reaches out to the attacker\'s server for a template and gets back an ms-msdt: URL.' },
+        { id: 'j3', label: 'MSDT executes', view: { cx: 900, cy: 380, zoom: 0.9 }, caption: 'The URL scheme launches MSDT, which runs the attacker\'s command as the user — no macro, no prompt.' },
+        { id: 'j4', label: 'Fix', view: { cx: 430, cy: 430, zoom: 0.9 }, caption: 'The May 2022 update removes the MSDT URL handler; until then, unregister the handler.' },
+      ],
+    },
+  },
 ];

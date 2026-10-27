@@ -267,7 +267,7 @@ test('every vendor board names its headline part exactly as the preset does, so 
 
 test('the CVE explainer and incident replay examples are clean, rated and presentable', async () => {
   const { checkLayout } = await import('../src/layout-checks.js');
-  for (const id of ['log4shell-cve', 'robot-fleet-incident', 'cve-heartbleed', 'cve-spring4shell']) {
+  for (const id of ['log4shell-cve', 'robot-fleet-incident', 'cve-heartbleed', 'cve-spring4shell', 'cve-follina']) {
     const ex = EXAMPLES.find((e) => e.id === id);
     assert.ok(ex, id);
     assert.equal(ex.group, 'Security');

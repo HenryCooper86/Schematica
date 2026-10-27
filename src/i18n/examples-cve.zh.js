@@ -55,4 +55,31 @@ export default {
       j4: { label: '修复', caption: 'Spring 5.3.18 / 5.2.20 封堵了类加载器路径；应修补框架本身，而非仅处理表象。' },
     },
   },
+  'cve-follina': {
+    name: 'CVE 讲解：Follina（CVE-2022-30190）',
+    title: 'Office 文档中的 Follina 漏洞',
+    nodes: {
+      atk: { label: '远程攻击者' },
+      lure: { label: 'Office 文档诱饵' },
+      c2: { label: '攻击者 Web 服务器' },
+      user: { label: '某用户' },
+      host: { label: 'Windows 主机', notes: 'Word 通过 ms-msdt: URL 协议加载远程模板。' },
+      rce: { label: '代码以用户身份运行' },
+      vuln: { label: 'Follina 漏洞（ms-msdt）' },
+    },
+    wires: { w1: '构造', w2: '通过邮件发送给', w3: '打开该文档', w4: '获取远程模板', w5: 'MSDT 运行载荷', w6: '影响' },
+    zones: {
+      z1: { label: '互联网（攻击者控制）' },
+      z2: { label: '企业主机' },
+    },
+    notes: {
+      t1: '修复：安装 2022 年 5 月移除 MSDT URL 处理程序的 Windows 更新，或在打补丁前将其禁用。本图说明一个已公开的 CVE，并非对真实系统的评估；未运行或测试任何内容。',
+    },
+    journey: {
+      j1: { label: '诱饵', caption: '攻击者通过邮件发送一份 Office 文档；受害者只需打开它即可。' },
+      j2: { label: '远程模板', caption: 'Word 向攻击者的服务器请求模板，返回的是一个 ms-msdt: 链接。' },
+      j3: { label: 'MSDT 执行', caption: '该协议启动 MSDT，以用户身份运行攻击者的命令——无需宏，也无提示。' },
+      j4: { label: '修复', caption: '2022 年 5 月的更新移除了 MSDT URL 处理程序；在此之前，可注销该处理程序。' },
+    },
+  },
 };

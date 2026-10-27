@@ -75,6 +75,26 @@ const EXAMPLE_STORIES = {
       ['app', 'Patch the framework itself; blocking one parameter name is not the fix.', '应修补框架本身；仅拦截某个参数名并不是真正的修复。'],
     ],
   },
+  'cve-follina': {
+    j1: [
+      ['atk', 'The attacker only needs the victim to open a document — no macro, no second step.', '攻击者只需让受害者打开一个文档即可——无需宏，也无需第二步操作。'],
+      ['lure', 'An ordinary-looking Office document arrives by email.', '一份看似普通的 Office 文档通过邮件送达。'],
+    ],
+    j2: [
+      ['user', 'Opening it is the whole user action; nothing warns them.', '用户要做的就是打开它；过程中没有任何警告。'],
+      ['host', 'Word fetches a remote template from the attacker and gets back an ms-msdt: URL.', 'Word 从攻击者处获取远程模板，返回的是一个 ms-msdt: 链接。'],
+      ['c2', 'The template lives on the attacker\'s own web server.', '该模板托管在攻击者自己的 Web 服务器上。'],
+    ],
+    j3: [
+      ['host', 'The ms-msdt: scheme hands the request to the Microsoft Support Diagnostic Tool.', 'ms-msdt: 协议会把请求交给微软支持诊断工具（MSDT）。'],
+      ['rce', 'MSDT runs the attacker\'s command as the user, with no macro and no prompt.', 'MSDT 以用户身份运行攻击者的命令，既无需宏，也不会弹出提示。'],
+      ['vuln', 'This is Follina, CVE-2022-30190, CVSS 7.8.', '这就是 Follina（CVE-2022-30190，CVSS 7.8）。'],
+    ],
+    j4: [
+      ['vuln', 'The May 2022 Windows update removes the MSDT URL handler.', '2022 年 5 月的 Windows 更新移除了 MSDT 的 URL 处理程序。'],
+      ['host', 'Until patched, unregister the ms-msdt handler so the scheme does nothing.', '在打补丁之前，可注销 ms-msdt 处理程序，使该协议失效。'],
+    ],
+  },
   'robot-fleet-incident': {
     j1: [
       ['laptop', '03-11 08:14 UTC · Attacker → Operator laptop · phishing email · ×2 · fake invoice with a credential page', '03-11 08:14 UTC · 攻击者 → 运维笔记本 · 钓鱼邮件 · ×2 · 带凭据页面的伪造发票'],
