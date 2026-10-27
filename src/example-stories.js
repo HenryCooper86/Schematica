@@ -57,6 +57,24 @@ const EXAMPLE_STORIES = {
       ['srv', 'Anything that was exposed must be treated as compromised: reissue the certificate and rotate every live secret.', '任何可能已泄露的内容都应视为已失陷：重新签发证书，并轮换所有在用密钥与凭据。'],
     ],
   },
+  'cve-spring4shell': {
+    j1: [
+      ['atk', 'A remote attacker needs no account; the app is reachable and bound to the class loader.', '远程攻击者无需账户；该应用可被访问，且参数绑定可触达类加载器。'],
+      ['req', 'The POST carries class.module.classLoader.* parameters instead of ordinary form fields.', '该 POST 请求携带的是 class.module.classLoader.* 参数，而非普通表单字段。'],
+    ],
+    j2: [
+      ['app', 'Spring MVC binds the parameters straight onto a Java bean, reaching the class loader.', 'Spring MVC 将这些参数直接绑定到 Java 对象上，从而触达类加载器。'],
+      ['vuln', 'This is Spring4Shell, CVE-2022-22965, CVSS 9.8, on JDK 9+ WARs under Tomcat.', '这就是 Spring4Shell（CVE-2022-22965，CVSS 9.8），影响 Tomcat 上以 WAR 形式部署、运行于 JDK 9+ 的应用。'],
+    ],
+    j3: [
+      ['shell', 'The class loader rewrites Tomcat\'s access-log valve to drop a JSP web shell in the webroot.', '类加载器改写 Tomcat 的访问日志阀门，在网站根目录写入一个 JSP Web Shell。'],
+      ['rce', 'Requesting that JSP runs attacker commands as the application user.', '访问该 JSP 即可以应用用户身份执行攻击者的命令。'],
+    ],
+    j4: [
+      ['vuln', 'Upgrading to Spring 5.3.18 or 5.2.20 closes the class-loader binding path.', '升级到 Spring 5.3.18 或 5.2.20 可封堵该类加载器绑定路径。'],
+      ['app', 'Patch the framework itself; blocking one parameter name is not the fix.', '应修补框架本身；仅拦截某个参数名并不是真正的修复。'],
+    ],
+  },
   'robot-fleet-incident': {
     j1: [
       ['laptop', '03-11 08:14 UTC · Attacker → Operator laptop · phishing email · ×2 · fake invoice with a credential page', '03-11 08:14 UTC · 攻击者 → 运维笔记本 · 钓鱼邮件 · ×2 · 带凭据页面的伪造发票'],

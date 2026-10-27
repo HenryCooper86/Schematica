@@ -44,4 +44,40 @@ export const CVE_EXAMPLES = [
       ],
     },
   },
+  {
+    id: 'cve-spring4shell',
+    name: 'CVE Explainer: Spring4Shell (CVE-2022-22965)',
+    group: 'Security',
+    doc: {
+      schema: 4, title: 'Spring4Shell on a Web App',
+      nodes: [
+        { id: 'atk', kind: 'threatactor', x: 60, y: 150, label: 'Remote attacker', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { type: 'unknown', origin: '198.51.100.23', severity: 'critical' }, disposition: 'adversary' },
+        { id: 'req', kind: 'httprequest', x: 250, y: 146, label: 'Crafted data-binding request', sublabel: 'class.module.classLoader...', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { method: 'POST', path: '/handler' } },
+        { id: 'app', kind: 'webserver', x: 700, y: 150, label: 'Spring MVC on Tomcat', sublabel: 'Spring 5.3.17 · JDK 11', color: null, addr: '', rail: '', notes: 'Binds request parameters straight onto a Java bean, reaching the class loader.', status: null, flags: [], disposition: 'victim' },
+        { id: 'shell', kind: 'payload', x: 680, y: 430, label: 'JSP web shell', sublabel: 'written to the webroot', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { delivery: 'AccessLogValve rewrite', content: 'one-line JSP that runs a request parameter' } },
+        { id: 'rce', kind: 'codeexec', x: 980, y: 430, label: 'Commands run in Tomcat', sublabel: 'as the app user', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { precondition: 'JDK 9+, deployed as a WAR on Tomcat', severity: 'critical' } },
+        { id: 'vuln', kind: 'vulnerability', x: 430, y: 470, label: 'Spring4Shell', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { cve: 'CVE-2022-22965', cvss: '9.8', affected: 'Spring MVC/WebFlux, JDK 9+, Tomcat', severity: 'critical' } },
+      ],
+      wires: [
+        { id: 'w1', bus: 'link', from: { node: 'atk', port: 'e' }, to: { node: 'req', port: 'w' }, label: 'sends', arrow: 'fwd', style: null, flow: null },
+        { id: 'w2', bus: 'link', from: { node: 'req', port: 'e' }, to: { node: 'app', port: 'w' }, label: 'binds onto a bean', arrow: 'fwd', style: null, flow: null },
+        { id: 'w3', bus: 'link', from: { node: 'app', port: 's' }, to: { node: 'shell', port: 'n' }, label: 'writes JSP to webroot', arrow: 'fwd', style: null, flow: null },
+        { id: 'w4', bus: 'link', from: { node: 'shell', port: 'e' }, to: { node: 'rce', port: 'w' }, label: 'invoked, runs commands', arrow: 'fwd', style: null, flow: null },
+        { id: 'w5', bus: 'link', from: { node: 'vuln', port: 'n' }, to: { node: 'app', port: 'w' }, label: 'affects', arrow: null, style: 'dashed', flow: null },
+      ],
+      zones: [
+        { id: 'z1', x: 30, y: 86, w: 470, h: 214, label: 'Internet (attacker controlled)', color: '#f87171' },
+        { id: 'z2', x: 620, y: 90, w: 540, h: 510, label: 'App server', color: '#38bdf8' },
+      ],
+      notes: [
+        { id: 't1', x: 30, y: 470, text: 'Fix: upgrade to Spring Framework 5.3.18 or 5.2.20 and keep Tomcat current. An illustration of a published CVE, not an assessment of a real system; nothing was run or tested.' },
+      ],
+      journey: [
+        { id: 'j1', label: 'Crafted request', view: { cx: 300, cy: 190, zoom: 1.0 }, caption: 'An attacker posts parameters that walk the bean\'s class loader instead of ordinary form fields.' },
+        { id: 'j2', label: 'Class loader abused', view: { cx: 560, cy: 300, zoom: 0.85 }, caption: 'Spring binds them straight onto the object, letting the request reach Tomcat\'s access-log valve.' },
+        { id: 'j3', label: 'Web shell runs', view: { cx: 840, cy: 440, zoom: 0.9 }, caption: 'The valve is rewritten to drop a JSP web shell in the webroot; requesting it runs commands as the app.' },
+        { id: 'j4', label: 'Fix', view: { cx: 500, cy: 470, zoom: 0.9 }, caption: 'Spring 5.3.18 / 5.2.20 closes the class-loader path; patch the framework, not just the symptom.' },
+      ],
+    },
+  },
 ];

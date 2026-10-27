@@ -29,4 +29,30 @@ export default {
       j4: { label: '修复', caption: '打补丁可消除越界读取，但任何暴露过的内容都必须视为已失陷：重新签发密钥、轮换会话。' },
     },
   },
+  'cve-spring4shell': {
+    name: 'CVE 讲解：Spring4Shell（CVE-2022-22965）',
+    title: 'Web 应用上的 Spring4Shell 漏洞',
+    nodes: {
+      atk: { label: '远程攻击者' },
+      req: { label: '构造的数据绑定请求' },
+      app: { label: 'Tomcat 上的 Spring MVC', notes: '直接将请求参数绑定到 Java 对象上，从而触达类加载器。' },
+      shell: { label: 'JSP 网页后门' },
+      rce: { label: '命令在 Tomcat 中执行' },
+      vuln: { label: 'Spring4Shell 漏洞' },
+    },
+    wires: { w1: '发送', w2: '绑定到对象', w3: '向网站根目录写入 JSP', w4: '被调用，执行命令', w5: '影响' },
+    zones: {
+      z1: { label: '互联网（攻击者控制）' },
+      z2: { label: '应用服务器' },
+    },
+    notes: {
+      t1: '修复：升级到 Spring Framework 5.3.18 或 5.2.20，并保持 Tomcat 为最新版本。本图说明一个已公开的 CVE，并非对真实系统的评估；未运行或测试任何内容。',
+    },
+    journey: {
+      j1: { label: '构造请求', caption: '攻击者提交的参数会沿着对象的类加载器游走，而不是普通的表单字段。' },
+      j2: { label: '滥用类加载器', caption: 'Spring 将这些参数直接绑定到对象上，使请求可触达 Tomcat 的访问日志阀门。' },
+      j3: { label: 'Web Shell 运行', caption: '该阀门被改写，在网站根目录写入一个 JSP Web Shell；访问它即可以应用身份执行命令。' },
+      j4: { label: '修复', caption: 'Spring 5.3.18 / 5.2.20 封堵了类加载器路径；应修补框架本身，而非仅处理表象。' },
+    },
+  },
 };
