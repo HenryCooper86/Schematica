@@ -4,6 +4,7 @@ import { attachExampleStories, localizeExampleStories } from './example-stories.
 import { EXTENDED_EXAMPLES } from './examples-extended.js';
 import { SECURITY_EXAMPLES } from './examples-security.js';
 import { CVE_EXAMPLES } from './examples-cve.js';
+import { INCIDENT_EXAMPLES } from './examples-incidents.js';
 import { RDK_EXAMPLES } from './rdk/examples.js';
 import EXAMPLE_OVERLAYS_ZH from './i18n/examples.zh.js';
 export { EXAMPLE_OVERLAYS_ZH };
@@ -441,6 +442,7 @@ export const EXAMPLES = [
   ...EXTENDED_EXAMPLES,
   ...SECURITY_EXAMPLES,
   ...CVE_EXAMPLES,
+  ...INCIDENT_EXAMPLES,
   REFERENCE_EXAMPLE,
   ...TEACHING_EXAMPLES,
   {

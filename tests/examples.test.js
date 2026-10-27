@@ -323,3 +323,26 @@ test('the office ransomware example uses the IT categories, marks conditions, an
   assert.deepEqual(warnings, []);
   assert.deepEqual(doc, ex.doc);
 });
+
+// The showcase incident-replay boards: built by reconstructIncident, then
+// shipped with their stops lifted into example-stories.js like robot-fleet.
+test('the showcase incident replay examples reconstruct cleanly and present for reading', async () => {
+  const { checkLayout } = await import('../src/layout-checks.js');
+  for (const id of ['cloud-key-incident']) {
+    const ex = EXAMPLES.find((e) => e.id === id);
+    assert.ok(ex, id);
+    assert.equal(ex.group, 'Security');
+    assert.deepEqual(checkDoc(ex.doc), [], `${id} passes every rule`);
+    assert.deepEqual(checkLayout(ex.doc), [], `${id} has no overlaps`);
+    assert.ok(ex.doc.incident, `${id} carries an incident timeline`);
+    assert.ok(ex.doc.notes[0].text.startsWith('Reconstructed from a log.'), `${id} keeps the disclaimer`);
+    assert.ok(ex.doc.wires.every((w) => w.arrow === 'fwd' && w.label), `${id} directed, labelled actions`);
+    assert.ok(ex.doc.nodes.some((n) => n.disposition === 'adversary') && ex.doc.nodes.some((n) => n.disposition === 'victim'), `${id} marks adversary and victim`);
+    const nodeIds = new Set(ex.doc.nodes.map((n) => n.id));
+    assert.ok(ex.doc.journey.every((j) => j.stops?.length), `${id} every chapter has guided stops`);
+    for (const j of ex.doc.journey) for (const s of j.stops) assert.ok(nodeIds.has(s.node), `${id}/${j.id} stop points at a real node`);
+    const { doc, warnings } = deserialize(serialize(ex.doc));
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(doc.incident, ex.doc.incident, `${id} incident timeline survives serialization`);
+  }
+});

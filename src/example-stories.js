@@ -95,6 +95,25 @@ const EXAMPLE_STORIES = {
       ['host', 'Until patched, unregister the ms-msdt handler so the scheme does nothing.', '在打补丁之前，可注销 ms-msdt 处理程序，使该协议失效。'],
     ],
   },
+  'cloud-key-incident': {
+    j1: [
+      ['repo', '07-09 02:10 · Attacker → Public code repo · scrapes public commits · AKIA… key found in a three-year-old commit', '07-09 02:10 · 攻击者 → 公共代码仓库 · 爬取公开提交 · 在三年前的一次提交中发现 AKIA… 密钥'],
+      ['key', '07-09 02:40 · Attacker → Leaked access key · recovers the access key · long-lived key, never rotated', '07-09 02:40 · 攻击者 → 泄露的访问密钥 · 取得访问密钥 · 长期有效的密钥，从未轮换'],
+    ],
+    j2: [
+      ['api', '07-09 03:30 · Attacker → Cloud API · authenticates with the key · valid: a developer role with broad read access', '07-09 03:30 · 攻击者 → 云 API · 使用该密钥认证 · 有效：一个具有广泛只读权限的开发者角色'],
+    ],
+    j3: [
+      ['api', '07-09 03:55 · Attacker → Cloud API · enumerates storage · 47 buckets; one named customer-exports', '07-09 03:55 · 攻击者 → 云 API · 枚举存储 · 47 个存储桶；其中一个名为 customer-exports'],
+      ['api', '07-09 04:20 · Attacker → Cloud API · enumerates storage · no deny rules; readable by the role', '07-09 04:20 · 攻击者 → 云 API · 枚举存储 · 无拒绝策略；该角色可读取'],
+    ],
+    j4: [
+      ['bucket', '07-09 05:15 · Attacker → Customer data bucket · downloads the export bucket · 2.3 GB, 180k records', '07-09 05:15 · 攻击者 → 客户数据桶 · 下载导出桶 · 2.3 GB，18 万条记录'],
+    ],
+    j5: [
+      ['audit', "07-10 17:00 · Attacker → Audit log · deletes the trail · trail 'org-audit' removed", '07-10 17:00 · 攻击者 → 审计日志 · 删除审计记录 · 已删除名为 org-audit 的审计跟踪'],
+    ],
+  },
   'robot-fleet-incident': {
     j1: [
       ['laptop', '03-11 08:14 UTC · Attacker → Operator laptop · phishing email · ×2 · fake invoice with a credential page', '03-11 08:14 UTC · 攻击者 → 运维笔记本 · 钓鱼邮件 · ×2 · 带凭据页面的伪造发票'],

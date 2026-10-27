@@ -3,6 +3,7 @@ import TEACHING_OVERLAYS_ZH from './examples-teaching.zh.js';
 import EXTENDED_OVERLAYS_ZH from './examples-extended.zh.js';
 import SECURITY_OVERLAYS_ZH from './examples-security.zh.js';
 import CVE_OVERLAYS_ZH from './examples-cve.zh.js';
+import INCIDENT_OVERLAYS_ZH from './examples-incidents.zh.js';
 // Simplified Chinese overlays for the built-in example boards, keyed by
 // example id, then by node / zone / wire / note / journey id. Only text
 // translates: card labels and notes, zone labels and lane names, the
@@ -18,6 +19,7 @@ export default {
   ...EXTENDED_OVERLAYS_ZH,
   ...SECURITY_OVERLAYS_ZH,
   ...CVE_OVERLAYS_ZH,
+  ...INCIDENT_OVERLAYS_ZH,
   'weather-station': {
     name: '气象站',
     title: '气象站',
