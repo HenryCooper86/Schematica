@@ -31,4 +31,32 @@ export default {
       j5: { label: '阶段：防御规避', caption: '防御规避 — 1 条日志记录。' },
     },
   },
+  'plant-intrusion-incident': {
+    name: '事件回放：工厂入侵（基于日志）',
+    title: '工厂入侵（基于日志）',
+    nodes: {
+      atk: { label: '攻击者' },
+      ws: { label: '工程师工作站' },
+      fw: { label: 'IT/OT 防火墙' },
+      hist: { label: '历史数据库' },
+      hmi: { label: '产线 HMI' },
+      plc: { label: '灌装 PLC' },
+      safety: { label: '安全控制器' },
+    },
+    wires: { w1: '钓鱼邮件', w2: '复用工程放行规则', w3: '触达历史数据库', w4: '打开操作员控制台', w5: '下载新的梯形图逻辑', w6: '使产线进入安全停机状态' },
+    zones: {
+      z1: { label: 'IT 网络' },
+      z2: { label: 'OT 隔离区' },
+      z3: { label: '工厂车间' },
+    },
+    notes: {
+      t1: '基于日志重建。步骤是日志所记录的内容，并非执行的独立证明。IR-2026-09（虚构教学日志）',
+    },
+    journey: {
+      j1: { label: '阶段：初始访问', caption: '初始访问 — 2 条日志记录。' },
+      j2: { label: '阶段：向 OT 横向移动', caption: '向 OT 横向移动 — 2 条日志记录。' },
+      j3: { label: '阶段：探查', caption: '探查 — 1 条日志记录。' },
+      j4: { label: '阶段：影响', caption: '影响 — 2 条日志记录。' },
+    },
+  },
 };

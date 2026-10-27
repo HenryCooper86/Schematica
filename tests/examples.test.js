@@ -328,7 +328,7 @@ test('the office ransomware example uses the IT categories, marks conditions, an
 // shipped with their stops lifted into example-stories.js like robot-fleet.
 test('the showcase incident replay examples reconstruct cleanly and present for reading', async () => {
   const { checkLayout } = await import('../src/layout-checks.js');
-  for (const id of ['cloud-key-incident']) {
+  for (const id of ['cloud-key-incident', 'plant-intrusion-incident']) {
     const ex = EXAMPLES.find((e) => e.id === id);
     assert.ok(ex, id);
     assert.equal(ex.group, 'Security');

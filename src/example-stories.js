@@ -114,6 +114,23 @@ const EXAMPLE_STORIES = {
       ['audit', "07-10 17:00 · Attacker → Audit log · deletes the trail · trail 'org-audit' removed", '07-10 17:00 · 攻击者 → 审计日志 · 删除审计记录 · 已删除名为 org-audit 的审计跟踪'],
     ],
   },
+  'plant-intrusion-incident': {
+    j1: [
+      ['ws', '09-14 08:30 · Attacker → Engineering workstation · phishing email · macro drops a remote-access tool', '09-14 08:30 · 攻击者 → 工程师工作站 · 钓鱼邮件 · 宏释放了一个远程访问工具'],
+      ['ws', '09-14 09:05 · Attacker → Engineering workstation · steals engineering credentials · VPN and HMI logins cached on the box', '09-14 09:05 · 攻击者 → 工程师工作站 · 窃取工程凭据 · 该机器上缓存着 VPN 和 HMI 登录凭据'],
+    ],
+    j2: [
+      ['fw', '09-14 11:20 · Engineering workstation → IT/OT firewall · reuses the engineering rule · a broad allow rule for engineering still in place', '09-14 11:20 · 工程师工作站 → IT/OT 防火墙 · 复用工程放行规则 · 一条宽泛的工程放行规则仍然生效'],
+      ['hist', '09-14 11:45 · IT/OT firewall → Historian · reaches the historian · read-only account, but network path now open', '09-14 11:45 · IT/OT 防火墙 → 历史数据库 · 触达历史数据库 · 只读账户，但网络通路已经打开'],
+    ],
+    j3: [
+      ['hmi', '09-14 12:10 · Historian → Line HMI · opens the operator console · console left logged in on the night shift', '09-14 12:10 · 历史数据库 → 产线 HMI · 打开操作员控制台 · 夜班时控制台处于登录状态'],
+    ],
+    j4: [
+      ['plc', '09-14 12:40 · Line HMI → Filler PLC · downloads new ladder logic · fill setpoint raised past the vent limit', '09-14 12:40 · 产线 HMI → 灌装 PLC · 下载新的梯形图逻辑 · 灌装设定值被调到超过排气上限'],
+      ['safety', '09-14 12:41 · Filler PLC → Safety controller · trips the line to a safe state · line halted before overfill; no release', '09-14 12:41 · 灌装 PLC → 安全控制器 · 使产线进入安全停机状态 · 产线在溢灌前停止；无物料泄漏'],
+    ],
+  },
   'robot-fleet-incident': {
     j1: [
       ['laptop', '03-11 08:14 UTC · Attacker → Operator laptop · phishing email · ×2 · fake invoice with a credential page', '03-11 08:14 UTC · 攻击者 → 运维笔记本 · 钓鱼邮件 · ×2 · 带凭据页面的伪造发票'],
