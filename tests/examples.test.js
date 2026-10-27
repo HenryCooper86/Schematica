@@ -351,7 +351,7 @@ test('the showcase incident replay examples reconstruct cleanly and present for 
 // palette arranged in tier zones, no attacker, no incident, no conditions.
 test('the network topology examples are clean architectures with no attack or conditions', async () => {
   const { checkLayout } = await import('../src/layout-checks.js');
-  for (const id of ['dmz-web-topology']) {
+  for (const id of ['dmz-web-topology', 'cloud-vpc-topology']) {
     const ex = EXAMPLES.find((e) => e.id === id);
     assert.ok(ex, id);
     assert.equal(ex.group, 'Security');
