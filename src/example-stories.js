@@ -38,6 +38,25 @@ const EXAMPLE_STORIES = {
       ['api', 'Blocking outbound LDAP and RMI from servers limits what a host you missed can fetch.', '阻止服务器发起的出站 LDAP 和 RMI 连接，可限制遗漏主机能获取的内容。'],
     ],
   },
+  'cve-heartbleed': {
+    j1: [
+      ['atk', 'A remote attacker needs no account and no user to act; the server is reachable on the Internet.', '远程攻击者无需账户、也无需用户配合即可动手；该服务器可从互联网直接访问。'],
+      ['req', 'The heartbeat claims a 64 KB payload but carries a single byte.', '该心跳请求声称携带 64 KB 数据，实际只发送了一个字节。'],
+    ],
+    j2: [
+      ['srv', 'OpenSSL 1.0.1f trusts the length field and never checks it against what arrived.', 'OpenSSL 1.0.1f 信任长度字段，从不与实际收到的数据进行核对。'],
+      ['mem', 'It copies that many bytes starting at the request buffer, reaching into whatever sits next to it.', '它从请求缓冲区起始处复制相应字节数，一直读到相邻的内存内容。'],
+      ['vuln', 'This is Heartbleed, CVE-2014-0160, CVSS 7.5 — a read past the end of a buffer.', '这就是 Heartbleed（CVE-2014-0160，CVSS 7.5）——一次越界读取。'],
+    ],
+    j3: [
+      ['mem', 'The over-read returns in the heartbeat reply, so the attacker sees server memory directly.', '越界读取的内容随心跳回复返回，攻击者因此可直接看到服务器内存。'],
+      ['leak', 'That memory can hold the private key, session cookies and passwords of other users.', '这段内存可能包含私钥、会话 Cookie 以及其他用户的密码。'],
+    ],
+    j4: [
+      ['vuln', 'Upgrading to OpenSSL 1.0.1g stops the over-read at its source.', '升级到 OpenSSL 1.0.1g 可从根源上消除越界读取。'],
+      ['srv', 'Anything that was exposed must be treated as compromised: reissue the certificate and rotate every live secret.', '任何可能已泄露的内容都应视为已失陷：重新签发证书，并轮换所有在用密钥与凭据。'],
+    ],
+  },
   'robot-fleet-incident': {
     j1: [
       ['laptop', '03-11 08:14 UTC · Attacker → Operator laptop · phishing email · ×2 · fake invoice with a credential page', '03-11 08:14 UTC · 攻击者 → 运维笔记本 · 钓鱼邮件 · ×2 · 带凭据页面的伪造发票'],

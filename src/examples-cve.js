@@ -1,0 +1,47 @@
+// CVE explainer example boards: published vulnerabilities drawn as attack
+// chains, each one a different shape so the gallery shows the range of what
+// the CVE explainer feature (src/cve-explainer.js) produces. All are
+// illustrations of published, already-patched records, not assessments of a
+// real system; nothing in them was run or tested. Each board carries a
+// `threatactor` (adversary) and at least one `victim`, a `vulnerability`
+// card with the CVE/CVSS/affected fields, impact cards, a fix note, and a
+// four-chapter guided story (stops live in src/example-stories.js).
+export const CVE_EXAMPLES = [
+  {
+    id: 'cve-heartbleed',
+    name: 'CVE Explainer: Heartbleed (CVE-2014-0160)',
+    group: 'Security',
+    doc: {
+      schema: 4, title: 'Heartbleed on a TLS Service',
+      nodes: [
+        { id: 'atk', kind: 'threatactor', x: 60, y: 150, label: 'Remote attacker', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { type: 'unknown', origin: '198.51.100.9', severity: 'high' }, disposition: 'adversary' },
+        { id: 'req', kind: 'payload', x: 270, y: 150, label: 'Malformed heartbeat', sublabel: 'claims 64 KB, sends 1 byte', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { delivery: 'TLS heartbeat', content: 'length field » payload' } },
+        { id: 'srv', kind: 'server', x: 660, y: 150, label: 'HTTPS server', sublabel: 'OpenSSL 1.0.1f', color: null, addr: '', rail: '', notes: 'The heartbeat handler trusts the client-supplied length and copies that many bytes back.', status: null, flags: [], disposition: 'victim' },
+        { id: 'mem', kind: 'memorydump', x: 660, y: 450, label: 'Adjacent process memory', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { content: 'whatever sat next to the heartbeat buffer' } },
+        { id: 'vuln', kind: 'vulnerability', x: 420, y: 470, label: 'Heartbleed', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { cve: 'CVE-2014-0160', cvss: '7.5', affected: 'OpenSSL 1.0.1 to 1.0.1f', severity: 'high' } },
+        { id: 'leak', kind: 'dataleak', x: 960, y: 440, label: 'Private keys & session cookies', sublabel: 'confidentiality', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { channel: 'TLS heartbeat reply', data: 'keys, credentials, cookies', severity: 'high' } },
+      ],
+      wires: [
+        { id: 'w1', bus: 'link', from: { node: 'atk', port: 'e' }, to: { node: 'req', port: 'w' }, label: 'sends', arrow: 'fwd', style: null, flow: null },
+        { id: 'w2', bus: 'link', from: { node: 'req', port: 'e' }, to: { node: 'srv', port: 'net' }, label: 'oversized length', arrow: 'fwd', style: null, flow: null },
+        { id: 'w3', bus: 'link', from: { node: 'srv', port: 'net' }, to: { node: 'mem', port: 'n' }, label: 'reads past the buffer', arrow: 'fwd', style: null, flow: null },
+        { id: 'w4', bus: 'link', from: { node: 'mem', port: 'w' }, to: { node: 'vuln', port: 'e' }, label: 'returned to the attacker', arrow: 'fwd', style: null, flow: null },
+        { id: 'w5', bus: 'link', from: { node: 'mem', port: 'e' }, to: { node: 'leak', port: 'w' }, label: 'contains', arrow: 'fwd', style: null, flow: null },
+        { id: 'w6', bus: 'link', from: { node: 'vuln', port: 'n' }, to: { node: 'srv', port: 'net' }, label: 'affects', arrow: null, style: 'dashed', flow: null },
+      ],
+      zones: [
+        { id: 'z1', x: 30, y: 90, w: 470, h: 210, label: 'Internet (attacker controlled)', color: '#f87171' },
+        { id: 'z2', x: 600, y: 90, w: 540, h: 510, label: 'TLS service', color: '#38bdf8' },
+      ],
+      notes: [
+        { id: 't1', x: 30, y: 470, text: 'Fix: upgrade to OpenSSL 1.0.1g or later, then revoke and reissue the certificate and rotate every session and password that was live. An illustration of a published CVE, not an assessment of a real system; nothing was run or tested.' },
+      ],
+      journey: [
+        { id: 'j1', label: 'Crafted heartbeat', view: { cx: 300, cy: 190, zoom: 1.05 }, caption: 'An attacker sends a TLS heartbeat whose length field claims far more data than the request actually carries.' },
+        { id: 'j2', label: 'The over-read', view: { cx: 560, cy: 320, zoom: 0.85 }, caption: 'OpenSSL trusts the length and copies that many bytes from memory next to the request buffer.' },
+        { id: 'j3', label: 'What leaks', view: { cx: 800, cy: 440, zoom: 0.9 }, caption: 'The reply hands back whatever was in that memory: private keys, session cookies, passwords.' },
+        { id: 'j4', label: 'Fix', view: { cx: 500, cy: 470, zoom: 0.9 }, caption: 'Patching stops the over-read, but anything exposed must be treated as compromised: reissue keys, rotate sessions.' },
+      ],
+    },
+  },
+];

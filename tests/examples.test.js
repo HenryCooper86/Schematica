@@ -267,7 +267,7 @@ test('every vendor board names its headline part exactly as the preset does, so 
 
 test('the CVE explainer and incident replay examples are clean, rated and presentable', async () => {
   const { checkLayout } = await import('../src/layout-checks.js');
-  for (const id of ['log4shell-cve', 'robot-fleet-incident']) {
+  for (const id of ['log4shell-cve', 'robot-fleet-incident', 'cve-heartbleed']) {
     const ex = EXAMPLES.find((e) => e.id === id);
     assert.ok(ex, id);
     assert.equal(ex.group, 'Security');
@@ -275,6 +275,8 @@ test('the CVE explainer and incident replay examples are clean, rated and presen
     assert.deepEqual(checkLayout(ex.doc), [], `${id} has no overlaps`);
     assert.ok(ex.doc.nodes.some((n) => n.disposition === 'adversary') && ex.doc.nodes.some((n) => n.disposition === 'victim'), `${id} marks adversary and victim`);
     assert.ok(ex.doc.journey.every((j) => j.stops?.length), `${id} every chapter has guided stops`);
+    const nodeIds = new Set(ex.doc.nodes.map((n) => n.id));
+    for (const j of ex.doc.journey) for (const s of j.stops) assert.ok(nodeIds.has(s.node), `${id}/${j.id} stop points at a real node`);
   }
   const cve = EXAMPLES.find((e) => e.id === 'log4shell-cve').doc;
   assert.equal(cve.nodes.find((n) => n.kind === 'vulnerability').fields.cve, 'CVE-2021-44228');

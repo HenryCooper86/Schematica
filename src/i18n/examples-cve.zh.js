@@ -1,0 +1,32 @@
+// Simplified Chinese overlays for the CVE explainer example boards. Only
+// text translates: card labels and notes, zone labels, note text, journey
+// labels and captions, and the word-like wire labels. Part numbers, fields,
+// ids, geometry and code-like wire labels never appear here.
+export default {
+  'cve-heartbleed': {
+    name: 'CVE 讲解：Heartbleed（CVE-2014-0160）',
+    title: 'TLS 服务上的 Heartbleed 漏洞',
+    nodes: {
+      atk: { label: '远程攻击者' },
+      req: { label: '畸形心跳请求' },
+      srv: { label: 'HTTPS 服务器', notes: '心跳处理程序信任客户端提供的长度，并据此复制相应字节数回传。' },
+      mem: { label: '相邻的进程内存' },
+      vuln: { label: 'Heartbleed 漏洞' },
+      leak: { label: '私钥与会话 Cookie' },
+    },
+    wires: { w1: '发送', w2: '超长长度', w3: '越界读取', w4: '回传给攻击者', w5: '包含', w6: '影响' },
+    zones: {
+      z1: { label: '互联网（攻击者控制）' },
+      z2: { label: 'TLS 服务' },
+    },
+    notes: {
+      t1: '修复：升级到 OpenSSL 1.0.1g 或更高版本，然后吊销并重新签发证书，轮换当时在用的所有会话和密码。本图说明一个已公开的 CVE，并非对真实系统的评估；未运行或测试任何内容。',
+    },
+    journey: {
+      j1: { label: '构造心跳请求', caption: '攻击者发送一个心跳请求，其长度字段声称的数据量远大于请求实际携带的数据。' },
+      j2: { label: '越界读取', caption: 'OpenSSL 信任该长度，从请求缓冲区旁边的内存中复制相应字节数。' },
+      j3: { label: '泄露了什么', caption: '回复把那段内存中的内容原样返回：私钥、会话 Cookie 和密码。' },
+      j4: { label: '修复', caption: '打补丁可消除越界读取，但任何暴露过的内容都必须视为已失陷：重新签发密钥、轮换会话。' },
+    },
+  },
+};
