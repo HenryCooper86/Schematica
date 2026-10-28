@@ -92,10 +92,10 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     steps.forEach((s, i) => {
       html += `<div class="journey-step" data-step="${escAttr(s.id)}">`
         + `<div class="step-head"><span class="step-num">${i + 1}</span>`
-        + `<input type="text" data-jfield="label" value="${escAttr(s.label)}"></div>`
-        + `<textarea data-jfield="caption" placeholder="${escAttr(tr('Caption shown while presenting'))}">${escAttr(s.caption)}</textarea>`
+        + `<input type="text" data-jfield="label" aria-label="${escAttr(tr('Step {n} title', { n: i + 1 }))}" value="${escAttr(s.label)}"></div>`
+        + `<textarea data-jfield="caption" aria-label="${escAttr(tr('Step {n} caption', { n: i + 1 }))}" placeholder="${escAttr(tr('Caption shown while presenting'))}">${escAttr(s.caption)}</textarea>`
         + (s.targets ? `<small>${escAttr(resolveStep(store.doc, s).missing ? tr('Some linked items are missing; the saved view is the fallback.') : tr('Linked to parts, wires or zones'))}</small>` : '')
-        + (s.stops || []).map((stop, si) => `<div class="journey-stop" data-stop="${si}"><strong>${si + 1}. ${escAttr(store.doc.nodes.find(n => n.id === stop.node)?.label || tr('Missing part'))}</strong><textarea data-stop-caption placeholder="${escAttr(tr('Stop caption'))}">${escAttr(stop.caption)}</textarea><button data-stop-action="up" aria-label="${escAttr(tr('Move stop up'))}">↑</button><button data-stop-action="down" aria-label="${escAttr(tr('Move stop down'))}">↓</button><button data-stop-action="remove" aria-label="${escAttr(tr('Remove stop'))}">×</button></div>`).join('')
+        + (s.stops || []).map((stop, si) => `<div class="journey-stop" data-stop="${si}"><strong>${si + 1}. ${escAttr(store.doc.nodes.find(n => n.id === stop.node)?.label || tr('Missing part'))}</strong><textarea data-stop-caption aria-label="${escAttr(tr('Stop {n} caption', { n: si + 1 }))}" placeholder="${escAttr(tr('Stop caption'))}">${escAttr(stop.caption)}</textarea><button data-stop-action="up" aria-label="${escAttr(tr('Move stop up'))}">↑</button><button data-stop-action="down" aria-label="${escAttr(tr('Move stop down'))}">↓</button><button data-stop-action="remove" aria-label="${escAttr(tr('Remove stop'))}">×</button></div>`).join('')
         + '<div class="step-actions">'
         + `<button data-jact="stops"${store.doc.nodes.some(n => store.selection.has(n.id)) ? '' : ' disabled'}>${escAttr(tr('Add selected parts as stops'))}</button>`
         + `<button data-jact="go">${escAttr(tr('Go'))}</button>`
@@ -163,7 +163,7 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
   document.getElementById('btn-journey').addEventListener('click', (e) => {
     journeyPanel.hidden = !journeyPanel.hidden;
     e.currentTarget.classList.toggle('active', !journeyPanel.hidden);
-    e.currentTarget.setAttribute('aria-pressed', String(!journeyPanel.hidden));
+    e.currentTarget.setAttribute('aria-expanded', String(!journeyPanel.hidden));
     renderJourney();
     propsPanel.render();
   });
@@ -196,7 +196,7 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     const node = stop && store.doc.nodes.find(n => n.id === stop.node);
     document.getElementById('present-relationship').textContent = stop ? storyRelationshipText(store.doc, step, presentState.stop) : '';
     presentState.caption = stop ? (stop.caption || step.caption || '') : (step.caption || '');
-    if (stop && !node) presentState.caption = tr('Missing part') + ': ' + stop.node + '. ' + presentState.caption;
+    if (stop && !node) presentState.caption = tr('Missing part: {id}. {caption}', { id: stop.node, caption: presentState.caption });
     const stopsRail = document.getElementById('present-stops');
     stopsRail.replaceChildren(...(step.stops || []).map((s, i) => {
       const b = document.createElement('button');

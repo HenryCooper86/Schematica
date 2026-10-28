@@ -55,6 +55,8 @@ export function initLayoutToggles() {
     // A modal dialog owns the keyboard: B and P inside one would rearrange the
     // chrome behind it, out of sight.
     if (document.querySelector('dialog[open]')) return;
+    // A held key must not flutter the chrome: one press, one toggle.
+    if (e.repeat) return;
     const k = e.key.toLowerCase();
     if (k === palette.key) palette.toggle();
     if (k === panels.key) panels.toggle();

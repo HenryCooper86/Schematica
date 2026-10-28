@@ -92,3 +92,18 @@ test('the release verifier accepts a page served under a per-release path', asyn
   assert.equal(normalizePage(served), committed);
   assert.equal(normalizePage(committed), committed);
 });
+
+test('the buttons that show a named region say so with aria-expanded and aria-controls', () => {
+  const toolbar = section(index, '<header id="toolbar">', '</header>');
+  for (const [id, region] of [['btn-legend', 'legend'], ['btn-journey', 'journey-panel'], ['btn-assistant', 'assistant']]) {
+    assert.match(toolbar, new RegExp(`<button id="${id}" aria-expanded="false" aria-controls="${region}"`), id);
+    assert.ok(!new RegExp(`id="${id}"[^>]*aria-pressed`).test(toolbar), `${id} is not a pressed toggle`);
+    assert.ok(index.includes(`id="${region}"`), `${region} exists`);
+  }
+  assert.match(toolbar, /<button id="btn-examples" aria-haspopup="true" aria-expanded="false" aria-controls="examples-menu"/);
+  for (const file of ['src/ui/legend.js', 'src/ui/journey-ui.js']) {
+    const script = read(file);
+    assert.ok(script.includes("setAttribute('aria-expanded'"), `${file} tracks aria-expanded`);
+    assert.ok(!/btn-(legend|journey)[\s\S]{0,300}aria-pressed/.test(script), `${file} no longer writes aria-pressed`);
+  }
+});

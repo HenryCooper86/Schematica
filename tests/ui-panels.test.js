@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { focusSelector, onPress } from '../src/ui/press.js';
-import { propField, lockField, alignGroup, clampGap, createPropsPanel } from '../src/ui/props.js';
+import { propField, lockField, alignGroup, clampGap, createPropsPanel, swatchName, swatchButton, ACCENT_SWATCHES } from '../src/ui/props.js';
 import { alignAbility } from '../src/align.js';
-import { Store, addNode } from '../src/state.js';
+import { Store, addNode, addWire } from '../src/state.js';
+import { initI18n, setLang } from '../src/i18n.js';
 
 function panelButton(t) {
   const descriptors = ['window', 'document'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
@@ -256,4 +257,151 @@ test('lockField reads as its own state and reports it to a screen reader', () =>
   assert.ok(on.includes('aria-pressed="true"'), on);
   assert.ok(on.includes('chip active'), on);
   assert.ok(on.includes('>Locked</button>'), on);
+});
+
+// ---- The panel in a fake document ----
+// Enough of a DOM for render(): a props element that records each innerHTML,
+// a journey panel that stays hidden, and controls handed back by selector so
+// bind() can attach its change handlers to them.
+function panelDocument(t, store) {
+  const props = {
+    hidden: false, paints: [], controls: new Map(), classList: { toggle() {} },
+    set innerHTML(html) { this.paints.push(html); },
+    get innerHTML() { return this.paints.at(-1) ?? ''; },
+    contains(el) { return !!el?.inProps; },
+    querySelector(sel) { return this.controls.get(sel)?.[0] ?? null; },
+    querySelectorAll(sel) { return this.controls.get(sel) ?? []; },
+  };
+  const doc = { activeElement: null, getElementById: id => id === 'props' ? props : id === 'journey-panel' ? { hidden: true } : null };
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: doc });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'document', descriptor);
+    else delete globalThis.document;
+  });
+  const panel = createPropsPanel({ store });
+  return { props, doc, render: panel.render };
+}
+
+// A text control as the browser would hand it to the panel: focusable, and
+// blur() fires its change handler the way a real blur commits a typed value.
+// Nothing fires when the panel's innerHTML replaces it, as per spec.
+function textControl(doc, prop, value) {
+  return {
+    tagName: 'INPUT', inProps: true, value, dataset: { prop }, listeners: {},
+    attributes: [{ name: 'data-prop', value: prop }], parentElement: null,
+    addEventListener(event, fn) { this.listeners[event] = fn; },
+    focus() { doc.activeElement = this; },
+    blur() { if (doc.activeElement === this) { doc.activeElement = null; this.listeners.change?.(); } },
+    setSelectionRange() {},
+  };
+}
+
+test('every state chip in the node panel reports its state with aria-pressed', t => {
+  const store = new Store(), id = addNode(store, 'mcu', 0, 0);
+  store.doc.nodes[0].status = 'tested';
+  store.doc.nodes[0].flags = ['thermal'];
+  store.selection.add(id);
+  const { props, render } = panelDocument(t, store);
+  render();
+  const html = props.innerHTML;
+  assert.match(html, /data-status="tested" aria-pressed="true"/);
+  assert.match(html, /data-status="planned" aria-pressed="false"/);
+  assert.match(html, /data-flag="thermal" aria-pressed="true"/);
+  assert.match(html, /data-flag="bug" aria-pressed="false"/);
+  assert.match(html, /data-disp="[^"]+" aria-pressed="false"/);
+  assert.match(html, /data-cond="[^"]+" aria-pressed="false"/);
+  const chips = html.match(/<button class="chip[^>]*>/g);
+  for (const chip of chips) assert.match(chip, /aria-pressed="(true|false)"/, chip);
+});
+
+test('wire and swimlane chips carry aria-pressed too', t => {
+  const store = new Store(), a = addNode(store, 'mcu', 0, 0), b = addNode(store, 'imu', 300, 0);
+  const wire = addWire(store, 'i2c', { node: a, port: 'i2c' }, { node: b, port: 'i2c' });
+  store.doc.zones.push({ id: 'lane', kind: 'swimlane', label: 'Work', lanes: ['Lane 1'], orient: 'v' });
+  store.setSelection([wire]);
+  const { props, render } = panelDocument(t, store);
+  render();
+  assert.match(props.innerHTML, /data-warrow="" aria-pressed="true"/);
+  assert.match(props.innerHTML, /data-wstyle="dashed" aria-pressed="false"/);
+  assert.match(props.innerHTML, /data-wflow="" aria-pressed="true"/);
+  store.setSelection(['lane']);
+  render();
+  assert.match(props.innerHTML, /data-orient="v" aria-pressed="true"/);
+  assert.match(props.innerHTML, /data-orient="h" aria-pressed="false"/);
+});
+
+test('a swatch is named by its colour, not its hex code, and says when it is chosen', t => {
+  // Panels from earlier tests still listen for language changes and render
+  // into whatever document exists, so the fake document comes first and the
+  // language is put back while it is still there.
+  initI18n({ storage: null });
+  t.after(() => setLang('en'));
+  const store = new Store(), id = addNode(store, 'mcu', 0, 0);
+  store.selection.add(id);
+  const { props, render } = panelDocument(t, store);
+  assert.equal(swatchName('#f87171'), 'Red');
+  assert.equal(swatchName('#123456'), '#123456', 'an unlisted colour keeps its code');
+  for (const c of ACCENT_SWATCHES) assert.notEqual(swatchName(c), c, c);
+  const on = swatchButton('#38bdf8', true);
+  assert.match(on, /aria-label="Sky blue"/);
+  assert.match(on, /title="Sky blue"/);
+  assert.match(on, /aria-pressed="true"/);
+  assert.match(on, /class="swatch active"/);
+  assert.match(swatchButton('#38bdf8', false), /aria-pressed="false"/);
+  setLang('zh');
+  assert.equal(swatchName('#f87171'), '红色');
+  setLang('en');
+  render();
+  assert.match(props.innerHTML, /data-swatch="" title="[^"]+" aria-pressed="true"/, 'Auto is the chosen swatch of an uncoloured card');
+});
+
+test('a selection change commits the focused field before the panel is rebuilt', t => {
+  const store = new Store(), a = addNode(store, 'mcu', 0, 0), b = addNode(store, 'imu', 300, 0);
+  store.setSelection([a]);
+  const { props, doc, render } = panelDocument(t, store);
+  const label = textControl(doc, 'label', store.doc.nodes[0].label);
+  props.controls.set('[data-prop]', [label]);
+  render();
+  assert.equal(props.paints.length, 1);
+  label.focus();
+  label.value = 'Typed, never blurred';
+  // The click on the other card changes the selection while the field still
+  // has focus; replacing the markup fires no change event by itself.
+  store.setSelection([b]);
+  props.controls.set('[data-prop]', []);
+  render();
+  assert.equal(store.doc.nodes[0].label, 'Typed, never blurred', 'the typed label reached the document');
+  assert.equal(doc.activeElement, null, 'the field was blurred while still attached');
+  assert.equal(props.paints.length, 2, 'the panel now shows the new selection');
+  assert.match(props.innerHTML, /IMU|imu/i);
+});
+
+test('a store change while a field has focus refreshes the other controls and keeps the typed text', t => {
+  const store = new Store(), id = addNode(store, 'aisbc', 0, 0);
+  store.setSelection([id]);
+  const { props, doc, render } = panelDocument(t, store);
+  const part = textControl(doc, 'sublabel', '');
+  props.controls.set('[data-prop]', [part]);
+  props.controls.set('[data-prop="sublabel"]', [part]);
+  render();
+  assert.equal(props.paints.length, 1);
+  assert.match(props.innerHTML, /data-prop="rail" placeholder="[^"]*" value=""/);
+  // Enter in the part number field: the change commits with focus still on
+  // the field, and the preset fills the rail. Then the store notifies.
+  part.focus();
+  part.value = 'Raspberry Pi 5';
+  part.listeners.change();
+  assert.equal(store.doc.nodes[0].rail, '5V');
+  render();
+  assert.equal(props.paints.length, 2, 'the panel was rebuilt even though a field had focus');
+  assert.match(props.innerHTML, /data-prop="rail" placeholder="[^"]*" value="5V"/, 'the rail the preset filled is visible');
+  assert.equal(part.value, 'Raspberry Pi 5');
+  assert.equal(doc.activeElement, part, 'focus stays on the field');
+  // Typing continues; an unrelated store change must not wipe the draft.
+  part.value = 'Raspberry Pi 5 (8 GB)';
+  store.apply(d => { d.nodes[0].notes = 'edited elsewhere'; });
+  render();
+  assert.equal(props.paints.length, 3);
+  assert.equal(part.value, 'Raspberry Pi 5 (8 GB)');
 });

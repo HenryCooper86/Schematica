@@ -10,7 +10,11 @@ export function initExamplesMenu({ store }) {
   let dismiss = null;
 
   function close() {
+    // Wiping the items destroys the focused one, and focus would fall to the
+    // body: hand it back to the button first (toolbar-more.js does the same).
+    if (menu.contains(document.activeElement)) btn.focus();
     menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
     menu.innerHTML = '';
     if (dismiss) {
       window.removeEventListener('pointerdown', dismiss);
@@ -31,6 +35,7 @@ export function initExamplesMenu({ store }) {
       + shown.filter((ex) => ex.group === group).map((ex) => `<button data-example="${escAttr(ex.id)}"><span class="example-name">${escAttr(ex.name)}</span>${ex.doc.journey.some(s => s.stops?.length) ? ` <small>${escAttr(tr('Guided story'))}</small>` : ''}</button>`).join('')).join('');
     const r = btn.getBoundingClientRect();
     menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
     // Measure the actual translated menu instead of assuming a 230px width.
     const gap = 8;
     const below = Math.max(0, window.innerHeight - r.bottom - gap - 6);

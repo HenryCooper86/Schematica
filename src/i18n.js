@@ -75,3 +75,16 @@ export function tr(text, vars) {
 export function trd(value) {
   return tr(value);
 }
+
+// Dates and counts in the interface language rather than the OS locale, so a
+// Chinese interface shows 2026年10月28日 and an English one Oct 28, 2026.
+export function fmtDate(at, options = { dateStyle: 'medium', timeStyle: 'short' }) {
+  const d = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString(HTML_LANG[getLang()], options);
+}
+
+export function fmtNumber(n) {
+  const v = Number(n);
+  return Number.isFinite(v) ? v.toLocaleString(HTML_LANG[getLang()]) : String(n ?? '');
+}

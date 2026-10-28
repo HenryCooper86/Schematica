@@ -110,3 +110,24 @@ test('the dictionary is a plain object of non-empty strings', () => {
     // Keys are exact source strings: some begin with a space or a newline.
   }
 });
+
+test('fmtDate and fmtNumber follow the interface language, not the OS locale', async () => {
+  const { fmtDate, fmtNumber } = await import('../src/i18n.js');
+  initI18n({ storage: fakeStorage() });
+  const at = Date.UTC(2026, 9, 28, 9, 5);
+  const opts = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' };
+  assert.equal(fmtDate(at, opts), 'Oct 28, 2026, 9:05 AM');
+  assert.equal(fmtDate(new Date(at), opts), 'Oct 28, 2026, 9:05 AM', 'a Date is accepted too');
+  assert.equal(fmtDate('not a date'), '', 'junk gives an empty string, not "Invalid Date"');
+  assert.equal(fmtNumber(1234567), '1,234,567');
+  assert.equal(fmtNumber('12'), '12');
+  assert.equal(fmtNumber(undefined), '');
+  assert.ok(fmtDate(at).length > 0, 'the default options give a readable date');
+  setLang('zh');
+  try {
+    assert.equal(fmtDate(at, opts), '2026年10月28日 09:05');
+    assert.equal(fmtNumber(1234567), '1,234,567');
+  } finally {
+    setLang('en');
+  }
+});

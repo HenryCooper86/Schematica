@@ -58,7 +58,9 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
   };
   const tool = (id, icon, label) => `<button id="${id}" type="button" title="${escAttr(label)}" aria-label="${escAttr(label)}">`
     + `<svg viewBox="0 0 18 18" aria-hidden="true">${ICON[icon]}</svg></button>`;
-  const headerMarkup = () => `<h3 class="my-parts-head"><span class="my-parts-title">${escAttr(tr('My parts'))}</span><span class="my-parts-tools">`
+  // The heading folds the section: the fold control is a button inside the
+  // heading (focusable, aria-expanded), drawn as the heading text.
+  const headerMarkup = () => `<h3 class="my-parts-head"><button type="button" class="cat-toggle" aria-expanded="true"><span class="my-parts-title">${escAttr(tr('My parts'))}</span></button><span class="my-parts-tools">`
     + tool('parts-new', 'new', tr('Define a new part'))
     + tool('parts-import', 'import', tr('Import a parts file'))
     + tool('parts-export', 'export', tr('Download My parts as a file'))
@@ -72,10 +74,11 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
   const boardHead = mine.querySelector('#board-parts-head');
   const boardGrid = mine.querySelector('#board-parts');
   let myCollapsed = false;
-  myHead.addEventListener('click', (e) => {
-    if (e.target.closest('button')) return;
+  const myToggle = myHead.querySelector('.cat-toggle');
+  myToggle.addEventListener('click', () => {
     myCollapsed = !myCollapsed;
     myHead.classList.toggle('collapsed', myCollapsed);
+    myToggle.setAttribute('aria-expanded', String(!myCollapsed));
     // On this board sits under the same heading, so it folds with it.
     applySearch();
   });
@@ -89,34 +92,24 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
     mine.querySelector('#board-parts-head').textContent = tr('On this board');
   }
 
+  // A library tile: the tile wrapper carries the template id for search and
+  // drag-drop tests, the place button inside it is the control (Enter and
+  // Space come free), and the edit/remove tools sit beside that button so no
+  // control nests inside another.
   function templateTile(t) {
     const el = document.createElement('div');
     el.className = 'palette-item custom-item';
-    el.tabIndex = 0;
-    el.setAttribute('role', 'button');
     el.dataset.template = t.id;
-    el.draggable = true;
-    el.innerHTML = badgeHTML(partOf({ kind: 'custom', part: t })) + `<span class="pi-name">${escAttr(t.name)}</span>`
-      + `<span class="pi-tools"><button type="button" data-edit title="${escAttr(tr('Edit part'))}">&#9998;</button>`
-      + `<button type="button" data-del title="${escAttr(tr('Remove from My parts'))}">&times;</button></span>`;
-    el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/schematica-template', t.id); });
-    el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-edit]')) { editor.open({ def: t, templateId: t.id, mode: 'edit' }); return; }
-      if (e.target.closest('[data-del]')) {
-        const gone = library.remove(t.id);
-        if (gone) toast(tr('Removed {part} from My parts.', { part: gone.name }), { action: { label: tr('Undo'), run: () => library.save(gone, gone.id) } });
-        return;
-      }
-      const c = centre();
-      place('custom', fromTemplate(t), c.x, c.y);
-    });
-    el.addEventListener('keydown', (e) => {
-      if (e.target !== el) return;
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      e.stopPropagation();
-      const c = centre();
-      place('custom', fromTemplate(t), c.x, c.y);
+    el.innerHTML = `<button type="button" class="pi-place" draggable="true">${badgeHTML(partOf({ kind: 'custom', part: t }))}<span class="pi-name">${escAttr(t.name)}</span></button>`
+      + `<span class="pi-tools"><button type="button" data-edit title="${escAttr(tr('Edit part'))}" aria-label="${escAttr(tr('Edit part'))}">&#9998;</button>`
+      + `<button type="button" data-del title="${escAttr(tr('Remove from My parts'))}" aria-label="${escAttr(tr('Remove from My parts'))}">&times;</button></span>`;
+    const placeBtn = el.querySelector('.pi-place');
+    placeBtn.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/schematica-template', t.id); });
+    placeBtn.addEventListener('click', () => { const c = centre(); place('custom', fromTemplate(t), c.x, c.y); });
+    el.querySelector('[data-edit]').addEventListener('click', () => editor.open({ def: t, templateId: t.id, mode: 'edit' }));
+    el.querySelector('[data-del]').addEventListener('click', () => {
+      const gone = library.remove(t.id);
+      if (gone) toast(tr('Removed {part} from My parts.', { part: gone.name }), { action: { label: tr('Undo'), run: () => library.save(gone, gone.id) } });
     });
     return el;
   }
@@ -280,19 +273,26 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
   const saveCollapsed = () => remember(COLLAPSED_KEY, groups.filter((g) => g.collapsed).map((g) => g.cat.id));
   for (const cat of CATEGORIES) {
     const h = document.createElement('h3');
-    h.textContent = trd(cat.name);
+    // The fold control is a button inside the heading (see My parts above).
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cat-toggle';
+    btn.textContent = trd(cat.name);
+    h.appendChild(btn);
     palette.appendChild(h);
     const box = document.createElement('div');
     box.className = 'cat-grid';
     palette.appendChild(box);
-    const group = { h, box, cat, collapsed: collapsedIds.has(cat.id), items: [] };
+    const group = { h, btn, box, cat, collapsed: collapsedIds.has(cat.id), items: [] };
     groups.push(group);
     box.hidden = group.collapsed;
     h.classList.toggle('collapsed', group.collapsed);
-    h.addEventListener('click', () => {
+    btn.setAttribute('aria-expanded', String(!group.collapsed));
+    btn.addEventListener('click', () => {
       group.collapsed = !group.collapsed;
       box.hidden = group.collapsed;
       h.classList.toggle('collapsed', group.collapsed);
+      btn.setAttribute('aria-expanded', String(!group.collapsed));
       saveCollapsed();
     });
     for (const part of Object.values(PARTS).filter((p) => p.category === cat.id)) {
@@ -307,7 +307,7 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
     recentHead.textContent = tr('Recent');
     for (const el of recentGrid.children) relabelTile(el, PARTS[el.dataset.kind]);
     for (const g of groups) {
-      g.h.textContent = trd(g.cat.name);
+      g.btn.textContent = trd(g.cat.name);
       for (const it of g.items) relabelTile(it.el, it.part);
     }
     renderMine();

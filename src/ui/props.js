@@ -8,7 +8,7 @@ import { presetsFor, presetPatch } from '../presets.js';
 import { DISPOSITIONS, CONDITIONS } from '../palette.js';
 import { partOf, definitionFrom } from '../custom.js';
 import { nodePart } from '../rdk/profiles.js';
-import { onPress, escAttr, toast, keepFocus } from './press.js';
+import { onPress, escAttr, toast, keepFocus, focusSelector } from './press.js';
 import { panelHeader, bindCollapsible } from './collapsible.js';
 
 import { rdkDetails, targetOptions } from './rdk-details.js';
@@ -29,6 +29,24 @@ export const ACCENT_SWATCHES = [
   '#38bdf8', '#60a5fa', '#818cf8', '#a78bfa', '#e879f9',
   '#f87171', '#fb923c', '#fbbf24', '#34d399', '#2dd4bf', '#94a3b8',
 ];
+
+// A swatch is a coloured square: its accessible name is the colour's name,
+// not its hex code. An unlisted colour falls back to the code.
+const SWATCH_NAMES = () => ({
+  '#38bdf8': tr('Sky blue'), '#60a5fa': tr('Blue'), '#818cf8': tr('Indigo'), '#a78bfa': tr('Violet'),
+  '#e879f9': tr('Magenta'), '#f87171': tr('Red'), '#fb923c': tr('Orange'), '#fbbf24': tr('Amber'),
+  '#34d399': tr('Green'), '#2dd4bf': tr('Teal'), '#94a3b8': tr('Grey'),
+});
+export function swatchName(hex) {
+  return SWATCH_NAMES()[String(hex).toLowerCase()] || String(hex);
+}
+
+// One colour swatch button; `on` marks the chosen one for the eye and a reader.
+export function swatchButton(c, on) {
+  const name = swatchName(c);
+  return `<button type="button" class="swatch${on ? ' active' : ''}" data-swatch="${c}" style="background:${c}"`
+    + ` title="${escAttr(name)}" aria-label="${escAttr(name)}" aria-pressed="${on}"></button>`;
+}
 
 // A field label points at its control by id, so clicking the label focuses
 // the control and readers announce it. The id comes from the control's
@@ -107,9 +125,7 @@ export function alignGroup(ability, gap) {
 // Zone and swimlane color rows use the same swatch picker as net_draw
 // (no "Auto" — containers always carry an explicit color).
 function colorSwatchRow(current) {
-  return `<label>${escAttr(tr('Color'))}</label><div class="swatches">${ACCENT_SWATCHES.map((c) => (
-    `<button class="swatch${current === c ? ' active' : ''}" data-swatch="${c}" style="background:${c}" title="${c}"></button>`
-  )).join('')}</div>`;
+  return `<label>${escAttr(tr('Color'))}</label><div class="swatches">${ACCENT_SWATCHES.map((c) => swatchButton(c, current === c)).join('')}</div>`;
 }
 
 // Schema fields (threat parts): a select for vocabularies, free text otherwise.
@@ -159,24 +175,22 @@ function nodeFields(item, doc) {
   else html += addrRailFields(item);
   html += propField(tr('Notes'), `<textarea data-prop="notes" placeholder="${escAttr(tr('Free-form notes...'))}">${escAttr(item.notes)}</textarea>`);
   html += `<label>${escAttr(tr('Lifecycle'))}</label><div class="chips">${NODE_STATUSES.map((st) => (
-    `<button class="chip${item.status === st ? ' active' : ''}" data-status="${st}">${statusLabels()[st]}</button>`
+    `<button class="chip${item.status === st ? ' active' : ''}" data-status="${st}" aria-pressed="${item.status === st}">${statusLabels()[st]}</button>`
   )).join('')}</div>`;
   html += `<label>${escAttr(tr('Flags'))}</label><div class="chips">${NODE_FLAGS.map((f) => (
-    `<button class="chip${(item.flags || []).includes(f) ? ' active' : ''}" data-flag="${f}">${flagLabels()[f]}</button>`
+    `<button class="chip${(item.flags || []).includes(f) ? ' active' : ''}" data-flag="${f}" aria-pressed="${(item.flags || []).includes(f)}">${flagLabels()[f]}</button>`
   )).join('')}</div>`;
   // Disposition: how this object relates to you (net_draw's vocabulary).
   html += `<label>${escAttr(tr('Disposition'))}</label><div class="chips">${Object.entries(DISPOSITIONS).map(([k, d]) => {
     const on = item.disposition === k;
-    return `<button class="chip${on ? ' active' : ''}" data-disp="${k}"${on ? ` style="border-color:${d.color};color:${d.color};background:${d.color}1c"` : ''}>${trd(d.name)}</button>`;
+    return `<button class="chip${on ? ' active' : ''}" data-disp="${k}" aria-pressed="${on}"${on ? ` style="border-color:${d.color};color:${d.color};background:${d.color}1c"` : ''}>${trd(d.name)}</button>`;
   }).join('')}</div>`;
   // Condition: what is happening to this object in an incident.
   html += `<label>${escAttr(tr('Condition'))}</label><div class="chips">${Object.entries(CONDITIONS).map(([k, c]) => {
     const on = item.condition === k;
-    return `<button class="chip${on ? ' active' : ''}" data-cond="${k}"${on ? ` style="border-color:${c.color};color:${c.color};background:${c.color}1c"` : ''}>${trd(c.name)}</button>`;
+    return `<button class="chip${on ? ' active' : ''}" data-cond="${k}" aria-pressed="${on}"${on ? ` style="border-color:${c.color};color:${c.color};background:${c.color}1c"` : ''}>${trd(c.name)}</button>`;
   }).join('')}</div>`;
-  html += `<label>${escAttr(tr('Accent color'))}</label><div class="swatches">${ACCENT_SWATCHES.map((c) => (
-    `<button class="swatch${item.color === c ? ' active' : ''}" data-swatch="${c}" style="background:${c}" title="${c}"></button>`
-  )).join('')}<button class="swatch swatch-auto${item.color === null ? ' active' : ''}" data-swatch="" title="${escAttr(tr('Category color'))}">${escAttr(tr('Auto'))}</button></div>`;
+  html += `<label>${escAttr(tr('Accent color'))}</label><div class="swatches">${ACCENT_SWATCHES.map((c) => swatchButton(c, item.color === c)).join('')}<button class="swatch swatch-auto${item.color === null ? ' active' : ''}" data-swatch="" title="${escAttr(tr('Category color'))}" aria-pressed="${item.color === null}">${escAttr(tr('Auto'))}</button></div>`;
   // Custom parts edit their definition; any other card can become one.
   if (part.custom) html += `<button id="props-edit-part" class="secondary">${escAttr(tr('Edit part…'))}</button>`;
   else if (!part.shape) html += `<button id="props-customize" class="secondary">${escAttr(tr('Customize…'))}</button>`;
@@ -196,17 +210,17 @@ function wireFields(item) {
   html += propField(tr('Label (blank = bus name)'), `<input type="text" data-prop="label" value="${escAttr(item.label)}">`);
   const ARROWS = [[null, tr('None')], ['fwd', tr('→ To')], ['back', tr('← From')], ['both', tr('↔ Both')]];
   html += `<label>${escAttr(tr('Arrowheads'))}</label><div class="chips">${ARROWS.map(([v, lab]) => (
-    `<button class="chip${(item.arrow ?? null) === v ? ' active' : ''}" data-warrow="${v ?? ''}">${lab}</button>`
+    `<button class="chip${(item.arrow ?? null) === v ? ' active' : ''}" data-warrow="${v ?? ''}" aria-pressed="${(item.arrow ?? null) === v}">${lab}</button>`
   )).join('')}</div>`;
   // Older boards may carry an explicit 'solid'; it is the same as the default.
   const STYLES = [[null, tr('Solid')], ['dashed', tr('Dashed')], ['dotted', tr('Dotted')], ['sneakernet', tr('Sneakernet · air gap 👟')]];
   const curStyle = item.style === 'solid' ? null : (item.style ?? null);
   html += `<label>${escAttr(tr('Line style'))}</label><div class="chips">${STYLES.map(([v, lab]) => (
-    `<button class="chip${curStyle === v ? ' active' : ''}" data-wstyle="${v ?? ''}">${lab}</button>`
+    `<button class="chip${curStyle === v ? ' active' : ''}" data-wstyle="${v ?? ''}" aria-pressed="${curStyle === v}">${lab}</button>`
   )).join('')}</div>`;
   const FLOWS = [[null, tr('With Animate')], ['on', tr('Always')], ['off', tr('Never')]];
   html += `<label>${escAttr(tr('Traffic flow'))}</label><div class="chips">${FLOWS.map(([v, lab]) => (
-    `<button class="chip${(item.flow ?? null) === v ? ' active' : ''}" data-wflow="${v ?? ''}">${lab}</button>`
+    `<button class="chip${(item.flow ?? null) === v ? ' active' : ''}" data-wflow="${v ?? ''}" aria-pressed="${(item.flow ?? null) === v}">${lab}</button>`
   )).join('')}</div>`;
   html += `<button id="props-delete-wire" class="danger">${escAttr(tr('Delete wire'))}</button>`;
   return html;
@@ -216,7 +230,7 @@ function swimlaneFields(item) {
   let html = propField(tr('Title'), `<input type="text" data-prop="label" value="${escAttr(item.label)}">`);
   const ORIENTS = [['h', tr('Horizontal lanes')], ['v', tr('Vertical lanes')]];
   html += `<label>${escAttr(tr('Orientation'))}</label><div class="chips">${ORIENTS.map(([v, lab]) => (
-    `<button class="chip${(item.orient || 'h') === v ? ' active' : ''}" data-orient="${v}">${lab}</button>`
+    `<button class="chip${(item.orient || 'h') === v ? ' active' : ''}" data-orient="${v}" aria-pressed="${(item.orient || 'h') === v}">${lab}</button>`
   )).join('')}</div>`;
   html += `<label>${escAttr(tr('Lanes'))}</label>${(item.lanes || []).map((lane, i) => (
     `<div class="lane-row"><input type="text" data-lane="${i}" value="${escAttr(lane)}">`
@@ -365,6 +379,24 @@ export function createPropsPanel({ store, editor, tools }) {
 
   // What the panel currently shows, as the selection it was rendered for.
   let rendered = null;
+  // True while a focused field is being blurred to commit it (see render).
+  let committing = false;
+
+  // keepFocus plus the field's own text: a store change from elsewhere (a
+  // preset filling the rail, an assistant edit) rebuilds the panel while the
+  // user is still typing, and the typed text must come back with the caret.
+  function keepField() {
+    const ae = document.activeElement;
+    const restore = keepFocus(props);
+    if (!ae || !props.contains(ae) || !/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return restore;
+    const sel = focusSelector(ae, props);
+    const value = ae.value;
+    return () => {
+      const next = sel && props.querySelector(sel);
+      if (next && next.value !== value) next.value = value;
+      restore();
+    };
+  }
 
   function render() {
     if (!document.getElementById('journey-panel').hidden) {
@@ -374,15 +406,24 @@ export function createPropsPanel({ store, editor, tools }) {
     }
     const ids = [...store.selection];
     const signature = ids.join('\n');
-    // A field being edited keeps its panel: a store change while it has focus
-    // (Enter in an input, a select) must not rebuild the markup under it. A
-    // selection change is not that case — pointerdown on the canvas fires
-    // before focus leaves the field, and the panel must follow the selection.
     const ae = document.activeElement;
     const same = rendered === signature;
-    if (same && props.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-    // A keyboard press on a chip or button rebuilds the panel: put focus back.
-    const refocus = same ? keepFocus(props) : () => {};
+    const editing = !!ae && props.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+    // A selection change while a field is still focused with a typed value:
+    // pointerdown on the canvas fires before focus leaves the field, and an
+    // element removed with innerHTML fires neither blur nor change (Firefox
+    // and Safari follow the spec; Chrome fires change anyway). Blur it while
+    // it is still attached so the change commits. The commit may re-enter
+    // render through the store; that pass rebuilds the panel, and this one
+    // then rebuilds it again, which is harmless.
+    if (!same && editing && !committing) {
+      committing = true;
+      try { ae.blur(); } finally { committing = false; }
+    }
+    // A keyboard press on a chip or button, or a store change while a field
+    // has focus (Enter, a select, a preset filling the rail), rebuilds the
+    // panel: put focus, the caret and the typed text back afterwards.
+    const refocus = same ? keepField() : () => {};
     if (!ids.length) {
       props.hidden = true;
       rendered = null;

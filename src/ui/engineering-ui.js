@@ -21,7 +21,7 @@ import { exposePort } from '../subsystems.js';
 import { download } from '../export.js';
 import { serialize } from '../serialize.js';
 import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, downloadCSV } from './press.js';
-import { tr, onLanguageChange } from '../i18n.js';
+import { tr, fmtDate, onLanguageChange } from '../i18n.js';
 
 export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools }) {
   // The button ships in index.html after BOM so the first paint has it.
@@ -101,7 +101,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       const conflict = persistence.pending();
       body.innerHTML = (conflict ? `<aside role="alert"><p>${esc(tr('Another tab changed this board. Both versions are kept in revisions.'))}</p>${act('keep', tr('Keep this version'))}${conflict.doc ? act('remote', tr('Open other version')) : ''}</aside>` : '')
         + `<form>${input('label', tr('Revision name'), navigation.rootDoc().title)}${submit(tr('Save revision'))}</form>`
-        + act('retry', tr('Retry saving revisions')) + `<p>${esc(tr('Up to 30 recent revisions are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(new Date(r.at).toLocaleString())}</time>
+        + act('retry', tr('Retry saving revisions')) + `<p>${esc(tr('Up to 30 recent revisions are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
           <button data-restore="${esc(r.id)}">${esc(tr('Restore'))}</button><button data-export="${esc(r.id)}">${esc(tr('Export'))}</button><button data-baseline="${esc(r.id)}">${esc(tr('Use as baseline'))}</button></li>`).join('')}</ul>`;
       formHandler = data => { revisions.save(navigation.rootDoc(), data.get('label')); saved(submittingForm); paint(); };
       actions.keep = () => { persistence.resolve(); startupRecovery.protect(persistence).setItem(persistence.key, JSON.stringify(navigation.rootDoc())); flush(); paint(); };

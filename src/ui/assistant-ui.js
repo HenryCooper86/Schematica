@@ -26,7 +26,7 @@ import { panelHeader, bindCollapsible } from './collapsible.js';
 import { makePanelDraggable, raisePanel } from './panel-drag.js';
 import { escAttr, toast, onPress } from './press.js';
 import { initAssistantDocuments } from './assistant-documents.js';
-import { tr, trd, onLanguageChange, getLang } from '../i18n.js';
+import { tr, trd, onLanguageChange, getLang, fmtNumber } from '../i18n.js';
 
 export function initAssistant({ store, tools, render, svg, library = null, settings: sharedSettings = null, importer = null }) {
   const panel = document.getElementById('assistant');
@@ -344,8 +344,11 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     const p = PROVIDERS[el('ai-provider').value];
     const baseUrl = el('ai-base').value.trim();
     const apiKey = p.needsKey ? el('ai-key').value.trim() : '';
+    // One listing at a time, and an endpoint that never answers gives up
+    // like Test connection does rather than leaving the button dead.
+    el('ai-models-btn').disabled = true;
     try {
-      const names = await listOpenAIModels({ baseUrl, apiKey });
+      const names = await listOpenAIModels({ baseUrl, apiKey, signal: AbortSignal.timeout(20000) });
       if (version !== formVersion) return;
       if (names.length) suggestModels(names);
       const msg = names.length ? tr('{n} models listed; pick one in the Model field.', { n: names.length }) : tr('The endpoint listed no models. Choose a suggestion or enter a model ID from your account.');
@@ -356,6 +359,9 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
       const msg = tr('Could not list models: {error}', { error: `${err.message}${err.hint ? `\n${err.hint}` : ''}` });
       showResult('err', msg);
       toast(msg);
+    } finally {
+      // Re-resolved: a language change may have rebuilt the form meanwhile.
+      el('ai-models-btn').disabled = false;
     }
   }
 
@@ -371,7 +377,7 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     drag.ensure();
     grow();
     btn.classList.add('active');
-    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-expanded', 'true');
     // Settings are read from storage on every call, so a seed written after
     // boot shows up here.
     refreshMeta();
@@ -382,9 +388,12 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     el('ai-input').focus();
   }
   function close() {
+    // Focus inside a hidden panel falls to the body; hand it back to the
+    // button that reopens the panel.
+    if (panel.contains(document.activeElement)) btn.focus();
     panel.hidden = true;
     btn.classList.remove('active');
-    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-expanded', 'false');
   }
   function toggle() { if (isOpen()) close(); else open(); }
 
@@ -406,6 +415,7 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('dialog[open]')) return;
+    if (e.repeat) return;
     if (e.key.toLowerCase() === 'a') toggle();
   });
 
@@ -621,6 +631,9 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
   // single undo step in half.
   function setBusy(on) {
     if (on) el('ai-options').open = false;
+    // The log is rebuilt on every streamed token; busy defers the live
+    // announcement until the reply has landed.
+    thread.setAttribute('aria-busy', on ? 'true' : 'false');
     attachments.setBusy(on);
     refreshSend();
     form.inert = on;
@@ -643,8 +656,8 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
   }
 
   function usageText(u, cost) {
-    let s = tr('{in} in · {out} out', { in: u.input.toLocaleString(), out: u.output.toLocaleString() });
-    if (u.cacheRead) s += tr(' · {n} cached', { n: u.cacheRead.toLocaleString() });
+    let s = tr('{in} in · {out} out', { in: fmtNumber(u.input), out: fmtNumber(u.output) });
+    if (u.cacheRead) s += tr(' · {n} cached', { n: fmtNumber(u.cacheRead) });
     if (cost !== null) s += tr(' · ≈ ${cost} (estimate)', { cost: cost.toFixed(cost < 0.01 ? 4 : 2) });
     return s;
   }
@@ -661,6 +674,14 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
       last: usageText(lastUsage.usage, lastUsage.lastCost),
       thread: usageText(totals, lastUsage.threadCost),
     }));
+  }
+
+  function confirmChange(reason, detail = {}) {
+    const question = reason === 'reconstruct_from_log' ? tr('Replace the whole board with the one rebuilt from the log?')
+      : reason === 'cve_explainer' ? tr('Replace the whole board with the CVE explainer?')
+      : reason === 'apply_edits' ? tr('Apply this batch? It removes {n} items from the board.', { n: detail.count ?? 0 })
+      : tr('Replace the whole board with the rebuilt one?');
+    return window.confirm(question);
   }
 
   // `targets`: findings a Fix asked about. A fix always goes through the
@@ -684,12 +705,16 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
       selection: () => [...store.selection],
       library,
       attachment: (name) => attachments.documentText(name),
+      // With a preview the dialog is the confirmation; without one the
+      // user is asked before a board with work on it is replaced or
+      // stripped, so a prompt-injected document cannot wipe it unseen.
+      confirm: preview ? () => true : confirmChange,
     });
     const board = boardText(store.doc, { selection: [...store.selection], findings: checkDoc(store.doc) });
     const system = [stable, perRequestSystem({ date: new Date().toISOString().slice(0, 10), effort: s.effort, singleShot: s.tools === false, language: getLang(), userText, skill: activeSkill })];
     const sources = attachments.context();
     const sourceSummary = sources.entries.length
-      ? '\n\n' + tr('Sources: {list}', { list: sources.entries.map((e) => tr('{name} ({used}/{total} chars{partial})', { name: e.name, used: e.used.toLocaleString(), total: e.total.toLocaleString(), partial: e.partial ? tr(', partial') : '' })).join('; ') })
+      ? '\n\n' + tr('Sources: {list}', { list: sources.entries.map((e) => tr('{name} ({used}/{total} chars{partial})', { name: e.name, used: fmtNumber(e.used), total: fmtNumber(e.total), partial: e.partial ? tr(', partial') : '' })).join('; ') })
       : '';
     visible.push({ role: 'user', text: userText + sourceSummary });
     const reply = { role: 'assistant', text: '' };
@@ -760,15 +785,26 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
       } else {
         pendingPreview = true;
         el('ai-new').disabled = el('ai-history-toggle').disabled = true;
-        showEditPreview(preview, applied => {
+        try {
+          showEditPreview(preview, applied => {
+            pendingPreview = false;
+            el('ai-new').disabled = el('ai-history-toggle').disabled = false;
+            if (store.generation !== gen) return;
+            if (applied) { reply.touched = [...res.touched]; reply.undoSnap = store.undoStack.at(-1); highlight(res.touched); showTouched([...res.touched], wasEmpty); }
+            else history = [];
+            visible.push({ role: 'status', text: applied ? tr('Draft applied.') : tr('The draft was discarded; the board is unchanged.') });
+            renderThread(); saveThread();
+          }, { targets });
+        } catch (err) {
+          // The lock is released only by the dialog's close handler; a dialog
+          // that never opened must not leave Send refusing forever.
           pendingPreview = false;
           el('ai-new').disabled = el('ai-history-toggle').disabled = false;
-          if (store.generation !== gen) return;
-          if (applied) { reply.touched = [...res.touched]; reply.undoSnap = store.undoStack.at(-1); highlight(res.touched); showTouched([...res.touched], wasEmpty); }
-          else history = [];
-          visible.push({ role: 'status', text: applied ? tr('Draft applied.') : tr('The draft was discarded; the board is unchanged.') });
-          renderThread(); saveThread();
-        }, { targets });
+          preview.discard();
+          history = [];
+          visible.push({ role: 'error', text: tr('The preview could not be shown: {error}', { error: err?.message || String(err) }) });
+          visible.push({ role: 'status', text: tr('The draft was discarded; the board is unchanged.') });
+        }
       }
       renderThread(); saveThread();
     }

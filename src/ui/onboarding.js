@@ -49,7 +49,7 @@ export function initOnboarding({
       <div class="guide-actions"><button id="guide-mismatch" ${canMismatch ? '' : 'disabled'}>${esc(tr('Introduce rate mismatch'))}</button><button id="guide-repair" ${activeWalkthrough ? '' : 'disabled'}>${esc(tr('Repair UART interface'))}</button><button id="guide-undo" ${store.canUndo() ? '' : 'disabled'}>${esc(tr('Undo'))}</button></div>
       ${activeWalkthrough ? '' : `<ol>${[tr("Place parts from the palette."), tr("Drag between ports to connect parts."), tr("Declare direction, voltage, protocol, rate, and source."), tr("Run checks and inspect the findings."), tr("Export a review package for a colleague.")].map((label, i) => `<li>${checks[i] ? "✓ " : ""}${esc(label)}</li>`).join("")}</ol>`}
       <div class="guide-actions"><button id="guide-connect">${esc(tr('Connect ports'))}</button><button id="guide-interfaces">${esc(tr("Edit interfaces"))}</button><button id="guide-check">${esc(tr("Run checks"))}</button><button id="guide-export">${esc(tr("Export review package"))}</button></div>
-      <p role="status">${checks.filter(Boolean).length}/5 ${esc(activeWalkthrough ? tr('review requirements met') : tr("steps complete"))} · ${esc(ready ? tr("Ready for interface review") : tr("Not ready for interface review"))}</p>`;
+      <p role="status">${esc(activeWalkthrough ? tr('{done}/5 review requirements met', { done: checks.filter(Boolean).length }) : tr('{done}/5 steps complete', { done: checks.filter(Boolean).length }))} · ${esc(ready ? tr("Ready for interface review") : tr("Not ready for interface review"))}</p>`;
     panel.querySelector("#guide-close").onclick = () => {
       panel.hidden = true;
       paint();

@@ -708,11 +708,11 @@ try {
   const search = await js(`(() => { const visible = ${visible}; const items = [...document.querySelectorAll('#palette .palette-item')]; const shown = items.filter(visible).map((i) => i.querySelector('.pi-name').textContent); const heads = [...document.querySelectorAll('#palette h3')].filter(visible).map((h) => h.textContent); return { shown, heads }; })()`);
   check('palette search "rdk" shows the software stage, AI SBC and RDK cameras under a single Robotics heading', search.shown.length === 4 && search.shown.includes('RDK software stage') && search.shown.includes('AI SBC / robot kit') && search.heads.length === 1 && search.heads[0] === 'Robotics', JSON.stringify(search));
   await js(`(() => { const visible = ${visible}; const s = document.getElementById('palette-search'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); return [...document.querySelectorAll('#palette .palette-item')].filter(visible).length; })()`).then((n) => check('clearing the search restores every part', n >= 60, String(n)));
-  const collapsed = await js(`(() => { const visible = ${visible}; const h = document.querySelector('#palette h3'); h.click(); const box = h.nextElementSibling; const out = !visible(box); h.click(); return out && visible(box); })()`);
+  const collapsed = await js(`(() => { const visible = ${visible}; const h = document.querySelector('#palette h3'); const t = h.querySelector('.cat-toggle'); t.click(); const box = h.nextElementSibling; const out = !visible(box) && t.getAttribute('aria-expanded') === 'false'; t.click(); return out && visible(box); })()`);
   check('clicking a category heading collapses and re-expands its tiles', collapsed === true, String(collapsed));
   const tip = await js(`document.querySelector('#palette .palette-item[data-kind="mcu"]').title`);
   check('a palette tile explains its part in a tooltip', /microcontroller/i.test(tip), tip);
-  const persisted = await js(`(() => { const h = [...document.querySelectorAll('#palette h3')].find((x) => x.textContent === 'Compute'); h.click(); const on = localStorage.getItem('schematica.palette.collapsed'); h.click(); return { on, off: localStorage.getItem('schematica.palette.collapsed') }; })()`);
+  const persisted = await js(`(() => { const h = [...document.querySelectorAll('#palette h3')].find((x) => x.textContent === 'Compute').querySelector('.cat-toggle'); h.click(); const on = localStorage.getItem('schematica.palette.collapsed'); h.click(); return { on, off: localStorage.getItem('schematica.palette.collapsed') }; })()`);
   check('folded categories are remembered in this browser', persisted.on === '["compute"]' && persisted.off === '[]', JSON.stringify(persisted));
   await js(`document.querySelector('#palette .cat-grid:not(#palette-recent) .palette-item[data-kind="imu"]').click(); true`);
   await sleep(100);
@@ -1005,7 +1005,7 @@ try {
   await loadBoard(EXAMPLES.find((e) => e.id === 'rdk-rover').doc);
   await js(`document.getElementById('btn-lang').click(); true`);
   await sleep(150);
-  const palette = await js(`[...document.querySelectorAll('#palette h3')].map((h) => (h.querySelector(':scope > span') || h).textContent.trim())`);
+  const palette = await js(`[...document.querySelectorAll('#palette h3')].map((h) => (h.querySelector('.cat-toggle, :scope > span') || h).textContent.trim())`);
   check('the palette headings are Chinese', palette.includes('我的部件') && palette.includes('计算') && palette.includes('机器人'), JSON.stringify(palette));
   await js(`document.getElementById('btn-check').click(); true`);
   await sleep(150);
@@ -1028,7 +1028,7 @@ try {
   check('the properties panel is Chinese for the new part', props.hidden === false && props.header === '微控制器' && props.labels.includes('型号') && props.labels.includes('电压轨'), JSON.stringify(props));
   await js(`document.getElementById('btn-lang').click(); true`);
   await sleep(150);
-  const backToEn = await js(`(() => ({ examples: document.getElementById('btn-examples').textContent.trim(), first: [...document.querySelectorAll('#palette h3')].map((h) => (h.querySelector(':scope > span') || h).textContent.trim()) }))()`);
+  const backToEn = await js(`(() => ({ examples: document.getElementById('btn-examples').textContent.trim(), first: [...document.querySelectorAll('#palette h3')].map((h) => (h.querySelector('.cat-toggle, :scope > span') || h).textContent.trim()) }))()`);
   check('switching back re-renders the palette in English', backToEn.examples.startsWith('Examples') && backToEn.first.includes('Compute') && backToEn.first.includes('My parts'), JSON.stringify(backToEn));
 
   // A dialog and a panel open across the switch: the BOM redraws its rows (the
@@ -1431,9 +1431,9 @@ try {
   await sleep(150);
 
   // ---- Custom parts: apply-to-all stamps an edit onto every sibling ----
-  await js(`document.querySelector('#my-parts .custom-item').click(); true`);
+  await js(`document.querySelector('#my-parts .custom-item .pi-place').click(); true`);
   await sleep(150);
-  await js(`document.querySelector('#my-parts .custom-item').click(); true`);
+  await js(`document.querySelector('#my-parts .custom-item .pi-place').click(); true`);
   await sleep(150);
   const stampedIds = await js(`[...document.querySelectorAll('#canvas g.node')].map((n) => n.dataset.id)`);
   const secondStamped = await center(`#canvas g.node[data-id="${stampedIds[1]}"] .card`);

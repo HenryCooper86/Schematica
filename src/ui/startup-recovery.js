@@ -1,6 +1,6 @@
 import { download } from '../export.js';
 import { escAttr as esc, toast } from './press.js';
-import { tr } from '../i18n.js';
+import { tr, fmtDate } from '../i18n.js';
 
 export function renderStartupRecovery(body, recovery, flush, paint) {
   if (!recovery || (!recovery.list().length && !recovery.readError)) return;
@@ -9,7 +9,7 @@ export function renderStartupRecovery(body, recovery, flush, paint) {
     <p>${esc(tr('Startup found unreadable or repaired data. Original copies stay separate from saved revisions and are retained after review.'))}</p>
     ${recovery.readError ? `<p role="alert">${esc(recovery.readError)}</p>` : ''}
     ${recovery.list().map(entry => `<article data-recovery="${esc(entry.id)}"><strong>${esc(entry.error ? tr('Saved board could not be opened') : entry.warnings.length ? tr('Saved board loaded with repairs') : tr('Original saved board'))}</strong>
-      <time>${esc(new Date(entry.at).toLocaleString())}</time>
+      <time>${esc(fmtDate(entry.at))}</time>
       <p>${esc(entry.durable ? tr('Original data saved on this device.') : tr('Autosave is paused to protect the original data. Export your current board or retry recovery.'))}</p>
       ${entry.error ? `<p>${esc(entry.error)}</p>` : ''}<ul>${entry.warnings.map(warning => `<li>${esc(warning)}</li>`).join('')}</ul>
       <button type="button" data-recovery-export="${esc(entry.id)}">${esc(tr('Export original data'))}</button>

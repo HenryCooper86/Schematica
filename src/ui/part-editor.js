@@ -11,7 +11,7 @@ import {
 import { addNode, findItem } from '../state.js';
 import { snap, nodeSize } from '../geometry.js';
 import { diagramMarkup, defsMarkup } from '../render.js';
-import { ACCENT_SWATCHES } from './props.js';
+import { ACCENT_SWATCHES, swatchButton } from './props.js';
 import { badgeHTML } from './badge.js';
 import { escAttr, toast, openModal } from './press.js';
 import { tr, trd, onLanguageChange } from '../i18n.js';
@@ -35,9 +35,8 @@ export function initPartEditor({ store, library, svg, tools }) {
     $('pe-icon-kind').innerHTML = Object.values(PARTS).map((p) => (
       `<button type="button" data-kind="${p.kind}" title="${escAttr(trd(p.name))}">${badgeHTML(p)}</button>`
     )).join('');
-    $('pe-swatches').innerHTML = ACCENT_SWATCHES.map((c) => (
-      `<button type="button" class="swatch" data-swatch="${c}" style="background:${c}" title="${c}"></button>`
-    )).join('') + `<button type="button" class="swatch swatch-auto" data-swatch="" title="${escAttr(tr('Category color'))}">${escAttr(tr('Auto'))}</button>`;
+    $('pe-swatches').innerHTML = ACCENT_SWATCHES.map((c) => swatchButton(c, false)).join('')
+      + `<button type="button" class="swatch swatch-auto" data-swatch="" title="${escAttr(tr('Category color'))}" aria-pressed="false">${escAttr(tr('Auto'))}</button>`;
   }
   renderStatic();
   // Limits come from LIMITS, not restated in the markup.
@@ -138,7 +137,11 @@ export function initPartEditor({ store, library, svg, tools }) {
     if (tab === 'path') $('pe-icon-path').value = draft.icon.path ?? '';
   }
   function renderSwatches() {
-    $('pe-swatches').querySelectorAll('[data-swatch]').forEach((b) => b.classList.toggle('active', (b.dataset.swatch || null) === draft.accent));
+    $('pe-swatches').querySelectorAll('[data-swatch]').forEach((b) => {
+      const on = (b.dataset.swatch || null) === draft.accent;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
   }
   function renderAll() {
     $('pe-name').value = draft.name;

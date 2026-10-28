@@ -9,13 +9,24 @@ import { replayState, eventIndexAt, incidentSpan, utcLong, utcShort, utcDay, con
 import { CONDITIONS } from '../palette.js';
 import { contentBounds } from '../geometry.js';
 import { escAttr as esc } from './press.js';
-import { tr, trd, onLanguageChange } from '../i18n.js';
+import { tr, trd, fmtNumber, onLanguageChange } from '../i18n.js';
 
 const SPEEDS = [0.5, 1, 2, 4];
 const BASE_MS = 40000; // the whole incident at 1×
 const PHASE_COLORS = ['#38bdf8', '#f87171', '#fb923c', '#e879f9', '#a78bfa', '#facc15', '#34d399', '#f472b6', '#22d3ee'];
 // An id no item has: a non-empty story set with no match dims everything.
 const NOTHING = '\u0000none';
+
+// Which replay shortcuts a key press must leave alone: every key inside a
+// field (the scrubber's arrows, typing) and Space on a button, which the
+// button itself answers. Escape stays global. Pure, so it can be tested.
+export function replayKeyIgnored(e) {
+  if (e.key === 'Escape') return false;
+  const t = e.target;
+  if (!t?.closest) return false;
+  if (t.closest('input, select, textarea, [contenteditable]')) return true;
+  return e.key === ' ' && !!t.closest('button');
+}
 
 export function initReplay({ store, tools, render, svg }) {
   const wrap = document.getElementById('canvas-wrap');
@@ -50,7 +61,7 @@ export function initReplay({ store, tools, render, svg }) {
     const dayCount = span.days.length;
     dock.innerHTML = `<header class="replay-bar">
         <div class="replay-title"><span class="replay-kicker">${esc(tr('Incident replay'))}${inc.title ? ` · ${esc(inc.title)}` : ''}</span>
-          <h2 id="replay-title">${esc(tr('Reconstructed from {count} logged actions', { count: replayState(inc, -1).total.toLocaleString() }))}</h2></div>
+          <h2 id="replay-title">${esc(tr('Reconstructed from {count} logged actions', { count: fmtNumber(replayState(inc, -1).total) }))}</h2></div>
         <div class="replay-controls">
           <button type="button" data-r="play" class="replay-play" aria-label="${esc(tr('Play'))}"></button>
           <button type="button" data-r="restart">${esc(tr('Restart'))}</button>
@@ -71,7 +82,7 @@ export function initReplay({ store, tools, render, svg }) {
           <div><small>${esc(tr('Reach'))}</small><b data-r="reach"></b><span data-r="reach-of"></span></div>
         </section>
         <section class="replay-phases"><h3>${esc(tr('Phase activity'))}</h3><div data-r="phases"></div></section>
-        <section class="replay-stream"><h3>${esc(tr('Live action stream'))}</h3><ol data-r="stream" aria-live="polite"></ol></section>
+        <section class="replay-stream"><h3>${esc(tr('Live action stream'))}</h3><p class="sr-only" data-r="announce" role="status" aria-live="polite"></p><ol data-r="stream"></ol></section>
         <section class="replay-days"><h3>${esc(tr('Volume per day'))}</h3><div data-r="days"></div></section>
       </div>
       <p class="replay-note">${esc(tr('Reconstructed from a log. Steps are what the log recorded, not independent proof of execution.'))}</p>`;
@@ -106,12 +117,13 @@ export function initReplay({ store, tools, render, svg }) {
     const btn = q('play');
     btn.innerHTML = playing ? '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4.5v9M12 4.5v9"/></svg>' : '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4.5v9l7-4.5z"/></svg>';
     btn.setAttribute('aria-label', playing ? tr('Pause') : tr('Play'));
+    q('announce').setAttribute('aria-busy', String(playing));
   }
 
   function paintState(index) {
     const s = replayState(incident, index);
-    q('actions').textContent = s.actions.toLocaleString();
-    q('actions-of').textContent = tr('of {total}', { total: s.total.toLocaleString() });
+    q('actions').textContent = fmtNumber(s.actions);
+    q('actions-of').textContent = tr('of {total}', { total: fmtNumber(s.total) });
     const phase = q('phase');
     phase.textContent = s.phase || '—';
     phase.style.color = s.phase ? colorOf(s.phase) : '';
@@ -122,7 +134,7 @@ export function initReplay({ store, tools, render, svg }) {
     dock.querySelectorAll('[data-stage]').forEach((band) => band.classList.toggle('current', band.dataset.stage === s.stage?.name));
     const max = Math.max(1, ...s.perPhase.map((p) => p.total));
     const phaseRow = (p) => `<div class="replay-phase${p.name === s.phase ? ' current' : ''}${p.count ? '' : ' idle'}">
-        <span class="name"><i style="background:${colorOf(p.name)}"></i>${esc(p.name)}</span><b>${p.count.toLocaleString()}</b>
+        <span class="name"><i style="background:${colorOf(p.name)}"></i>${esc(p.name)}</span><b>${fmtNumber(p.count)}</b>
         <span class="bar"><span style="width:${(p.count / max) * 100}%;background:${colorOf(p.name)}"></span></span>
         <small>${p.first != null ? esc(`${utcShort(p.first)} → ${utcShort(p.last)}`) : ''}</small></div>`;
     // With stages, phases sit under the stage they belong to.
@@ -139,9 +151,13 @@ export function initReplay({ store, tools, render, svg }) {
         ${e.evidence || e.note ? `<p>↳ ${esc(e.evidence || e.note)}</p>` : ''}
         <small class="who">${esc(e.target ? `${e.actor} → ${e.target}` : e.actor)}${conditionChip(e)}</small></li>`).join('')
       : `<li class="empty">${esc(tr('Press play to watch the incident unfold.'))}</li>`;
+    // Readers hear the newest action alone, not the rebuilt list; during
+    // playback the line is marked busy so a run of events is not read out.
+    const cur = s.stream[0];
+    q('announce').textContent = cur ? `${utcShort(cur.ts)} ${cur.phase} ${cur.command || cur.action} ${cur.target ? `${cur.actor} → ${cur.target}` : cur.actor}` : '';
     const dayMax = Math.max(1, ...s.perDay.map((d) => d.total));
     q('days').innerHTML = s.perDay.map((d) => `<div class="replay-day${clock >= d.ts && clock < d.ts + 86400000 ? ' current' : ''}">
-        <b>${d.count.toLocaleString()}</b><span class="col"><span style="height:${(d.count / dayMax) * 100}%"></span></span><small>${esc(utcDay(d.ts))}</small></div>`).join('');
+        <b>${fmtNumber(d.count)}</b><span class="col"><span style="height:${(d.count / dayMax) * 100}%"></span></span><small>${esc(utcDay(d.ts))}</small></div>`).join('');
     // The canvas: what has been reached is lit, the rest is dim.
     const lit = new Set([...s.nodes, ...s.wires]);
     tools.ui.story = lit.size ? lit : new Set([NOTHING]);
@@ -241,7 +257,7 @@ export function initReplay({ store, tools, render, svg }) {
   chip.addEventListener('click', enter);
   window.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return;
-    if (!active || e.target.closest?.('input[type=text], textarea')) return;
+    if (!active || replayKeyIgnored(e)) return;
     const keys = { ' ': () => (playing ? pause() : play()), ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => { pause(); seek(span.start); }, Escape: exit };
     const fn = keys[e.key];
     if (!fn || e.metaKey || e.ctrlKey || e.altKey) return;

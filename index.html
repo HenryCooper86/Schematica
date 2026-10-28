@@ -235,13 +235,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
         </button>
         <button id="btn-explore" title="Explore this board (/)" aria-expanded="false" aria-controls="explore-panel" aria-label="Explore this board (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
-        <button id="btn-legend" aria-pressed="false" title="Bus legend">
+        <button id="btn-legend" aria-expanded="false" aria-controls="legend" title="Bus legend">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg>
         </button>
-        <button id="btn-journey" aria-pressed="false" title="Journey steps + presenting">
+        <button id="btn-journey" aria-expanded="false" aria-controls="journey-panel" title="Journey steps + presenting">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>
         </button>
-        <button id="btn-assistant" aria-pressed="false" title="Assistant (A)">
+        <button id="btn-assistant" aria-expanded="false" aria-controls="assistant" title="Assistant (A)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>
         </button>
       </div>
@@ -262,7 +262,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
         <button id="btn-open" title="Open a .schematica.json file">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
-        <button id="btn-examples" title="Load an example board">Examples</button>
+        <button id="btn-examples" aria-haspopup="true" aria-expanded="false" aria-controls="examples-menu" title="Load an example board">Examples</button>
         <button id="btn-check" title="Run design rule checks">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg></button>
         <button id="btn-bom" title="Bill of materials">BOM</button>
