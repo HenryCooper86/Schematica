@@ -33,7 +33,7 @@ jobs:
       # read it) and the mirror is only contacted on a cache miss.
       - name: Restore cached CJK fonts
         id: cjk-fonts
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.local/share/fonts/noto-cjk
           key: fonts-noto-cjk-ubuntu-22.04-v1
@@ -67,7 +67,7 @@ jobs:
           cp fonts-noto-cjk/usr/share/fontconfig/conf.avail/70-fonts-noto-cjk.conf ~/.local/share/fonts/noto-cjk/
       - name: Save CJK fonts to the cache
         if: steps.cjk-fonts.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.local/share/fonts/noto-cjk
           key: fonts-noto-cjk-ubuntu-22.04-v1
