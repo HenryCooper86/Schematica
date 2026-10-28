@@ -2,18 +2,16 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately, not in a public issue or pull
-request. Use GitHub's private vulnerability reporting for this repository:
-open the **Security** tab of
-[HenryCooper86/Schematica](https://github.com/HenryCooper86/Schematica/security/advisories)
-and choose **Report a vulnerability**. The report opens a draft security
-advisory that only you and the maintainer can read.
+Please report security problems privately to the maintainer, through the
+contact you were given with your access to this repository or to the website,
+and not in a public issue, pull request or discussion. Do not publish details
+before a fix has been deployed.
 
 Include what you found, how to reproduce it (a board file, a request, or the
-steps in the editor), which edition it affects (the Node server, the static
-edition on GitHub Pages, or the Cloudflare relay) and, if you have one, a
-suggested fix. You will get an acknowledgement, and the advisory is where the
-fix is discussed and credited.
+steps in the editor), which edition it affects (the Node server at
+bionicloud.net, a static copy of the application, or the Cloudflare relay)
+and, if you have one, a suggested fix. You will get an acknowledgement, and
+the fix is discussed and credited in the same private thread.
 
 ## What is in scope
 
@@ -32,8 +30,9 @@ fix is discussed and credited.
 
 - Vulnerabilities in third-party model providers (Anthropic, OpenAI-compatible
   services, OpenRouter, Z.AI, BigModel, Moonshot, DeepSeek, MiniMax, Alibaba
-  Cloud, Google, Groq, Mistral and so on), in CVE.org or NVD, or in GitHub
-  Pages and Cloudflare themselves. Report those to the provider.
+  Cloud, Google, Groq, Mistral and so on), in CVE.org or NVD, or in the
+  hosting platforms themselves (AWS Lightsail, Cloudflare). Report those to
+  the provider.
 - Problems that require a user to paste their own API key into a site they do
   not trust; the key is sent only to the endpoint the user configures.
 - Example boards and teaching material: the CVE explainers and incident

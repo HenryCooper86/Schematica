@@ -1,6 +1,6 @@
 # Schematica documentation
 
-[Project home](../README.md) · [Open Schematica](https://bionicloud.net/) · [Static edition](https://henrycooper86.github.io/Schematica/)
+[Project home](../README.md) · [Open Schematica](https://bionicloud.net/)
 
 Schematica helps you draw an architecture, whether embedded hardware, an
 enterprise network or a security incident, review its declared interfaces and
@@ -47,7 +47,7 @@ Simplified Chinese while keeping your board open in its original tab.
 - [Team-review operator guide](team-reviews.md): private storage, credentials, membership and recovery.
 - [Native-browser and KiCad validation](local-validation.md): environment setup and fixture verification.
 
-The static edition supports local drawing, checks and exports. Public URL reading
+A static copy of the application supports local drawing, checks and exports. Public URL reading
 and shared-review storage require the Node server; shared reviews also require
 explicit operator configuration. Running the server alone does not create team
 accounts or enable that service.

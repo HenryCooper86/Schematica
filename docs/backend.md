@@ -91,8 +91,8 @@ To roll back, restore the previous code revision and rebuild. Existing streams
 may be interrupted during restart. Keep the Caddy volumes when stopping the
 deployment (`docker compose down` without `--volumes`).
 
-GitHub Pages can remain available as the static edition, but it cannot run
-this Node backend. Use the new website hostname for the backend edition.
+A static copy of the application can be served from any web server, but it
+cannot run this Node backend. Use the website hostname for the backend edition.
 
 ## Configuration
 
@@ -205,7 +205,7 @@ remain part of the conversation, and authored Blueprint content is saved normall
 This is URL reading, not a search engine or an interactive browser. It does not
 log in, execute page JavaScript, automatically crawl links, or bypass source
 access restrictions. Fetch failures are returned to the assistant, not converted
-into invented content. The static GitHub Pages edition and the provider relay
+into invented content. A static copy of the application and the provider relay
 do not offer this endpoint; use the Node-backed website or attach a downloaded
 source. Restart/redeploy the Node server to enable this endpoint on an existing
 installation.

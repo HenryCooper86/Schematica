@@ -6,8 +6,8 @@
 
 ### My board is missing on another device or website
 
-Autosave belongs to the browser and site where you worked. The production site,
-GitHub Pages and localhost have separate storage. Open the original site in the
+Autosave belongs to the browser and site where you worked. Each website
+address and localhost have separate storage. Open the original site in the
 original browser, use **Save**, then open that `.schematica.json` file at the
 new location. My parts templates have a separate library export/import.
 
@@ -131,5 +131,6 @@ inspect the preview and supply a smaller relevant document if needed. See
 
 Record the page URL, browser and OS, steps to reproduce, expected result and exact
 message. Include a small board file only if it is appropriate to share. Remove
-private design details and never include API keys or team tokens. Repository
-issues can be filed on [GitHub](https://github.com/HenryCooper86/Schematica/issues).
+private design details and never include API keys or team tokens. Send the
+report to the maintainer through the contact you were given with your access;
+there is no public issue tracker.

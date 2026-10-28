@@ -2,8 +2,8 @@
 
 A 100-line Cloudflare Worker that lets the assistant use model APIs that
 refuse browser requests. ollama.com answers a CORS preflight with 405 and
-api.moonshot.ai (Kimi) sends no allow-origin header, so a page served from
-GitHub Pages cannot call them directly, however the key is supplied. The
+api.moonshot.ai (Kimi) sends no allow-origin header, so a page served without
+the Node backend cannot call them directly, however the key is supplied. The
 relay forwards the request as-is, adds the CORS headers, and streams the
 reply back. Your API key travels through your own worker and is never
 stored or logged.
@@ -59,7 +59,7 @@ Plain-text variables in `wrangler.jsonc`:
 - `UPSTREAMS` — comma-separated hosts the relay may forward to
   (default `ollama.com,api.moonshot.ai`). Anything else is answered 404.
 - `ORIGINS` — sites allowed to call it from a browser: `*` (default) or a
-  comma-separated list such as `https://henrycooper86.github.io`. A list
+  comma-separated list such as `https://bionicloud.net`. A list
   also refuses callers that send no `Origin` header (curl, scripts), so the
   relay's quota is spent only by the listed sites. The worker does no rate
   limiting of its own; add a Cloudflare rate-limiting rule on its route if

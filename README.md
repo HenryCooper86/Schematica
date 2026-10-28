@@ -8,7 +8,7 @@ design review or replay an incident log on a clock. Give it a CVE id or a
 write-up and it draws the explainer from the published record, no provider
 needed.
 
-**[Open Schematica](https://bionicloud.net/)** · **[Static edition](https://henrycooper86.github.io/Schematica/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
+**[Open Schematica](https://bionicloud.net/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
 
 Choose **How to use** in the editor toolbar to open the website's user guide.
 It covers your first board, drawing tools, layout, reviews, saving, exports,
@@ -55,17 +55,16 @@ certify hardware. Teaching examples label their assumptions explicitly.
 
 ## Run locally
 
-You need Node.js 22 or newer. From a terminal:
+You need Node.js 22 or newer (the hosted site runs Node 24). From a terminal,
+in the directory that holds the source:
 
 ```sh
-git clone https://github.com/HenryCooper86/Schematica.git
-cd Schematica
 npm start
 ```
 
 Open [localhost:3000](http://localhost:3000). There is no build step or package
 installation required for the application. Use **Ctrl+C** in the terminal to stop
-it. If you already have the repository, run `npm start` from its directory.
+it.
 
 For static hosting, serve the same directory with a static web server. The
 [setup guide](docs/development.md#run-the-application) explains the differences.

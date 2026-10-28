@@ -149,6 +149,7 @@
           <h3>Wires and buses</h3>
           <p>Drag between ports to connect them, or choose Draw wire (C). To connect with the keyboard, select a card and choose Connect… (or press Shift+C), choose both parts and ports, then Create connection.</p>
           <p>Select a wire to change its bus, label, arrowheads, line style or traffic flow. Drag a selected endpoint handle to another port to reconnect it. Unlock a part if it is missing from the Connect ports form.</p>
+          <p>Bus legend, beside Explore, lists the chips shown on wire labels (PWR, GND, I2C, UART and so on) with their bus names, and Signal-flow animation moves dashes along wires whose traffic flow is set; it illustrates declared flow and is not a simulation.</p>
           <h3>Zones, swimlanes and notes</h3>
           <p>Use Z to draw a zone around related parts, L to draw a swimlane, and N to add a note. Zones group an area; swimlanes organize stages or layers; notes explain assumptions and decisions.</p>
         </section>
@@ -156,6 +157,7 @@
         <section id="tidy-layout">
           <h2>Tidy the layout</h2>
           <p>Shift-click to select several items, then use Align, Distribute or Tidy spacing in Properties. Leave enough room between cards for ports and labels. Connections route around nearby cards and notes automatically.</p>
+          <p>The More menu at the right end of the toolbar holds two drawing aids that are on by default: Grid dots shows the background dot grid, and Snap to grid snaps positions while you arrange items and pulls a card onto the nearest lane centreline when you drop it inside a swimlane. Turn snapping off when you need free positioning.</p>
           <p>Press K to lock or unlock selected items. Locked items keep their positions during dragging, alignment and deletion. Their other properties remain editable.</p>
           <p>Open Check → Layout quality to find overlaps, obscured labels and wires crossing unrelated cards. Move the affected cards or adjust their spacing, then check again.</p>
           <p>For a large board, open Explore (/) to search placed parts, filter by bus and change the reading detail. Reset exploration restores the view. These filters do not remove parts from the board.</p>
@@ -177,7 +179,7 @@
 
         <section id="save-export">
           <h2>Save, recover and export</h2>
-          <p>The working board is autosaved in this browser for this website. Use Save for a portable backup. The production website, static edition and localhost have separate browser storage.</p>
+          <p>The working board is autosaved in this browser for this website. Use Save for a portable backup. Each website address and localhost have separate browser storage.</p>
           <p>The folder button beside the title lists the projects kept in this browser. Each has its own board, autosave and revisions; New project starts an empty board, choosing a project reloads the editor on it, and the menu shows when each was last saved to a file.</p>
           <div class="guide-table-wrap"><table>
             <caption>Choose the right file for the task</caption>
@@ -222,6 +224,7 @@
           <h3>Replay an incident and mark conditions</h3>
           <p>A board rebuilt from a log shows Replay incident at the top left of the canvas. The replay plays the log on a clock: parts light up as the attacker reaches them, and each part takes on the condition its step leaves it in, such as suspicious, exploited, infected or exfiltrating, as a tag and a halo. Leaving the replay restores the board's own marks.</p>
           <p>To record what happened to a part on any board, select it and choose a Condition in Properties. Examples → Enterprise Network: Phishing to Ransomware shows an office network drawn with the Endpoints, Network, Security & Edge, Facilities and People parts, with each host marked by its condition.</p>
+          <p>Examples → Security holds ready-made boards to start from: CVE explainers, incident replays rebuilt from fictional logs, and clean network topologies.</p>
           <aside class="guide-tip">
             <h3>Limits</h3>
             <p>Drawings are illustrations, not vulnerability assessments. The assistant does not run code, test systems or confirm that an attack works, and it marks what it assumed in a note.</p>
@@ -265,13 +268,7 @@
 
         <section id="more-guides">
           <h2>More guides</h2>
-          <p>For detailed workflows and limits, continue with the documentation in the project repository.</p>
-          <ul class="guide-resource-links">
-            <li><a href="https://github.com/HenryCooper86/Schematica/blob/main/docs/getting-started.md" target="_blank" rel="noopener">Guided first-review tutorial</a></li>
-            <li><a href="https://github.com/HenryCooper86/Schematica/blob/main/docs/user-guide.md" target="_blank" rel="noopener">Full user guide: imports, comparisons and team reviews</a></li>
-            <li><a href="https://github.com/HenryCooper86/Schematica/blob/main/docs/editor-reference.md" target="_blank" rel="noopener">Editor reference and detailed limits</a></li>
-            <li><a href="https://github.com/HenryCooper86/Schematica/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener">Troubleshooting and recovery</a></li>
-          </ul>
+          <p>This page is the complete guide to the website. The application's source distribution also includes a first-review tutorial, a full user guide covering imports, comparisons and team reviews, an editor reference with detailed limits, and a troubleshooting guide, all in its docs folder.</p>
         </section>
         <footer class="guide-footer"><a href="./">Open editor</a><a href="#guide-content">Back to top</a></footer>
       </main>

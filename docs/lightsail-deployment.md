@@ -10,8 +10,9 @@
 - Release directory: resolved by `readlink -f /opt/schematica/current`
 - Docker Compose project: `schematica`
 - Initial deployment documented: 2026-09-15
-- Previous deployment-workflow verification: [`4f59918`](https://github.com/HenryCooper86/Schematica/commit/4f599187b364bad50cc1c3997974a136eb439a8d), 2026-10-07; [CI](https://github.com/HenryCooper86/Schematica/actions/runs/37499034707), [Pages](https://github.com/HenryCooper86/Schematica/actions/runs/37499525809) and [Lightsail](https://github.com/HenryCooper86/Schematica/actions/runs/37499526144) passed.
-- Read-only verification on 2026-10-15: production health and selected production/Pages asset hashes matched committed revision [`bcfdb2d`](https://github.com/HenryCooper86/Schematica/commit/bcfdb2d1a74a2ca18aac39ec71e58eebc8673b56); Pages' revision marker matched too. No deployment was performed, and uncommitted audit fixes are not implied to be live.
+- Previous deployment-workflow verification: `4f59918`, 2026-10-07; CI, Pages and Lightsail passed.
+- Latest deployment: `9911a89`, 2026-10-28, on the Node 24 image; CI, Lightsail and Pages passed and both sites were verified with `scripts/verify-release.mjs`.
+- Read-only verification on 2026-10-15: production health and selected production/Pages asset hashes matched committed revision `bcfdb2d`; Pages' revision marker matched too. No deployment was performed, and uncommitted audit fixes are not implied to be live.
 
 GitHub Actions deploys a successful `CI` push run on `main` through
 [the Lightsail workflow](../.github/workflows/lightsail.yml). The server separately
@@ -28,8 +29,9 @@ no forwarding, and a pinned server host key. The operator's administrative key i
 not stored in GitHub. Repository secrets are `LIGHTSAIL_DEPLOY_KEY` and
 `LIGHTSAIL_KNOWN_HOSTS`; the environment is `lightsail-production`.
 
-The repository is public. The delivery helper also supports private repositories.
-The job needs only `contents: read` and
+The repository is private. The delivery helper downloads the commit with the
+workflow's own token, so no extra credential is needed (it works for a public
+repository too). The job needs only `contents: read` and
 `actions: read`. It sends its short-lived `github.token` and the full commit hash
 as one bounded, newline-terminated JSON object over encrypted SSH stdin, followed
 by EOF. The token is not a command-line argument, persistent server credential,
@@ -56,8 +58,9 @@ and mode `0755`, using the administrative SSH identity. Preserve the old helper
 and install the replacement atomically before enabling the updated workflow;
 repository pushes do not rewrite the restricted entry point. Python 3.12 or newer is required
 for safe tar extraction. A host lock and workflow concurrency prevent overlapping
-deployments. Releases/images are retained for recovery; prune older inactive ones
-only after identifying the current and last healthy releases.
+deployments. The helper keeps every release directory and rollback image it
+makes; prune them after each deployment as described under
+[Keep only the latest](#keep-only-the-latest).
 
 The deployment's `.env` sets `SCHEMATICA_DOMAIN=bionicloud.net` and
 `CADDY_CONFIG=./deploy/Caddyfile`. To let the CVE explainer use a private CVE
@@ -91,12 +94,48 @@ curl -fsS https://bionicloud.net/healthz
 
 Do not remove the Caddy data volume: it holds the ACME account and renewable
 certificate state. See [backend.md](backend.md) for deployment and update
-instructions. Export/import boards when moving from the GitHub Pages site or
-the former IP address; browser storage is separate for the new domain.
+instructions. Export/import boards when moving from a static copy of the
+application or the former IP address; browser storage is separate for each
+address.
 
 Deployment verification covered public HTTPS, the app health check, browser
 loading, and live Ollama model listing through the backend. A real chat still
 requires the user's provider key, entered in the website's assistant settings.
+
+## Keep only the latest
+
+After every successful deployment, remove everything the new release
+superseded, on both sides. Nothing older than the current release and its
+rollback image is kept.
+
+On GitHub, list the deployment records and artifacts, keep the records for the
+current commit, mark each older record inactive, then delete it; delete older
+artifacts (failure evidence from earlier runs and previous Pages packages):
+
+```sh
+gh api repos/HenryCooper86/Schematica/deployments --jq '.[] | "\(.id) \(.environment) \(.sha[0:7])"'
+gh api -X POST repos/HenryCooper86/Schematica/deployments/<id>/statuses -f state=inactive
+gh api -X DELETE repos/HenryCooper86/Schematica/deployments/<id>
+gh api repos/HenryCooper86/Schematica/actions/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.workflow_run.head_sha[0:7])"'
+gh api -X DELETE repos/HenryCooper86/Schematica/actions/artifacts/<id>
+```
+
+On the server, remove every release directory except the current one and every
+rollback image except the newest. The rollback tag carries the commit it was
+made for and holds the image that commit replaced, so the tag that matches the
+current `REVISION` is the newest and the one to keep; it is the previous
+release's image, for manual recovery.
+
+```sh
+cur=$(readlink -f /opt/schematica/current)
+for d in /opt/schematica/releases/*/; do [ "${d%/}" = "$cur" ] || sudo rm -rf -- "${d%/}"; done
+keep=$(cut -c1-12 "$cur/REVISION")
+sudo docker images --format '{{.Repository}}:{{.Tag}}' | grep '^schematica-rollback:' | grep -v ":$keep\$" | xargs -r sudo docker rmi
+ls -1 /opt/schematica/releases; sudo docker images | grep schematica-rollback
+```
+
+Then confirm the live sites with `node scripts/verify-release.mjs https://bionicloud.net/ --health`
+and, while Pages is enabled, `node scripts/verify-release.mjs <pages-url> --pages`.
 
 
 ## Deployment recovery and credential rotation
@@ -108,10 +147,14 @@ commits are rejected instead of replacing a newer release.
 If GitHub refuses to start CI jobs because of payment or spending limits, restore
 Actions billing in the account settings, then rerun CI for the current `main`.
 Neither the deployment workflow nor the server helper bypasses unsuccessful CI.
-GitHub Pages must be configured to publish with GitHub Actions. Public repositories
-can use Pages without the private-repository plan requirement. A future return to
-private visibility requires an eligible plan; visibility changes expose repository
-contents and must be an explicit owner decision, not an automated recovery step.
+GitHub Pages must be configured to publish with GitHub Actions. The repository
+is private, and Pages for a private repository needs an eligible paid plan;
+without one the Pages workflow fails at `configure-pages` while the Lightsail
+deployment is unaffected, and bionicloud.net remains the only published site.
+If the Pages site disappears (the API answers 404), re-create it with
+`gh api -X POST repos/HenryCooper86/Schematica/pages -f build_type=workflow`
+and rerun the failed Pages workflow. Changing the repository's visibility is an
+explicit owner decision, not an automated recovery step.
 
 For emergency recovery, use the administrative SSH key, inspect `REVISION` and
 Compose logs, then bring up the desired previous release with its retained image.

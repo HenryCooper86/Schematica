@@ -1,6 +1,6 @@
 # Category improvement implementation — 7 October 2026
 
-This batch implements the locally executable software from the [category-readiness review](category-readiness-2026-10-07.md). It does not establish market leadership, hardware correctness, or an absence of defects. This report records local validation before release. The preceding deployed revision was `f165df7`; hosted CI and deployment results are recorded in [GitHub Actions](https://github.com/HenryCooper86/Schematica/actions).
+This batch implements the locally executable software from the [category-readiness review](category-readiness-2026-10-07.md). It does not establish market leadership, hardware correctness, or an absence of defects. This report records local validation before release. The preceding deployed revision was `f165df7`; hosted CI and deployment results are recorded in GitHub Actions.
 
 ## Delivered workflows
 

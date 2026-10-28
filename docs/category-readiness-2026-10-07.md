@@ -102,10 +102,8 @@ than a promise to support every engineering format.
 - Fresh `npm test`: **919 passed**, zero failures or skips.
 - Fresh `npm run lint`: passed.
 - Fresh built-in example readiness census: 28 inspected, 1 review-ready.
-- GitHub confirms successful [CI](https://github.com/HenryCooper86/Schematica/actions/runs/37488226508),
-  [Pages deployment](https://github.com/HenryCooper86/Schematica/actions/runs/37488831067)
-  and [Lightsail deployment](https://github.com/HenryCooper86/Schematica/actions/runs/37488831189)
-  for `f165df7`. This verifies those release events, not ongoing availability.
+- GitHub confirms successful CI (run 37488226508), Pages deployment (run
+  37488831067) and Lightsail deployment (run 37488831189) for `f165df7`. This verifies those release events, not ongoing availability.
 - Existing release evidence: Chrome 224 checks, targeted Firefox and Safari 78
   each, specialized workflows and deployment tests. Those browser suites were
   not rerun for this documentation-only assessment.

@@ -111,8 +111,8 @@ laptops and realistic custom-part designs before setting supported-device promis
 After a committed release is deployed:
 
 ```sh
-node scripts/verify-release.mjs https://henrycooper86.github.io/Schematica/ --pages
 node scripts/verify-release.mjs https://bionicloud.net/ --health
+node scripts/verify-release.mjs <static-copy-url> --pages   # while a static copy is published
 ```
 
 The tool checks the Pages commit marker or production health plus SHA-256 hashes

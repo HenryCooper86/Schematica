@@ -4,13 +4,15 @@
 
 Schematica uses plain JavaScript modules and SVG. The application has no package
 installation or compilation step. PDF.js and Mammoth are bundled for document
-extraction and loaded when needed. Use Node.js 22 or newer for the server and tests.
+extraction and loaded when needed. Use Node.js 22 or newer for the server and
+tests; CI and the production image run Node 24.
 
 ## Run the application
 
+From the directory that holds the source (a clone of the private repository
+or an extracted archive):
+
 ```sh
-git clone https://github.com/HenryCooper86/Schematica.git
-cd Schematica
 npm start
 ```
 
@@ -29,7 +31,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Open [localhost:8000](http://localhost:8000). Serve the directory instead of
 opening `index.html` as a `file://` URL, so browser modules can load normally.
 
-| Capability | Static server / Pages | `npm start` |
+| Capability | Static server | `npm start` |
 | --- | --- | --- |
 | Local drawing, checks, save/open and exports | Yes | Yes |
 | Assistant provider requests | Depends on provider CORS or a configured relay | Through the configured server allowlist |
@@ -98,6 +100,28 @@ and native Firefox checks. [Performance reporting](performance.md) and
 [validation evidence tools](validation/README.md) distinguish automated fixtures
 from human, hardware and live-provider evidence.
 
+## Dependencies and upgrades
+
+The application has no npm packages, so there is no lockfile to update. What
+is pinned, and how each pin is moved, is below. Upgrades are made by hand in
+ordinary commits; no bot opens pull requests for them.
+
+| Pin | Where | How to check and bump |
+| --- | --- | --- |
+| GitHub Actions (`actions/checkout`, `setup-node`, `setup-python`, `cache`, `upload-artifact`, `configure-pages`, `upload-pages-artifact`, `deploy-pages`, `browser-actions/setup-firefox`) | `.github/workflows/*.yml` | `gh api repos/<owner>/<action>/releases/latest --jq .tag_name`, then edit the `uses:` line to the new major. Read the release notes for a runtime or input change first. |
+| `browser-actions/setup-geckodriver` | `.github/workflows/ci.yml` | The action publishes no version tags, only a moving `latest` branch, so it is pinned to a commit: resolve `gh api repos/browser-actions/setup-geckodriver/commits/latest --jq .sha` and replace the pin and its dated comment. |
+| Node line | `FROM node:<major>-bookworm-slim` in `Dockerfile` and `node-version` in `ci.yml` | Move both to the current active LTS line together. `engines` in `package.json` stays at the oldest line the code supports. |
+| PDF.js and Mammoth | `scripts/vendor-document-readers.mjs` | Set the new `version` and the tarball's `integrity` (`curl -s https://registry.npmjs.org/<package>/<version> \| jq -r .dist.integrity`), run `node scripts/vendor-document-readers.mjs`, then update the version headings in `THIRD_PARTY_NOTICES.md`. The script verifies the tarball hash and rewrites `vendor/<package>/SOURCE.json`. |
+| Caddy | `compose.yaml` | `caddy:2-alpine` floats on the current 2.x release; the server pulls it at deploy time. |
+| Relay runtime | `relay/wrangler.jsonc` | `compatibility_date` applies on the next `wrangler deploy`. |
+
+After an upgrade run `npm test`, `npm run lint`, the deployment tests, the
+full Chrome smoke run plus the suites CI runs separately (`WORKFLOW`,
+`PRESENTATION`, `SKILLS`, `WEB`, `LAYOUT`, `ENHANCEMENTS`), `REPORT` (it reads
+PDFs through the vendored PDF.js) and `npm run e2e:firefox`. The deploy helper
+runs the unit tests inside the new Node image before activating it, so a Node
+line that breaks the server cannot reach production.
+
 ## Check a saved board without opening the editor
 
 ```sh
@@ -140,7 +164,11 @@ Files are limited to 16 MiB. These checks inspect declarations, not physical har
 A push to `main` runs CI. Successful eligible push runs trigger the
 [Pages](../.github/workflows/pages.yml) and
 [Lightsail](../.github/workflows/lightsail.yml) workflows. They deploy the tested
-revision; pushing is not itself confirmation that deployment succeeded.
+revision; pushing is not itself confirmation that deployment succeeded. The
+repository is private, so the Pages workflow publishes only while the
+account's plan allows Pages for a private repository; bionicloud.net is the
+published site either way. After a deployment, keep only the latest release
+on both sides as described in the [Lightsail runbook](lightsail-deployment.md#keep-only-the-latest).
 
 Use the [Lightsail runbook](lightsail-deployment.md) for release gates and rollback,
 the [backend guide](backend.md) for server settings and the

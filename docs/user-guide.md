@@ -210,7 +210,7 @@ replace the folder's project-count badge with **!** until resolved.
 
 Use **Open** to load a board file. Opening a board replaces the current canvas;
 save current work first. Autosave is not an account or a cloud-sync service.
-The production site, GitHub Pages and localhost each have separate browser storage.
+Each website address and localhost have separate browser storage.
 
 In **Engineering → Revisions**, enter a revision name, choose **Save revision**
 and wait for **Saved on this device**. Use **Restore** to return to that snapshot.

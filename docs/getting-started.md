@@ -8,9 +8,9 @@ You will use an illustrative UART connection: a serial link between parts.
 
 ## 1. Open the editor
 
-Open [Schematica](https://bionicloud.net/) or the
-[static edition](https://henrycooper86.github.io/Schematica/). Both support this
-tutorial. To run on your computer, follow [local setup](development.md#run-the-application).
+Open [Schematica](https://bionicloud.net/). To run on your computer instead,
+follow [local setup](development.md#run-the-application); the tutorial is the
+same there.
 
 The guide uses English control names. Choose **EN** if the interface is currently
 Chinese. Many toolbar buttons use icons: hover over one to read its name.

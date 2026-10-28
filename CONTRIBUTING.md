@@ -7,8 +7,9 @@ to run the application locally.
 
 ## Requirements
 
-- Node 22 or newer (`package.json` sets `engines`). There is nothing to
-  install: `npm install` has no dependencies to fetch.
+- Node 22 or newer (`package.json` sets `engines`); CI and the production
+  image run Node 24. There is nothing to install: `npm install` has no
+  dependencies to fetch.
 - Chrome or Chromium for the browser suite; set `CHROME_PATH` when it cannot
   be found.
 - Python 3.12 or newer only for the deployment-tool tests under
@@ -41,6 +42,16 @@ vendored PDF.js and Mammoth distributions under `vendor/`, reproduced by
 `THIRD_PARTY_NOTICES.md`. A change that needs a new package needs a
 discussion first.
 
+## Upgrades
+
+Version pins are maintained by hand, in ordinary commits, not by a bot. What
+there is to upgrade, and how, is listed under
+[dependencies and upgrades](docs/development.md#dependencies-and-upgrades)
+in the development guide: the GitHub Actions pins in the workflows, the Node
+line in `Dockerfile` and `ci.yml`, and the vendored PDF.js and Mammoth
+distributions. Run the full checks after an upgrade, including the browser
+suites that exercise the document readers.
+
 ## English and Chinese strings
 
 The interface is available in English and Simplified Chinese. Wrap every
@@ -60,7 +71,9 @@ live in `tests/e2e/`.
 
 ## Commits and pull requests
 
-Follow the style of the existing history: a short imperative subject line
+The repository is private; changes land on `main` directly or through a
+pull request between collaborators. Follow the style of the existing history:
+a short imperative subject line
 with a capital first letter and no full stop (`Add a cloud VPC network
 topology example`, `Fix review findings in the showcase examples`), and a
 body, when one is needed, that explains why the change was made rather than
