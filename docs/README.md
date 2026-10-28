@@ -57,7 +57,8 @@ accounts or enable that service.
 These documents explain measured behavior and past implementation decisions.
 They are dated records, not the primary usage instructions.
 
-- [Latest bug audit and regression results](quality-review-2026-10-13.md)
+- [Latest reliability and maintenance review](quality-review-2026-10-25.md) and the [workflow behavior review](workflow-review-2026-10-25.md) from the same day
+- [Bug audit and regression results](quality-review-2026-10-13.md), 13 October 2026
 - [October implementation and validation report](category-release-2026-10-07.md)
 - [Category-readiness assessment and remaining gaps](category-readiness-2026-10-07.md)
 - [Performance measurements](performance.md)
@@ -65,6 +66,31 @@ They are dated records, not the primary usage instructions.
 - [Engineer study kit](engineer-study-kit.md) and its [session materials](validation/study/README.md): facilitator script, seeded board, answer key, recipient quiz
 - [Earlier engineering release notes](architecture-release-2026-09-15.md)
 - [Review and rendering improvements](enhancements-2026-10-06.md)
+
+### Project history
+
+Earlier reviews, plans and validation records, newest first. Each describes the
+commit it examined; later work may have changed what it reports.
+
+**October 2026**
+
+- [Workflow behavior review, 25 October](workflow-review-2026-10-25.md): source imports, asynchronous file handling, review progress, nested finding links, revision durability and export naming after the project lifecycle fixes.
+- [Reliability and maintenance review, 25 October](quality-review-2026-10-25.md): project storage, autosave, release caching, deployment configuration and unused exports.
+- [Gap review, 13 October](gap-review-2026-10-13.md): what to invest in next, with the startup-recovery and Engineering draft fixes that followed, and which later deliverables shipped or were withdrawn.
+- [Bug audit, 13 October](quality-review-2026-10-13.md): editor gestures, document replacement, undo and selection, startup recovery, revisions and CSV interchange.
+- [Bug audit, 12 October](quality-review-2026-10-12.md): document notifications, undo and autosave, assistant conversation persistence, interface checks and presentation relationships.
+- [Bug audit, 8 October](quality-review-2026-10-08.md): document state and history, serialization, subsystem analysis, recovery, assistant operations, imports and the server.
+- [Category implementation, 7 October](category-implementation-2026-10-07.md): the decisions and boundaries behind the category-readiness roadmap, alongside its [release report](category-release-2026-10-07.md) and [readiness assessment](category-readiness-2026-10-07.md).
+- [Local validation, 6 October](validation-2026-10-06.md): the Pages CI gate, interface-direction preservation and cross-tab recovery, validated before deployment.
+
+**September 2026**
+
+- [Recovery and review workflows, 16 September](workflow-release-2026-09-16.md): the three fixes and five features that answered the 16 September review.
+- [Project review, 16 September](quality-review-2026-09-16.md): a source and automated-workflow review of commit 58ad990.
+- [Code validation, 15 September](code-validation-2026-09-15.md): Engineering analysis, power calculations, part changes, document state, revisions and assistant edits checked against the test suite.
+- [Initial quality review, 15 September](quality-review-2026-09-15.md): the first audit, positioning and audience notes.
+- [Engineering roadmap implementation](roadmap-implementation.md): the 15 September roadmap, delivered in dependency order, with its checklist.
+- [Archify-inspired improvements](archify-adoption.md): the 9 September scope for board search, bus filters, connection highlighting and reading detail.
 
 Passing software checks does not certify hardware or independently verify a
 source document. The guides distinguish a completed drawing, declared review

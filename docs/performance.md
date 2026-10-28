@@ -4,7 +4,11 @@ This is the September baseline. The [October incremental-rendering results](enha
 supersede its full-redraw behavior and timings: the renderer now retains unchanged
 SVG items. Keep this report for the earlier geometry-indexing comparison.
 
-Run `npm run benchmark -- docs/benchmark-latest.json` with Chrome installed.
+Run `npm run benchmark` with Chrome installed; it writes `docs/benchmark-latest.json`,
+which is ignored by Git, or pass another output path as the first argument.
+The two runs behind the table below are committed as
+[benchmark-before.json](benchmark-before.json) (before the geometry index)
+and [benchmark-after.json](benchmark-after.json) (after it).
 
 Recorded in headless Chrome 153 on this Mac (18 logical processors reported by the browser). Five samples per workload; values below are medians in milliseconds. Fixtures use a grid of generic parts and a chain of labeled connections. These are controlled renderer/analysis measurements, not a complete pointer-to-screen latency or GPU-paint measurement.
 

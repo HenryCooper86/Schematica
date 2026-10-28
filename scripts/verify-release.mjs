@@ -25,7 +25,12 @@ export async function verifySite({base,commit,assets,health=false,revision=false
  for(const asset of assets)await check(asset.path,body=>hash(asset.path.endsWith('.html')?normalizePage(body.toString('utf8')):body)===asset.sha256);
  return {site:root.href,commit,passed:checks.every(c=>c.passed)&&checks.length>0,checks};
 }
+const USAGE='Usage: node scripts/verify-release.mjs BASE_URL [--pages] [--health]\n\nCompare the site served at BASE_URL with the tree committed at HEAD.\n  --pages     also check that revision.json names the commit\n  --health    also check healthz\n  -h, --help  show this message';
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+ const argv=process.argv.slice(2);
+ if(argv.includes('--help')||argv.includes('-h')){console.log(USAGE);process.exit(0);}
+ const unknown=argv.find(a=>a.startsWith('-')&&!['--pages','--health'].includes(a));
+ if(unknown){console.error(`Unknown argument: ${unknown}\n${USAGE}`);process.exit(1);}
  try{
   const [base,...flags]=process.argv.slice(2);
   if(!base||flags.some(f=>!['--pages','--health'].includes(f)))throw Error('Usage: node scripts/verify-release.mjs BASE_URL [--pages] [--health]');

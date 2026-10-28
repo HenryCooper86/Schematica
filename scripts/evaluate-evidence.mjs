@@ -39,6 +39,13 @@ async function summarizeAssistant(input){
  for(const r of input.results)requireValue(text(r.evidence)&&typeof r.passed==='boolean'&&typeof r.unsupportedVerifiedClaim==='boolean'&&natural(r.corrections)&&Number.isFinite(r.seconds)&&r.seconds>0,'Invalid case observation or missing evidence reference.');
  return {status:input.results.every(r=>r.passed&&!r.unsupportedVerifiedClaim)?'target-met':'target-not-met',provider:input.provider,model:input.model,cases:input.results.length,passed:input.results.filter(r=>r.passed&&!r.unsupportedVerifiedClaim).length,corrections:input.results.reduce((n,r)=>n+r.corrections,0),limitation:'This summarizes supplied observations, not an independent evaluation of provider output.'};
 }
+const USAGE='Usage: node scripts/evaluate-evidence.mjs results.json\n\nSummarize a version-1 evidence file (kind "study" or "assistant") recorded by a\nhuman; it never generates results. Prints JSON. Exit 0 when the target is met,\n1 when it is not, 2 when data is missing or invalid.\n  -h, --help  show this message';
+{
+ const argv=process.argv.slice(2);
+ if(argv.includes('--help')||argv.includes('-h')){console.log(USAGE);process.exit(0);}
+ const unknown=argv.find(a=>a.startsWith('-'));
+ if(unknown){console.error(`Unknown argument: ${unknown}\n${USAGE}`);process.exit(1);}
+}
 try{
  requireValue(process.argv.length===3,'Usage: node scripts/evaluate-evidence.mjs results.json');
  const data=await readFile(process.argv[2]);requireValue(data.length<=2*1024*1024,'Evidence file exceeds 2 MiB.');

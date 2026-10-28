@@ -79,6 +79,8 @@ For static hosting, serve the same directory with a static web server. The
 - [Troubleshooting](docs/troubleshooting.md): saving, imports, checks and connection issues.
 - [Development](docs/development.md): source layout, checks and test commands.
 - [Server setup](docs/backend.md), [Lightsail deployment](docs/lightsail-deployment.md) and [team-review configuration](docs/team-reviews.md).
+- [Contributing](CONTRIBUTING.md): requirements, checks, the no-dependencies policy and string conventions.
+- [Security policy](SECURITY.md): how to report a vulnerability privately and what is in scope.
 
 For measured results and known gaps, see the [October implementation report](docs/category-release-2026-10-07.md).
 

@@ -6,6 +6,18 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 const root = new URL('../', import.meta.url);
+const USAGE = `Usage: node scripts/vendor-document-readers.mjs
+
+Download the pinned pdfjs-dist and mammoth npm tarballs, verify their
+integrity, and replace vendor/pdfjs/ and vendor/mammoth/ with the files the
+browser needs plus a SOURCE.json manifest. Maintenance tooling; takes no
+arguments and needs network access.
+  -h, --help  show this message`;
+{
+ const args = process.argv.slice(2);
+ if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
+ if (args.length) { console.error(`Unknown argument: ${args[0]}\n${USAGE}`); process.exit(1); }
+}
 const packages = [
  {name:'pdfjs-dist',version:'6.3.289',folder:'pdfjs',integrity:'sha512-ZHjSVpDa3D6izMq8/04lvkhkATUmL9px6ChPaXc1k6nU2Mrhlg1/7F0bdUqCwUjw3NsPTfPZsMDUU6ZIcRaeQw==',files:['build/pdf.mjs','build/pdf.worker.mjs','LICENSE','cmaps','standard_fonts']},
  {name:'mammoth',version:'1.12.2',folder:'mammoth',integrity:'sha512-MH2vkgafD/2MYUaEOtoXLKrHQZ7yLYTHGQgyLNtYZHiUxU1K1QQ+8qMFquDAfhBm06wSGSws3J+Q9QTsKtR44g==',files:['mammoth.browser.min.js','LICENSE']},

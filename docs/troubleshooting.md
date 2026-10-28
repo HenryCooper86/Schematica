@@ -97,7 +97,7 @@ transfer that file to the recipient.
 
 Use an XML netlist, not a `.kicad_sch` file or PCB layout. An extension of `.net`
 alone does not establish that the file is supported XML. Read the reported
-conflict and the [import limits](engineering-workflows.md#interchange-and-experimental-kicad-import).
+conflict and the [import limits](engineering-workflows.md#import-and-export-and-experimental-kicad-import).
 Do not delete source data just to silence an import error; keep the original and
 resolve the conflict in a copy.
 

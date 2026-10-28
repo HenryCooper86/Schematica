@@ -65,7 +65,17 @@ export async function checkSource(root, dirs = SOURCE_DIRS) {
   return issues;
 }
 
+const USAGE = `Usage: node scripts/check-source.mjs
+
+Lint src/, server/, relay/ and scripts/: trailing whitespace, ESM syntax,
+unresolved local imports, and browser modules unreachable from src/main.js or
+src/guide.js. Exit 1 when an issue is found. Takes no arguments.
+  -h, --help  show this message`;
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
+  if (args.length) { console.error(`Unknown argument: ${args[0]}\n${USAGE}`); process.exit(1); }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const issues = await checkSource(root);
   if (issues.length) {

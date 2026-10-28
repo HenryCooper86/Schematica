@@ -33,8 +33,8 @@ The 24-box glyphs of the System & Cloud, Network, Security & Edge and Threats
 parts in `src/palette.js` (internet, router, switch, ASN, IP
 address, firewall, WAF, proxy, CDN, load balancer, API gateway, cloud, server,
 database, host PC (pc-case), misconfiguration (sliders-horizontal), threat
-actor, insider threat, malware, ransomware, botnet, phishing, C2 server) and the assistant
-panel's controls in `src/ui/assistant-ui.js` (sparkles, message-square-plus,
+actor, insider threat, malware, ransomware, botnet, phishing, C2 server) drawn on palette tiles and in the part editor's icon grid by `src/ui/badge.js`, the assistant
+panel's controls in `src/ui/assistant-chrome.js` (sparkles, message-square-plus,
 settings-2, x, arrow-up, square, undo-2, scan-search, layout-template,
 wrench, file-pen-line, check, circle-alert, circle-check, eye, eye-off,
 clipboard-list, presentation, shrink, file-input), and the editor toolbar

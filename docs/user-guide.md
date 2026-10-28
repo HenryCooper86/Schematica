@@ -67,9 +67,22 @@ categories you do not use, and reach for the **Recent** row for the kinds you
 placed last.
 
 Drag cards to move them. Shift-click to select several, then use the **Align**
-controls in Properties. **Z** draws a zone around related items; **N** adds a
-note. Locks prevent movement and deletion, but do not freeze every property.
-Use **K** to lock or unlock the selection.
+controls in Properties. **Z** draws a zone around related items; **L** drags out
+a swimlane, a lane container for stages, teams or layers whose names and
+orientation you edit in Properties; **N** adds a note. Locks prevent movement
+and deletion, but do not freeze every property. Use **K** to lock or unlock the
+selection.
+
+The **More** menu at the right end of the toolbar holds two drawing aids that
+are on by default: **Grid dots** shows or hides the background dot grid, and
+**Snap to grid** snaps positions while you arrange items and pulls a card onto
+the nearest lane centreline when you drop it inside a swimlane. Turn snapping
+off when you need free positioning. Two toggles sit beside **Explore**:
+**Bus legend** opens a floating list that maps the chips on wire labels (PWR,
+GND, I2C, UART and so on) to bus names, since different buses can share a line
+colour, and **Signal-flow animation** moves dashes along wires whose traffic
+flow is set and pulses alert flags. Animation is off when a board opens and
+illustrates declared flow; it is not a simulation.
 
 For a larger board, **Explore** or **/** searches placed parts. Filter by bus or
 choose a reading-detail level to focus the view. These filters do not remove
@@ -297,7 +310,7 @@ updates while preserving surviving layout and notes.
 
 Conflicting authored declarations, ambiguous IDs and unsafe pin changes stop an
 update. Old imports without source provenance require a fresh import. Read the
-[interchange limits](engineering-workflows.md#interchange-and-experimental-kicad-import)
+[interchange limits](engineering-workflows.md#import-and-export-and-experimental-kicad-import)
 before using this experimental path on team designs.
 
 **ICD CSV** exchanges interface text for existing matching connection IDs. It does
@@ -382,6 +395,10 @@ confirmation and is one Undo step.
 | **CVE id** | Type a CVE id. The record is fetched from CVE.org, with NVD for a missing score, and drawn as who acts (the attack vector decides where the attacker stands and a person appears when user interaction is required), the boundary crossed, the affected products, the flaw with its CWE and CVSS, the impact for confidentiality, integrity and availability, and the fix from the record. A five-chapter presentation is added, and a note records the source, the references and any assumptions. Only the id leaves the browser. |
 | **Write-up** | Paste or choose an advisory, blog post or proof-of-concept document. It is read for the CVE it names, whose record is then fetched, and for the steps it describes: numbered or bulleted lines, shell prompts, request lines and code-fence commands. Steps are quoted as stops in a "Steps from the write-up" chapter on a proof-of-concept card; nothing is run, resolved or tested. A document that names no CVE still draws, with every missing fact listed as an assumption in the note. |
 
+A chosen file, whether a log or a write-up, must be 2 MB or smaller; a larger
+file is refused with a message and nothing changes. Paste the relevant part of
+a longer document instead.
+
 **Record source** under the dialog takes a URL template containing `{id}` so a
 private CVE database replaces the public sites. It works when the URL returns a
 CVE JSON 5 record, an NVD 2.0 response, or a plain summary with `id`, `title`,
@@ -431,14 +448,25 @@ the board itself carries.
 The timeline is saved with the board, so a downloaded file or share link
 replays the same way. Steps are what the log recorded, not independent proof
 of execution.
-- To see the result before trying it, open **Examples → CVE Explainer:
-  Log4Shell (CVE-2021-44228)**, a published CVE drawn as an attack chain, or
-  **Examples → Incident Replay: Robot Fleet (from a log)**, a board rebuilt
-  from a fictional incident log, or **Examples → Enterprise Network: Phishing
-  to Ransomware**, an office network drawn with the Endpoints, Network,
-  Security & Edge, Facilities and People parts. Choose **Present** to step
-  through any of them, or **Replay incident** on the robot fleet board to play
-  its log on a clock.
+- To see the result before trying it, open one of the Security boards in the
+  **Examples** menu. Choose **Present** to step through any of them, or
+  **Replay incident** on a board rebuilt from a log to play it on a clock.
+
+  | Example | What it shows |
+  | --- | --- |
+  | **CVE Explainer: Log4Shell (CVE-2021-44228)** | A published CVE drawn as an attack chain |
+  | **CVE Explainer: Heartbleed (CVE-2014-0160)** | A malformed heartbeat reading adjacent process memory from an OpenSSL 1.0.1f HTTPS server |
+  | **CVE Explainer: Spring4Shell (CVE-2022-22965)** | A crafted data-binding request to Spring MVC on Tomcat that writes a JSP web shell to the webroot |
+  | **CVE Explainer: Follina (CVE-2022-30190)** | An Office document lure that reaches MSDT on a Windows host once a user opens it, no macros needed |
+  | **Incident Replay: Robot Fleet (from a log)** | A board rebuilt from a fictional incident log |
+  | **Incident Replay: Cloud Data Breach (from a log)** | A leaked access key found in a public code repository, then discovery, a customer bucket download and a deleted audit trail (fictional log IR-2026-07) |
+  | **Incident Replay: Plant Intrusion (from a log)** | A phishing email on an engineering workstation, a pivot through the IT/OT firewall to the historian and HMI, and new ladder logic on a filler PLC (fictional log IR-2026-09) |
+  | **Enterprise Network: Phishing to Ransomware** | An office network drawn with the Endpoints, Network, Security & Edge, Facilities and People parts |
+  | **Network Topology: Three-Tier Web App (DMZ)** | A clean topology: edge firewall, load balancer and web application firewall in front of web, application and data tiers, a management zone with a bastion host, VPN and SIEM, and IP and DNS fields filled in |
+  | **Network Topology: Cloud VPC** | A clean cloud network: CDN, WAF and a public load balancer in a public subnet, services in a private app subnet, a managed database pair and object storage in a data subnet, and an admin access zone |
+
+  The CVE explainers illustrate published records; nothing was run or tested.
+  The incident logs are fictional teaching material.
 - To record the state of each host as an incident unfolds, select a part and
   choose a **Condition** in the properties panel (compromised, infected,
   outage, and so on). The condition shows as a tag and a halo on the card and
@@ -513,12 +541,14 @@ Ctrl on Windows/Linux and Command on macOS. Press **?** for the full shortcut li
 
 | Action | Shortcut |
 | --- | --- |
-| Select / wire / zone / note | V / C / Z / N |
+| Select / wire / zone / swimlane / note | V / C / Z / L / N |
 | Pan | Hold Space and drag, or H for the hand tool |
 | Fit diagram / explore | F / / |
-| Undo / redo | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z |
+| Undo / redo | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y |
 | Save editable board | Ctrl/Cmd+S |
-| Duplicate / copy / paste | Ctrl/Cmd+D / Ctrl/Cmd+C / Ctrl/Cmd+V |
+| Duplicate / copy / cut / paste | Ctrl/Cmd+D / Ctrl/Cmd+C / Ctrl/Cmd+X / Ctrl/Cmd+V |
+| Select every card, zone and note | Ctrl/Cmd+A |
+| Delete the selection (locked items are kept) | Delete or Backspace |
 | Move selected items | Arrow keys; Shift+arrow for a grid step |
 | Lock / unlock | K |
 | Show/hide palette / right panels / assistant | B / P / A |

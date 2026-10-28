@@ -56,7 +56,8 @@ with `node scripts/modulepreload.mjs` after adding or removing a module). The br
 or Chromium; set `CHROME_PATH` if it cannot be found. Tests use isolated fixtures
 and a scripted assistant provider rather than a paid model key.
 
-Useful focused checks in a POSIX shell:
+Setting one `*_E2E_ONLY` variable runs a single focused suite instead of the
+whole smoke run, in a POSIX shell:
 
 ```sh
 GUIDED_REVIEW_E2E_ONLY=1 npm run e2e
@@ -66,6 +67,15 @@ WORKFLOW_E2E_ONLY=1 npm run e2e
 LAYOUT_E2E_ONLY=1 npm run e2e
 GUIDE_E2E_ONLY=1 npm run e2e
 ```
+
+The dispatch lives in `tests/e2e/smoke.mjs` (the `if` chain over `process.env`
+after the shared tools are set up); the full set of suite variables is
+`ADOPTION`, `DOCUMENT`, `ENGINEERING`, `ENHANCEMENTS`, `EXPLORE`, `FOCUS`,
+`GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_UPDATE`, `LAYOUT`,
+`MEDIA`, `PANELS`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
+`REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB` and `WORKFLOW`, each with the
+`_E2E_ONLY` suffix. `BENCHMARK_ONLY=1` is the same mechanism for the
+large-board benchmark, which `npm run benchmark` sets for you.
 
 Attack and incident explanations go through the assistant. The log
 reconstruction tool has focused regressions:

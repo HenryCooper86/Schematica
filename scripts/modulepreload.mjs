@@ -50,8 +50,21 @@ export function renderPage(html, entry, root = ROOT) {
   return html.slice(0, line) + '  ' + block + '\n' + html.slice(line);
 }
 
+const USAGE = `Usage: node scripts/modulepreload.mjs [--check]
+
+Keep the modulepreload links in index.html and guide.html equal to each page's
+static import graph.
+
+  (no flag)   rewrite both pages in place
+  --check     report stale pages and exit 1 without writing anything
+  -h, --help  show this message`;
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const check = process.argv.includes('--check');
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
+  const unknown = args.find((arg) => arg !== '--check');
+  if (unknown) { console.error(`Unknown argument: ${unknown}\n${USAGE}`); process.exit(1); }
+  const check = args.includes('--check');
   let stale = 0;
   for (const [page, entry] of Object.entries(PAGES)) {
     const file = join(ROOT, page);
