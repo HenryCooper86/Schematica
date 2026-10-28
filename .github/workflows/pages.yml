@@ -44,4 +44,4 @@ jobs:
           path: _site
       - name: Publish
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
