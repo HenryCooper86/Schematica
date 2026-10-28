@@ -151,9 +151,11 @@ GitHub Pages must be configured to publish with GitHub Actions. The repository
 is private, and Pages for a private repository needs an eligible paid plan;
 without one the Pages workflow fails at `configure-pages` while the Lightsail
 deployment is unaffected, and bionicloud.net remains the only published site.
-If the Pages site disappears (the API answers 404), re-create it with
+The Deploy Pages workflow is therefore disabled (`gh workflow disable
+pages.yml`, 2026-10-28) so that pushes do not leave failed runs behind. After
+moving to a plan that allows private Pages, create the site with
 `gh api -X POST repos/HenryCooper86/Schematica/pages -f build_type=workflow`
-and rerun the failed Pages workflow. Changing the repository's visibility is an
+and run `gh workflow enable pages.yml`; the next CI success then publishes. Changing the repository's visibility is an
 explicit owner decision, not an automated recovery step.
 
 For emergency recovery, use the administrative SSH key, inspect `REVISION` and
