@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - name: Package the static application
         shell: bash
         run: |
