@@ -133,7 +133,8 @@ jobs:
         id: firefox
         with:
           firefox-version: latest
-      - uses: browser-actions/setup-geckodriver@v1.7.2
+      # The action publishes no version tags; this is its `latest` branch on 2026-04-29.
+      - uses: browser-actions/setup-geckodriver@fac5b0424c584257f32cf12c5eb4ba86014c34f8
         with:
           token: ${{ github.token }}
       - name: Native Firefox workflows
