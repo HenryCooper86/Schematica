@@ -26,9 +26,14 @@ export function initImport({ store, storage = null, confirmReplace = () => true 
   const serverHint = dialog.querySelector('#import-source-server');
   if (serverHint && CVE_PROXY) serverHint.hidden = false;
   let busy = false, reading = false, request = 0, fileRequest = 0, logRequest = 0;
-  function cancelRequests() {
-    request++; fileRequest++; logRequest++;
+  // The dialog's own work: a record build and a write-up file read.
+  function cancelDialogRequests() {
+    request++; fileRequest++;
     busy = false; reading = false; build.disabled = false;
+  }
+  // Everything, including a log file read, which runs without the dialog.
+  function cancelRequests() {
+    cancelDialogRequests(); logRequest++;
   }
 
   function start(mode) {
@@ -163,7 +168,10 @@ export function initImport({ store, storage = null, confirmReplace = () => true 
   // reopened and a build started before that task ran (Cancel, then Build
   // from the Assistant row on a busy machine), the stale event must not
   // cancel the run in flight, which would leave the dialog open on its
-  // "fetching…" line forever.
-  dialog.addEventListener('close', () => { if (!dialog.open) cancelRequests(); });
+  // "fetching…" line forever. A log file read never involves the dialog,
+  // so a close, late or not, leaves it alone: on a busy machine the task
+  // queued by Cancel landed after the next log read had started and the
+  // finished board was silently dropped.
+  dialog.addEventListener('close', () => { if (!dialog.open) cancelDialogRequests(); });
   return { start };
 }

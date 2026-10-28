@@ -94,7 +94,17 @@ export async function runImportChecks({ js, key, check, sleep, waitFor, capture 
     await sleep(500);
     s = JSON.parse(await saved());
     check('an incident log becomes a board with its timeline, phases as chapters and the Replay chip shown', s.incident && s.kinds.join(',') === 'threatactor,laptop,nas' && s.zones.join(',') === 'Office LAN' && s.chapters.map(c => c.label).join(',') === 'Phase: initial access,Phase: collection' && await js(`!document.getElementById('replay-chip').hidden`), JSON.stringify(s));
-    check('a log that is not JSON is refused with a message and leaves the board alone', await js(`(() => { const dt = new DataTransfer(); dt.items.add(new File(['{nope'], 'bad.json', { type: 'application/json' })); const input = document.getElementById('import-log-input'); input.files = dt.files; input.dispatchEvent(new Event('change')); return true; })()`) && await (async () => { await waitFor(`document.getElementById('toast').textContent.includes('not valid JSON')`); return js(`document.getElementById('title').value === 'Lab incident'`); })());
+    // The dialog's close event is a queued task: on a busy runner the one
+    // queued by Cancel can land after the next log read has started, and it
+    // must not discard that build (CI failed here twice with the title never
+    // set). A synthetic close during the read reproduces the late task.
+    const late = { ...log, incident: 'Late close incident' };
+    await js(`(() => { const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(late))}], 'late.json', { type: 'application/json' })); const input = document.getElementById('import-log-input'); input.files = dt.files; input.dispatchEvent(new Event('change')); document.getElementById('import-dialog').dispatchEvent(new Event('close')); return true; })()`);
+    await waitFor(`document.getElementById('title').value === 'Late close incident'`);
+    await sleep(500);
+    s = JSON.parse(await saved());
+    check('a late dialog close task does not discard a log build already in flight', s.incident && s.kinds.join(',') === 'threatactor,laptop,nas', JSON.stringify(s));
+    check('a log that is not JSON is refused with a message and leaves the board alone', await js(`(() => { const dt = new DataTransfer(); dt.items.add(new File(['{nope'], 'bad.json', { type: 'application/json' })); const input = document.getElementById('import-log-input'); input.files = dt.files; input.dispatchEvent(new Event('change')); return true; })()`) && await (async () => { await waitFor(`document.getElementById('toast').textContent.includes('not valid JSON')`); return js(`document.getElementById('title').value === 'Late close incident'`); })());
     await capture('import-incident-log');
   } finally {
     await js(`window.fetch = window.__importFetch; window.confirm = window.__importConfirm; delete window.__importFetch; delete window.__importConfirm; delete window.__importUrls; delete window.__importRecord; delete window.__importMissing; delete window.__confirms; true`);
