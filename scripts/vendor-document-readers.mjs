@@ -19,8 +19,8 @@ arguments and needs network access.
  if (args.length) { console.error(`Unknown argument: ${args[0]}\n${USAGE}`); process.exit(1); }
 }
 const packages = [
- {name:'pdfjs-dist',version:'6.3.289',folder:'pdfjs',integrity:'sha512-ZHjSVpDa3D6izMq8/04lvkhkATUmL9px6ChPaXc1k6nU2Mrhlg1/7F0bdUqCwUjw3NsPTfPZsMDUU6ZIcRaeQw==',files:['build/pdf.mjs','build/pdf.worker.mjs','LICENSE','cmaps','standard_fonts']},
- {name:'mammoth',version:'1.12.2',folder:'mammoth',integrity:'sha512-MH2vkgafD/2MYUaEOtoXLKrHQZ7yLYTHGQgyLNtYZHiUxU1K1QQ+8qMFquDAfhBm06wSGSws3J+Q9QTsKtR44g==',files:['mammoth.browser.min.js','LICENSE']},
+ {name:'pdfjs-dist',version:'6.4.299',folder:'pdfjs',integrity:'sha512-AVl138zALtfaAPvADulE0PZThbYzCBS79nL4pOSL/6Sm/4AH5A21BD9VHt97OlCuzJuCpmeZtAtkinisF4Vb1g==',files:['build/pdf.mjs','build/pdf.worker.mjs','LICENSE','cmaps','standard_fonts']},
+ {name:'mammoth',version:'1.13.0',folder:'mammoth',integrity:'sha512-2cawcYFcP7ISfXbBcL9lmVgTNWo88v/52ND1gnywHtVT/pX0//puPnf0iMPV9ZgmuvNOE+zkIhDgZ9M2c2dDDg==',files:['mammoth.browser.min.js','LICENSE']},
 ];
 for (const pkg of packages) {
  const temp=await mkdtemp(join(tmpdir(),'schematica-vendor-'));

@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - uses: actions/setup-python@v5
+          node-version: 24
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Deployment gate and rollback tests
@@ -33,7 +33,7 @@ jobs:
       # read it) and the mirror is only contacted on a cache miss.
       - name: Restore cached CJK fonts
         id: cjk-fonts
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.local/share/fonts/noto-cjk
           key: fonts-noto-cjk-ubuntu-22.04-v1
@@ -67,7 +67,7 @@ jobs:
           cp fonts-noto-cjk/usr/share/fontconfig/conf.avail/70-fonts-noto-cjk.conf ~/.local/share/fonts/noto-cjk/
       - name: Save CJK fonts to the cache
         if: steps.cjk-fonts.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.local/share/fonts/noto-cjk
           key: fonts-noto-cjk-ubuntu-22.04-v1
@@ -114,7 +114,7 @@ jobs:
           ENHANCEMENTS_E2E_ONLY: '1'
       - name: Retain Chrome failure evidence
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chrome-failure-evidence
           path: .acceptance/chrome/
@@ -125,10 +125,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - uses: browser-actions/setup-firefox@v1
         id: firefox
         with:
@@ -143,7 +143,7 @@ jobs:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
       - name: Retain Firefox failure evidence
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firefox-failure-evidence
           path: .acceptance/firefox/

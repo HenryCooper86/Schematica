@@ -5,9 +5,9 @@ extraction uses the bundled browser libraries below, loaded only when needed.
 No parser library or document is fetched from a runtime CDN or remote service.
 The repository also includes icon artwork.
 
-## PDF.js 6.3.289
+## PDF.js 6.4.299
 
-Official `pdfjs-dist` 6.3.289 npm distribution, Mozilla contributors, Apache-2.0.
+Official `pdfjs-dist` 6.4.299 npm distribution, Mozilla contributors, Apache-2.0.
 Bundled in `vendor/pdfjs/`: main and worker modules, character maps and standard
 font data needed for text extraction (including CJK). Rendering-only WASM, image
 decoders, viewer UI and source maps are omitted. The Apache license is reproduced
@@ -15,9 +15,9 @@ in `vendor/pdfjs/LICENSE`; character-map and font licenses are reproduced in
 `vendor/pdfjs/cmaps/LICENSE`, `vendor/pdfjs/standard_fonts/LICENSE_FOXIT` and
 `vendor/pdfjs/standard_fonts/LICENSE_LIBERATION`.
 
-## Mammoth 1.12.2
+## Mammoth 1.13.0
 
-Official `mammoth` 1.12.2 npm distribution, Michael Williamson, BSD-2-Clause.
+Official `mammoth` 1.13.0 npm distribution, Michael Williamson, BSD-2-Clause.
 The standalone browser bundle (including its dependencies) and license are in
 `vendor/mammoth/`. Only `extractRawText` is used, inside a terminable worker;
 document HTML is never generated.

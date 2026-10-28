@@ -28,10 +28,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - name: Package the static application
         shell: bash
         run: |
@@ -39,9 +39,9 @@ jobs:
           mkdir _site
           git archive HEAD index.html guide.html src css vendor docs README.md LICENSE THIRD_PARTY_NOTICES.md | tar -x -C _site
           printf '{"commit":"%s"}\n' "$(git rev-parse HEAD)" > _site/revision.json
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - name: Publish
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
