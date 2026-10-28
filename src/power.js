@@ -313,6 +313,17 @@ export function runtimeHours(capacityMah, ma) {
   return capacityMah / ma;
 }
 
+// The cells on a rail that state a capacity. When there is more than one,
+// they are judged together: their capacities add (as parallel cells do) and
+// the draw is the rail's, so each cell reporting the full draw on its own
+// would halve the answer. The caller words the shared case.
+export function railCells(rail) {
+  return rail.unknown ? [] : rail.sources.filter((s) => s.currents.capacityMah != null);
+}
+export function sharedCapacityMah(cells) {
+  return cells.reduce((sum, s) => sum + s.currents.capacityMah, 0);
+}
+
 // The power tree as something to read rather than something to judge: one row
 // per rail with its supplies, its rating, its two sums, the parts that said
 // nothing, and any runtime. Every rail is listed, including the ones no rule
@@ -337,12 +348,28 @@ export function powerSummary(doc) {
       // first.
       summed: rail.known,
       undeclared: rail.unknownIds.map((id) => byId.get(id).node.label),
-      runtimes: (rail.unknown ? [] : rail.sources)
-        .map((s) => ({ label: s.node.label, capacityMah: s.currents.capacityMah, hours: runtimeHours(s.currents.capacityMah, rail.typicalMa) }))
-        .filter((r) => r.hours != null),
+      runtimes: railRuntimes(rail),
       ids: [...rail.sources, ...rail.passes, ...rail.draws].map((e) => e.node.selectionId || e.node.id),
     };
   });
+}
+
+// One runtime per cell, or one for the rail when several cells feed it (see
+// railCells). A single cell keeps the shape it always had; the shared entry
+// adds `shared`, every cell's label, and a joined label for callers that
+// show one name.
+function railRuntimes(rail) {
+  const cells = railCells(rail);
+  if (cells.length > 1) {
+    const capacityMah = sharedCapacityMah(cells);
+    const hours = runtimeHours(capacityMah, rail.typicalMa);
+    if (hours == null) return [];
+    const labels = cells.map((s) => s.node.label);
+    return [{ label: labels.join(' + '), labels, capacityMah, hours, shared: true }];
+  }
+  return cells
+    .map((s) => ({ label: s.node.label, capacityMah: s.currents.capacityMah, hours: runtimeHours(s.currents.capacityMah, rail.typicalMa) }))
+    .filter((r) => r.hours != null);
 }
 
 // The typical current one part declares, summed for the whole board. Used by

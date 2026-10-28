@@ -711,3 +711,42 @@ test('HEX_COLOR is the one colour rule shared with the assistant\'s edits', () =
   assert.equal(doc.zones[0].color, '#4a90d9');
   assert.equal(warnings.length, 1);
 });
+
+test('a malformed nested subsystem document is dropped with a warning, not the whole file', () => {
+  const card = (subsystem) => ({ nodes: [{ id: 'n1', kind: 'mcu', x: 0, y: 0, subsystem }] });
+  const deep = (levels) => {
+    let doc = { nodes: [{ id: 'leaf', kind: 'mcu', x: 0, y: 0 }] };
+    for (let i = 0; i < levels; i++) doc = { nodes: [{ id: `n${i}`, kind: 'mcu', x: 0, y: 0, subsystem: { doc, exposed: [] } }] };
+    return doc;
+  };
+  for (const [name, text] of [
+    ['string doc', JSON.stringify(card({ doc: 'x' }))],
+    ['number doc', JSON.stringify(card({ doc: 5 }))],
+    ['array doc', JSON.stringify(card({ doc: [] }))],
+    ['nodes not an array', JSON.stringify(card({ doc: { nodes: 'x' } }))],
+  ]) {
+    const { doc, warnings } = deserialize(text);
+    assert.equal(doc.nodes.length, 1, name);
+    assert.equal(doc.nodes[0].kind, 'mcu', name);
+    assert.ok(!('subsystem' in doc.nodes[0]), `${name}: kept as a plain card`);
+    assert.ok(warnings.some((w) => /Dropped the subsystem on node "n1"/.test(w)), `${name}: ${warnings.join(' | ')}`);
+  }
+  // Too-deep nesting loses only the levels past the limit; the file still loads.
+  const nested = deserialize(JSON.stringify(deep(12)));
+  assert.equal(nested.doc.nodes.length, 1);
+  assert.ok(nested.doc.nodes[0].subsystem, 'the root card keeps its subsystem');
+  assert.ok(nested.warnings.some((w) => /Dropped the subsystem on node "n\d+": .*eight levels/.test(w)), nested.warnings.join(' | '));
+  // A sound nested document still loads as a subsystem.
+  const ok = deserialize(JSON.stringify(card({ doc: { nodes: [{ id: 'c', kind: 'mcu', x: 0, y: 0 }] }, exposed: [] })));
+  assert.equal(ok.doc.nodes[0].subsystem.doc.nodes.length, 1);
+});
+
+test('a swimlane shorter than its title band is clamped to the minimum size with a warning', () => {
+  const { doc, warnings } = deserialize(JSON.stringify({
+    zones: [{ id: 'z1', x: 0, y: 0, w: 400, h: 10, kind: 'swimlane', lanes: ['a'] },
+      { id: 'z2', x: 0, y: 0, w: 10, h: 10 }],
+  }));
+  assert.deepEqual([doc.zones[0].w, doc.zones[0].h], [400, 220]);
+  assert.deepEqual([doc.zones[1].w, doc.zones[1].h], [10, 10], 'plain zones keep their size');
+  assert.ok(warnings.some((w) => w.includes('z1')), warnings.join(' | '));
+});

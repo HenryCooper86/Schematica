@@ -758,3 +758,11 @@ test('the overlay reuses the scene the diagram was drawn from', async () => {
   assert.ok(overlay.includes('d="M 1 2 C 3 4, 5 6, 7 8"'), 'the highlight glow follows the given scene');
   assert.ok(!overlayMarkup(doc, { highlight: new Set(['w1']) }).includes('M 1 2 C'), 'without one it routes afresh');
 });
+
+test('a swimlane shorter than its title band never emits a negative height', () => {
+  const doc = sampleDoc();
+  doc.zones.push({ id: 'z9', x: 0, y: 0, w: 400, h: 10, label: 'P', color: '#a78bfa', kind: 'swimlane', orient: 'h', lanes: ['A', 'B'] });
+  const m = diagramMarkup(doc, { selection: new Set() });
+  assert.ok(!/height="-/.test(m), 'no negative SVG heights');
+  assert.ok(!/NaN|Infinity/.test(m));
+});

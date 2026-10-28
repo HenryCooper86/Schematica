@@ -9,11 +9,16 @@ import { tr } from './i18n.js';
 export const text = value => typeof value === 'string' ? value.slice(0, 20000) : '';
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 export const refs = value => Array.isArray(value) ? [...new Set(value.filter(v => typeof v === 'string').slice(0, 2000))] : [];
+const EMPTY_SPEC = Object.freeze({ direction: '', voltage: '', protocol: '', rate: '', source: '' });
 export function normalizeSpec(raw) {
   if (!object(raw)) return undefined;
-  return { direction: ['from-to', 'to-from', 'bidirectional'].includes(raw.direction) ? raw.direction : '',
+  const spec = { direction: ['from-to', 'to-from', 'bidirectional'].includes(raw.direction) ? raw.direction : '',
     voltage: text(raw.voltage), protocol: text(raw.protocol), rate: text(raw.rate), source: text(raw.source), ...normalizeConstraints(raw) };
+  // A spec with nothing in it is no spec: a wire that was never given one
+  // must not gain an empty record from a blank ICD row or a cleared form.
+  return Object.values(spec).some(v => v !== '') ? spec : undefined;
 }
+const sameSpec = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export function normalizeBudget(raw) {
   if (!object(raw)) return undefined;
   const out = {};
@@ -63,10 +68,10 @@ export function interfaceRows(doc) {
   };
   return [...doc.wires].sort((a, b) => a.id.localeCompare(b.id)).map(w => ({
     id: w.id, from: endpoint(w.from), to: endpoint(w.to), bus: w.bus,
-    ...normalizeSpec(w.spec || {}), direction: interfaceDirection(w),
+    ...(normalizeSpec(w.spec) || EMPTY_SPEC), direction: interfaceDirection(w),
   }));
 }
-export const ICD_COLUMNS = ['id', 'from', 'to', 'bus', 'direction', 'voltage', 'protocol', 'rate', 'source'];
+const ICD_COLUMNS = ['id', 'from', 'to', 'bus', 'direction', 'voltage', 'protocol', 'rate', 'source'];
 export const interfaceCSV = doc => toCSV([ICD_COLUMNS, ...interfaceRows(doc).map(row => ICD_COLUMNS.map(key => row[key]))]);
 
 export function importInterfaces(doc, csv) {
@@ -82,11 +87,22 @@ export function importInterfaces(doc, csv) {
     if (!existing || patches.has(row.id)) throw new Error('Unknown or duplicate interface ID: ' + row.id);
     if (['from', 'to', 'bus'].some(k => row[k] !== existing[k])) throw new Error('Interface endpoints or bus differ: ' + row.id);
     if (row.direction && !['from-to', 'to-from', 'bidirectional'].includes(row.direction)) throw new Error('Invalid interface direction: ' + row.id);
-    patches.set(row.id, normalizeSpec({ ...doc.wires.find(w=>w.id===row.id).spec, ...row }));
+    const wire = doc.wires.find(w => w.id === row.id);
+    const current = normalizeSpec(wire.spec);
+    // A blank direction cell leaves the wire's direction and arrow alone, and
+    // so does one that repeats what the export wrote (which may come from the
+    // arrow rather than the spec). Only a differing cell retypes the arrow.
+    const direction = row.direction && row.direction !== existing.direction ? row.direction : null;
+    const next = normalizeSpec({ ...wire.spec, ...row, direction: direction ?? current?.direction ?? '' });
+    // A row that changes nothing is matched but not applied, so re-importing
+    // an untouched export leaves every wire exactly as it was.
+    patches.set(row.id, sameSpec(next, current) && !direction ? null : { spec: next, direction });
   }
-  for (const wire of doc.wires) if (patches.has(wire.id)) {
-    wire.spec = patches.get(wire.id);
-    wire.arrow = ({ 'from-to': 'fwd', 'to-from': 'back', bidirectional: 'both' })[wire.spec.direction] || null;
+  for (const wire of doc.wires) {
+    const patch = patches.get(wire.id);
+    if (!patch) continue;
+    if (patch.spec) wire.spec = patch.spec; else delete wire.spec;
+    if (patch.direction) wire.arrow = ({ 'from-to': 'fwd', 'to-from': 'back', bidirectional: 'both' })[patch.direction];
   }
   return patches.size;
 }

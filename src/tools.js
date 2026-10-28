@@ -386,6 +386,10 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       return;
     }
     if (drag.mode === 'wire') {
+      // Like the rewire branch: the gesture ends before the wire is made, so
+      // a throw in finishWire cannot leave a stale drag that swallows every
+      // later pointerdown.
+      drag = null;
       const el = portUnder(e);
       const draft = ui.wireDraft;
       ui.wireDraft = null;
@@ -394,7 +398,6 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       if (draft && canLandOn(el, draft.from)) {
         finishWire(draft.from, portRef(el), e);
       }
-      drag = null;
       requestRender('overlay');
       return;
     }

@@ -183,3 +183,31 @@ test('rows keep their order when the interface language changes', () => {
     assert.deepEqual(buildBOM(doc).map((r) => r.part), ['Buzzer', 'MCU', 'Servo'], 'same rows in the same places');
   } finally { setLang('en'); }
 });
+
+test('two cells on one rail summarize as one runtime between them', () => {
+  const doc = {
+    schema: 2, title: 'T', zones: [], notes: [], journey: [],
+    nodes: [
+      node('a', 'battery', 'Left', '18650', { fields: { capacity: '3000mAh' } }),
+      node('b', 'battery', 'Right', '18650', { fields: { capacity: '3000mAh' } }),
+      node('m', 'mcu', 'Brain', 'ESP32', { fields: { ityp: '150mA' } }),
+    ],
+    wires: [
+      { id: 'w1', bus: 'power', from: { node: 'a', port: 'out' }, to: { node: 'm', port: 'vcc' }, label: '', arrow: null, style: null, flow: null },
+      { id: 'w2', bus: 'power', from: { node: 'b', port: 'out' }, to: { node: 'm', port: 'vcc' }, label: '', arrow: null, style: null, flow: null },
+    ],
+  };
+  assert.deepEqual(bomSummary(doc), [
+    'Declared typical current: 150 mA.',
+    'Left and Right at 6000 mAh between them: about 40 h at a continuous 150 mA, ignoring duty cycle and efficiency.',
+  ]);
+});
+
+test('a missing part number does not break the BOM sort', () => {
+  const rows = buildBOM({ schema: 2, title: 'T', zones: [], notes: [], journey: [], wires: [],
+    nodes: [node('a', 'mcu', 'A', undefined), node('b', 'mcu', 'B', 'X1'), node('c', 'mcu', 'C', null)] });
+  // Both blanks group as one line (the key stringifies them alike); the sort
+  // treats a missing part number as an empty one.
+  assert.deepEqual(rows.map((r) => r.sublabel ?? ''), ['', 'X1']);
+  assert.equal(rows[0].qty, 2);
+});

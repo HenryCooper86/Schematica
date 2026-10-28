@@ -490,7 +490,8 @@ function swimlaneMarkup(zone, selected) {
   const lanes = zone.lanes && zone.lanes.length ? zone.lanes : ['Lane 1'];
   const vertical = zone.orient === 'v';
   const bodyY = zone.y + LANE_TITLE_H;
-  const bodyH = zone.h - LANE_TITLE_H;
+  // A lane shorter than its title band has no body, never a negative one.
+  const bodyH = Math.max(0, zone.h - LANE_TITLE_H);
   let s = `<g class="zone swimlane" data-id="${esc(zone.id)}" data-type="zone">`;
   s += `<rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}" rx="4"`
     + ` fill="${color}" fill-opacity="0.04" stroke="${selected ? ACCENT : color}"`

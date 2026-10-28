@@ -711,3 +711,38 @@ test('an edit that removes a selected item also drops it from the selection', ()
   store.endBatch();
   assert.equal(store.selection.size, 0);
 });
+
+test('a nested apply inside an apply callback costs one undo step and keeps redo', () => {
+  const store = new Store(newDoc('Nested'));
+  store.apply((doc) => { doc.title = 'first'; });
+  store.undo();
+  assert.equal(store.redoStack.length, 1);
+  const emits = [];
+  store.subscribe((change) => emits.push(change), { documentOnly: true });
+  store.apply((doc) => { addNode(store, 'mcu', 0, 0); doc.title = 'x'; });
+  assert.equal(store.doc.nodes.length, 1);
+  assert.equal(store.doc.title, 'x');
+  assert.equal(store.undoStack.length, 1, 'one undo step for the whole outer edit');
+  assert.equal(emits.length, 1, 'one notification for the whole outer edit');
+  store.undo();
+  assert.equal(store.doc.nodes.length, 0);
+  assert.equal(store.doc.title, 'Nested', 'the outer snapshot is restored in one step');
+  // A nested apply that throws unwinds the whole outer edit.
+  assert.throws(() => store.apply((doc) => { doc.title = 'half'; store.apply(() => { throw new Error('inner'); }); }), /inner/);
+  assert.equal(store.doc.title, 'Nested');
+  assert.equal(store.undoStack.length, 0);
+});
+
+test('updateItem never writes prototype-polluting keys', () => {
+  const store = new Store(newDoc());
+  const id = addNode(store, 'mcu', 0, 0);
+  const props = JSON.parse('{"__proto__": {"polluted": true}, "constructor": {"x": 1}, "prototype": 1, "label": "ok"}');
+  updateItem(store, id, props);
+  const node = store.doc.nodes[0];
+  assert.equal(node.label, 'ok');
+  assert.equal(node.polluted, undefined);
+  assert.equal(Object.getPrototypeOf(node), Object.prototype);
+  assert.equal(Object.hasOwn(node, 'constructor'), false);
+  assert.equal(Object.hasOwn(node, 'prototype'), false);
+  assert.equal({}.polluted, undefined);
+});

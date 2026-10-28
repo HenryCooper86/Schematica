@@ -469,3 +469,17 @@ test('a load behind two parallel regulators is not counted twice against the sup
   );
   assert.deepEqual(budget(d).map((f) => f.message), [], '100 mA through two regulators is 100 mA at the battery, not 200');
 });
+
+test('two cells on one rail get one runtime finding between them', () => {
+  const cells = (extra = {}) => doc(
+    [node('A', 'battery', { fields: { capacity: '2000mAh' } }), node('B', 'battery', { fields: { capacity: '2000mAh' } }),
+      node('MCU', 'mcu', { fields: { ityp: '100mA' } })],
+    [wire('w1', 'power', 'A', 'out', 'MCU', 'vcc'), wire('w2', 'power', 'B', 'out', 'MCU', 'vcc')],
+  );
+  const findings = budget(cells()).filter((f) => f.rule === 'battery-runtime');
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].message, 'A and B hold 4000 mAh between them; at a continuous 100 mA that is about 40 h, ignoring duty cycle and conversion efficiency.');
+  assert.deepEqual(findings[0].ids, ['A', 'B']);
+  const assumed = budget({ ...cells(), engineering: { budget: { mode: 'active', peaks: 'simultaneous' } } }).filter((f) => f.rule === 'battery-runtime');
+  assert.equal(assumed[0].message, 'A and B: about 40 h between them at 100 mA under the selected operating and conversion assumptions.');
+});

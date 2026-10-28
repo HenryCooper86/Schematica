@@ -957,3 +957,23 @@ test('nodeSize widens a flagged card for its tag row, and only then', () => {
   assert.deepEqual(size({ label: 'a', status: 'tested', flags: ['bug', 'eol'] }), { w: 104, h: 74 }, 'a short row leaves room already');
   assert.deepEqual(size({ label: 'a', flags: ['bug'] }), { w: 104, h: 74 }, 'flags alone never grow a card');
 });
+
+test('laneSnapPoint survives a swimlane shorter than its title band', async () => {
+  const { laneSnapPoint, LANE_TITLE_H } = await import('../src/geometry.js');
+  const doc = { zones: [{ id: 'z', x: 0, y: 0, w: 400, h: 10, kind: 'swimlane', orient: 'h', lanes: ['A', 'B'] }] };
+  assert.deepEqual(laneSnapPoint(doc, 100, 5), { x: 100, y: 5 });
+  assert.deepEqual(laneSnapPoint(doc, 100, LANE_TITLE_H + 1), { x: 100, y: LANE_TITLE_H + 1 });
+});
+
+test('emoji count as wide glyphs and wrap as their own tokens; other text is unchanged', () => {
+  assert.equal(textUnits('plain ascii'), 11);
+  assert.equal(textUnits('👟 air gap'), 9.9);
+  assert.equal(textUnits('Raspberry Pi®'), 13, 'a text-presentation pictograph stays one unit');
+  assert.equal(textUnits('❤️ x'), 3.9, 'VS16 turns a text pictograph into one emoji-width glyph');
+  assert.equal(textUnits('👨‍👩‍👧 family'), 8.9, 'a joined sequence is one glyph');
+  assert.equal(textUnits('👍🏽'), 1.9, 'a skin tone adds no width');
+  assert.ok(Math.abs(textUnits('中文👟') - 5.7) < 1e-9);
+  assert.deepEqual(wrapText('abc👟def', 6), ['abc👟', 'def'], 'a line may break beside an emoji');
+  assert.deepEqual(wrapText('👟 air gap', 6), ['👟 air', 'gap']);
+  assert.deepEqual(wrapText('Raspberry Pi®', 22), ['Raspberry Pi®'], 'a text pictograph stays in its word');
+});

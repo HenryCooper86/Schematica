@@ -43,7 +43,10 @@ test('ICD export and reimport retain arrow directions alongside partial specific
   assert.equal(interfaceRows(doc).find(row => row.id === wire.id).direction, 'to-from');
   importInterfaces(doc, interfaceCSV(doc));
   assert.equal(wire.arrow, 'back');
-  assert.equal(wire.spec.direction, 'to-from');
+  // An untouched round trip leaves the wire as it was: the arrow still
+  // carries the direction and the spec gains no copy of it.
+  assert.equal(interfaceRows(doc).find(row => row.id === wire.id).direction, 'to-from');
+  assert.equal(wire.spec.direction, undefined);
 });
 
 test('reuse copies only missing connection declarations on explicitly selected same-bus targets', () => {

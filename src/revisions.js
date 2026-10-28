@@ -15,9 +15,34 @@ export function createRevisions(
     database = null,
     onChange = () => {},
     project = null,
+    // The autosave's conflict sidecar (conflictKeyFor(key)): the board this
+    // tab could not write after another tab changed the slot. Listed as a
+    // 'conflict-local' candidate so the edits made after the conflict can be
+    // restored, from this page or the next one.
+    conflictKey = null,
   } = {},
 ) {
   const mine = (e) => project === null || (e.project || "main") === project;
+  let sidecarRaw = null, sidecarEntry = null;
+  const sidecar = () => {
+    if (!conflictKey) return null;
+    let raw = null;
+    try { raw = storage?.getItem(conflictKey) ?? null; } catch { return null; }
+    if (raw === sidecarRaw) return sidecarEntry;
+    sidecarRaw = raw;
+    sidecarEntry = null;
+    if (raw) {
+      try {
+        const { at, text } = JSON.parse(raw);
+        if (typeof text === "string" && Number.isFinite(at)) {
+          const title = JSON.parse(text)?.title;
+          sidecarEntry = { id: "conflict-local", at, label: String(title ?? "").slice(0, 200), reason: "conflict-local",
+            text, durable: true, sidecar: true, ...(project ? { project } : {}) };
+        }
+      } catch { /* an unreadable sidecar is no candidate */ }
+    }
+    return sidecarEntry;
+  };
   const memory = new Map();
   const durable = new Map();
   const listeners = new Set([onChange]);
@@ -92,6 +117,8 @@ export function createRevisions(
         onError(error);
       }
     }
+    const stranded = sidecar();
+    if (stranded) entries.set(stranded.id, stranded);
     return [...entries.values()].filter(mine).sort(
       (a, b) => b.at - a.at || b.id.localeCompare(a.id),
     );
@@ -115,7 +142,7 @@ export function createRevisions(
     // must survive failed writes and never displace older durable snapshots.
     if (wrote) {
       let bytes = 0;
-      list().filter(item => item.durable).forEach((item, index) => {
+      list().filter(item => item.durable && !item.sidecar).forEach((item, index) => {
         bytes += item.text.length * 2;
         if (index && (index >= MAX_REVISIONS || bytes > MAX_BYTES)) {
           try {
@@ -162,6 +189,9 @@ export function createRevisions(
     // Remove every snapshot of one project; the caller has confirmed.
     purge(id) {
       for (const e of [...durable.values(), ...memory.values()]) if ((e.project || "main") === id) { durable.delete(e.id); memory.delete(e.id); }
+      if (conflictKey && (project || "main") === id) {
+        try { storage?.removeItem(conflictKey); } catch (error) { onError(error); }
+      }
       if (!useDB) {
         try { for (const e of legacy()) if ((e.project || "main") === id) storage.removeItem(REVISION_PREFIX + e.id); } catch (error) { onError(error); }
         notify();
@@ -182,11 +212,21 @@ export function createRevisions(
   };
 }
 
+// Where a refused autosave is kept beside its slot until the conflict is
+// resolved. createRevisions lists it when given the same key.
+export const conflictKeyFor = (key) => `${key}.conflict`;
+
 // Detect another writer before replacing its autosave. The UI decides which
 // board to continue; both snapshots are recoverable before that decision.
 export function conflictStorage(storage, { getDoc, revisions, onConflict, key = "schematica.autosave" }) {
   let observed = storage?.getItem(key) ?? null;
   let conflict = null;
+  const sidecar = conflictKeyFor(key);
+  // A sidecar that matches the slot has already been kept; drop it quietly.
+  try {
+    const stranded = storage?.getItem(sidecar);
+    if (stranded && JSON.parse(stranded)?.text === observed) storage.removeItem(sidecar);
+  } catch { /* an unreadable sidecar stays for the revision list to judge */ }
   function observe(value) {
     if (value === observed) return;
     observed = value;
@@ -209,7 +249,14 @@ export function conflictStorage(storage, { getDoc, revisions, onConflict, key = 
       if (!storage) throw new Error("Storage unavailable");
       if (name === key) {
         observe(storage.getItem(key));
-        if (conflict) throw new Error("Another tab changed this board");
+        if (conflict) {
+          // The slot stays the other tab's, but the board this tab holds
+          // still gets a durable copy: edits made after the conflict would
+          // otherwise exist only in memory until the user resolves it.
+          try { storage.setItem(sidecar, JSON.stringify({ at: Date.now(), text: value })); }
+          catch { /* the refusal below is the report; the slot is still safe */ }
+          throw new Error("Another tab changed this board");
+        }
       }
       storage.setItem(name, value);
       if (name === key) observed = value;
@@ -222,6 +269,7 @@ export function conflictStorage(storage, { getDoc, revisions, onConflict, key = 
         throw new Error("Another tab changed this board");
       }
       conflict = null;
+      try { storage?.removeItem(sidecar); } catch { /* nothing durable depends on it now */ }
     },
     pending: () => conflict,
   };

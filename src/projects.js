@@ -34,11 +34,16 @@ export function createProjects(storage, { now = Date.now, untitled = () => 'Unti
   };
   // Commit in memory only after storage succeeds. All mutations use this path
   // so failed writes cannot change the active project or claim a file backup.
-  const write = (next = registry) => {
+  // `active` in storage is the startup default for a new page; `startup`
+  // tracks what is written there, which another tab may have changed.
+  let startup = null;
+  const write = (next = registry, { adopt = true } = {}) => {
     try {
       if (!storage) throw new Error('Storage unavailable');
       storage.setItem(REGISTRY_KEY, JSON.stringify(next));
-      registry = next;
+      startup = next.active;
+      // A mirror write (title, backup) keeps this tab on its own project.
+      registry = adopt ? next : { ...next, active: registry.active };
       return true;
     } catch (error) { onError(error); return false; }
   };
@@ -57,15 +62,17 @@ export function createProjects(storage, { now = Date.now, untitled = () => 'Unti
     if (next) {
       // `active` in storage is the startup default for a new page. An already
       // open tab must keep the project its autosave and revisions are bound to.
+      startup = next.active;
       if (!next.projects.some(p => p.id === registry.active)) next.projects.push(active());
       next.active = registry.active;
       registry = next;
     }
     return registry;
   };
-  const updateActive = patch => write({ ...registry,
+  // Writes back the startup default as it stands, never this tab's choice.
+  const updateActive = patch => write({ active: startup ?? registry.active,
     projects: registry.projects.map(p => p.id === registry.active ? { ...p, ...patch } : p),
-  });
+  }, { adopt: false });
   const requireReadable = () => {
     reload();
     if (readError) throw new Error('The project list could not be read.');

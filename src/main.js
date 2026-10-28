@@ -5,7 +5,7 @@ import { initProjects } from './ui/projects-ui.js';
 import { initTeamReview } from './ui/team-review.js';
 import { initOnboarding } from './ui/onboarding.js';
 import { initConnections } from './ui/connections.js';
-import { createRevisions, conflictStorage } from './revisions.js';
+import { createRevisions, conflictStorage, conflictKeyFor } from './revisions.js';
 import { createSubsystemNavigation } from './subsystems.js';
 import { initEngineering } from './ui/engineering-ui.js';
 import { importKiCad } from './kicad.js';
@@ -67,7 +67,8 @@ let engineeringUI = null;
 const navigation = createSubsystemNavigation(store);
 let recoveryDB = null;
 try { recoveryDB = globalThis.indexedDB; } catch { /* blocked storage */ }
-const revisions = createRevisions(storage, { indexedDB: recoveryDB, project: projects.activeId(), onError: () => toast(tr('Revision storage failed. Export a board file to keep a durable copy.')) });
+const revisions = createRevisions(storage, { indexedDB: recoveryDB, project: projects.activeId(), conflictKey: conflictKeyFor(projects.key()),
+  onError: () => toast(tr('Revision storage failed. Export a board file to keep a durable copy.')) });
 store.beforeReplace.add(() => {
   if (navigation.navigating()) return;
   if (engineeringUI?.confirmDiscardDrafts() === false) return false;

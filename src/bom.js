@@ -4,7 +4,7 @@ import { csvCell } from './tabular.js';
 // the catalogue part names are language-dependent.
 
 import { partOf } from './custom.js';
-import { partCurrents, powerRails, runtimeHours, declaredTypicalMa, formatCurrent, formatCapacity, formatHours } from './power.js';
+import { partCurrents, powerRails, runtimeHours, railCells, sharedCapacityMah, declaredTypicalMa, formatCurrent, formatCapacity, formatHours } from './power.js';
 import { tr, trd } from './i18n.js';
 
 export const bomHeaders = () => [tr('Part'), tr('Part number'), tr('Qty'), tr('Refs'), tr('Addresses'), tr('Rails'), tr('Typ. current'), tr('Status'), tr('Flags'), tr('Notes')];
@@ -57,7 +57,7 @@ export function buildBOM(doc) {
   // Sorted on the catalogue name, not its translation, so switching the
   // interface language keeps every row where it was.
   return [...groups.values()].sort(
-    (a, b) => a.part.localeCompare(b.part) || a.sublabel.localeCompare(b.sublabel),
+    (a, b) => a.part.localeCompare(b.part) || String(a.sublabel ?? '').localeCompare(String(b.sublabel ?? '')),
   );
 }
 
@@ -118,6 +118,18 @@ export function bomSummary(doc) {
   if (total != null) lines.push(tr('Declared typical current: {total}.', { total: formatCurrent(total) }));
   for (const rail of powerRails(doc)) {
     if (rail.unknown) continue;
+    const cells = railCells(rail);
+    if (cells.length > 1) {
+      // Several cells on one rail: one line for the pack, capacities added.
+      const capacityMah = sharedCapacityMah(cells);
+      const hours = runtimeHours(capacityMah, rail.typicalMa);
+      if (hours == null) continue;
+      const vars = { names: cells.map((s) => s.node.label).join(tr(' and ')), capacity: formatCapacity(capacityMah), hours: formatHours(hours), draw: formatCurrent(rail.typicalMa) };
+      lines.push(doc.engineering?.budget || doc.nodes.some(n => n.budget)
+        ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', vars)
+        : tr('{names} at {capacity} between them: about {hours} h at a continuous {draw}, ignoring duty cycle and efficiency.', vars));
+      continue;
+    }
     for (const source of rail.sources) {
       const hours = runtimeHours(source.currents.capacityMah, rail.typicalMa);
       if (hours == null) continue;

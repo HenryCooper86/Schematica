@@ -204,3 +204,20 @@ test('revision histories are per project and rotate independently', async () => 
   assert.equal(other.list().length, 0);
   assert.equal(main.list().length, 1);
 });
+
+test('touch and markBackup preserve the startup default another tab set', () => {
+  const storage = memory();
+  const now = clock();
+  const a = createProjects(storage, { now });
+  const b = createProjects(storage, { now });
+  const fromB = b.create('From B'); // storage's `active` is now fromB: the next page opens it
+  assert.equal(JSON.parse(storage.getItem(REGISTRY_KEY)).active, fromB.id);
+  now.advance(2000);
+  a.touch(newDoc('Edited in A'));
+  assert.equal(a.activeId(), 'main', 'this tab keeps its own project');
+  assert.equal(JSON.parse(storage.getItem(REGISTRY_KEY)).active, fromB.id, 'touch does not clobber the startup default');
+  assert.equal(createProjects(storage, { now }).active().title, 'From B');
+  a.markBackup(newDoc('Edited in A'));
+  assert.equal(JSON.parse(storage.getItem(REGISTRY_KEY)).active, fromB.id, 'markBackup does not either');
+  assert.equal(JSON.parse(storage.getItem(REGISTRY_KEY)).projects.find(p => p.id === 'main').title, 'Edited in A');
+});

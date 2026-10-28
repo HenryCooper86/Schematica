@@ -6,7 +6,7 @@ import { createAutosave } from '../src/autosave.js';
 import { saveFeedback } from '../src/save-feedback.js';
 import { Store, newDoc } from '../src/state.js';
 
-function setup(t) {
+function setup(t, { onPurge = () => {} } = {}) {
   const values = new Map();
   let blocked = false, reloads = 0, purges = 0, hashClears = 0;
   const storage = { getItem: key => values.get(key) ?? null,
@@ -26,6 +26,8 @@ function setup(t) {
     querySelector(selector) { if (!buttons.has(selector)) buttons.set(selector, element()); return buttons.get(selector); },
     querySelectorAll: () => [] });
   const menu = element(), button = element(), notice = element(), newButton = element();
+  menu.listeners = {};
+  menu.addEventListener = (type, fn) => { menu.listeners[type] = fn; };
   newButton.addEventListener = (event, handler) => { if (event === 'click') newButton.click = handler; };
   const switchButton = { ...element(), dataset: { project: second.id } };
   menu.querySelectorAll = () => [switchButton];
@@ -44,8 +46,8 @@ function setup(t) {
   t.mock.method(globalThis, 'clearTimeout', () => {});
   const ui = initProjects({ projects, store, navigation: { rootDoc: () => store.doc }, autosave,
     getSaveFeedback: () => saveFeedback({ autosave: 'saved', backup: projects.backupState(store.doc) }), save() {},
-    revisions: { purge: async () => { purges++; } }, reload: () => { reloads++; } });
-  return { projects, store, autosave, ui, notice, buttons, switchButton, values, newButton,
+    revisions: { purge: async () => { purges++; onPurge(); } }, reload: () => { reloads++; } });
+  return { projects, store, autosave, ui, notice, buttons, switchButton, values, newButton, menu,
     block: value => { blocked = value; },
     state: () => ({ reloads, purges, hashClears }) };
 }
@@ -89,3 +91,37 @@ for (const action of ['new', 'switch', 'remove']) {
     }
   });
 }
+
+test('a document change while the removed project is being purged does not touch the surviving project', async t => {
+  const h = setup(t, { onPurge: () => h.store.apply(doc => { doc.title = 'Still the doomed board'; }) });
+  h.store.apply(doc => { doc.title = 'Doomed board'; });
+  const survivorId = h.projects.list().find(p => !p.active).id;
+  assert.equal(h.projects.active().title, 'Doomed board');
+  h.ui.open();
+  await h.buttons.get('[data-project-remove]').onclick();
+  assert.equal(h.state().purges, 1);
+  assert.equal(h.projects.activeId(), survivorId);
+  assert.equal(h.projects.list().find(p => p.id === survivorId).title, 'Second', 'the deleted board never wrote its title onto the survivor');
+});
+
+test('arrow keys walk the projects menu; Escape and Tab are left alone', t => {
+  const h = setup(t);
+  const items = [0, 1, 2].map(() => ({ focused: 0, focus() { this.focused++; } }));
+  h.menu.querySelectorAll = () => items;
+  h.ui.open();
+  assert.equal(typeof h.menu.listeners.keydown, 'function');
+  const press = key => { const e = { key, prevented: false, preventDefault() { this.prevented = true; } }; h.menu.listeners.keydown(e); return e; };
+  const focusedCounts = () => items.map(i => i.focused);
+  globalThis.document.activeElement = items[0];
+  assert.equal(press('ArrowDown').prevented, true);
+  assert.deepEqual(focusedCounts(), [0, 1, 0]);
+  globalThis.document.activeElement = items[0];
+  press('ArrowUp');
+  assert.deepEqual(focusedCounts(), [0, 1, 1], 'ArrowUp from the first item wraps to the last');
+  globalThis.document.activeElement = items[2];
+  press('ArrowDown');
+  assert.deepEqual(focusedCounts(), [1, 1, 1], 'ArrowDown from the last item wraps to the first');
+  assert.equal(press('Escape').prevented, false);
+  assert.equal(press('Tab').prevented, false);
+  assert.deepEqual(focusedCounts(), [1, 1, 1]);
+});

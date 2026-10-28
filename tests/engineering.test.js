@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store, addNode, addWire, duplicateItems, newDoc } from '../src/state.js';
 import { deserialize, serialize } from '../src/serialize.js';
-import { interfaceCSV, importInterfaces, engineeringChecks, normalizeEngineering } from '../src/engineering.js';
+import { interfaceCSV, interfaceRows, importInterfaces, engineeringChecks, normalizeEngineering, normalizeSpec } from '../src/engineering.js';
 import { buildClip, readClip, encodeClip, pasteInto } from '../src/clipboard.js';
 import { groupSubsystem, createSubsystemNavigation, subsystemIssues } from '../src/subsystems.js';
 import { reviewFindings, reviewPackage, reviewHTML } from '../src/review.js';
@@ -97,7 +97,11 @@ test('subsystems preserve boundary wiring and nested edits through roundtrip and
 test('subsystem nesting is bounded on import', () => {
   const doc = newDoc(); let d = doc;
   for (let i = 0; i < 10; i++) { const child = newDoc(); d.nodes.push({ id: 'n', kind: 'generic', x: 0, y: 0, subsystem: { doc: child, exposed: [] } }); d = child; }
-  assert.throws(() => deserialize(serialize(doc)), /eight levels/);
+  const { doc: loaded, warnings } = deserialize(serialize(doc));
+  assert.ok(warnings.some(w => /Dropped the subsystem on node "n": .*eight levels/.test(w)), warnings.join(' | '));
+  let depth = 0;
+  for (let d = loaded; d.nodes[0]?.subsystem; d = d.nodes[0].subsystem.doc) depth++;
+  assert.ok(depth <= 9 && depth >= 8, `nesting is cut at the limit, not before (${depth})`);
 });
 test('review exceptions stay stable across movement and expire on engineering changes', () => {
   const { store } = powered(); const f = reviewFindings(store.doc).find(f => !f.rule.startsWith('layout'));
@@ -182,4 +186,29 @@ test('subsystem boundaries beyond the old 24-port cap survive serialization', as
   assert.equal(wrapper.subsystem.exposed.length,40);
   assert.deepEqual(subsystemIssues(wrapper),[]);
   assert.equal(restored.doc.wires.length,40);
+});
+test('re-importing an untouched ICD leaves the board unchanged; a blank direction keeps the arrow', async () => {
+  const { compareBoards } = await import('../src/compare.js');
+  const { store, a, b } = fixture();
+  // The arrow alone carries the direction; the export derives the cell from it.
+  store.doc.wires[0].arrow = 'fwd'; store.doc.wires[0].spec.direction = '';
+  const bare = addWire(store, 'power', { node: a, port: 'vcc' }, { node: b, port: 'vcc' });
+  const before = structuredClone(store.doc);
+  assert.equal(importInterfaces(store.doc, interfaceCSV(store.doc)), 2, 'every row is still matched');
+  assert.deepEqual(compareBoards(before, store.doc).changes, [], 'nothing changed, so nothing is dirty');
+  assert.equal('spec' in store.doc.wires.find(w => w.id === bare), false, 'a wire with no spec gains none');
+  // A changed cell still lands, and a blank direction cell does not delete the arrow.
+  const header = 'id,from,to,bus,direction,voltage,protocol,rate,source';
+  // Rows sort by wire id, and ids are random, so pick the arrowed wire by id.
+  const arrowed = interfaceRows(store.doc).find(r => r.id === store.doc.wires[0].id);
+  const cell = r => [r.id, r.from, r.to, r.bus].map(v => `"${v}"`).join(',');
+  assert.equal(importInterfaces(store.doc, `${header}\n${cell(arrowed)},,"5V",,,`), 1);
+  const w1 = store.doc.wires[0];
+  assert.equal(w1.arrow, 'fwd');
+  assert.equal(w1.spec.voltage, '5V');
+  assert.equal(w1.spec.direction, '');
+  assert.equal(importInterfaces(store.doc, `${header}\n${cell(arrowed)},"to-from","5V",,,`), 1);
+  assert.equal(w1.arrow, 'back', 'a direction cell that differs retypes the arrow');
+  assert.equal(normalizeSpec({}), undefined, 'a spec with nothing in it is no spec');
+  assert.deepEqual(normalizeSpec({ rateBps: 100 }), { direction: '', voltage: '', protocol: '', rate: '', source: '', rateBps: 100 });
 });

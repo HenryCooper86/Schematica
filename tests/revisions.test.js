@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createRevisions, conflictStorage, REVISION_PREFIX } from '../src/revisions.js';
+import { createRevisions, conflictStorage, conflictKeyFor, REVISION_PREFIX } from '../src/revisions.js';
 import { newDoc } from '../src/state.js';
 function memory() { const map = new Map(); return { get length(){return map.size;}, key:i=>[...map.keys()][i], getItem:k=>map.get(k)??null, setItem:(k,v)=>map.set(k,v), removeItem:k=>map.delete(k) }; }
 test('revisions survive another instance and retain the latest 30 snapshots', () => {
@@ -281,4 +281,42 @@ test('a revision at the maximum supported date cannot make the next saved revisi
   const saved = revisions.save(newDoc('Latest work'));
   assert.equal(createRevisions(storage).restore(saved.id).title, 'Latest work');
   assert.ok(Number.isFinite(new Date(saved.at).getTime()));
+});
+
+test('a refused flush keeps a sidecar copy of the latest board as a conflict-local candidate until the conflict is resolved', () => {
+  const storage = memory(), key = 'schematica.autosave';
+  storage.setItem(key, JSON.stringify(newDoc('Original')));
+  const revisions = createRevisions(storage, { conflictKey: conflictKeyFor(key) });
+  let mine = newDoc('Mine');
+  const p = conflictStorage(storage, { getDoc: () => mine, revisions, onConflict() {} });
+  storage.setItem(key, JSON.stringify(newDoc('Theirs')));
+  assert.throws(() => p.setItem(key, JSON.stringify(mine)), /Another tab/);
+  // Edits after the conflict: every flush is refused, but the latest board is kept.
+  mine = newDoc('Mine, edited after the conflict');
+  assert.throws(() => p.setItem(key, JSON.stringify(mine)), /Another tab/);
+  assert.equal(JSON.parse(storage.getItem(key)).title, 'Theirs', 'the other tab\'s board is untouched');
+  const candidate = revisions.list().find(r => r.reason === 'conflict-local' && r.sidecar);
+  assert.ok(candidate, 'the sidecar is listed as a revision candidate');
+  assert.equal(candidate.durable, true);
+  assert.equal(revisions.restore(candidate.id).title, 'Mine, edited after the conflict');
+  // A fresh page (the tab closed without resolving) still finds it.
+  assert.equal(createRevisions(storage, { conflictKey: conflictKeyFor(key) }).list().filter(r => r.sidecar).length, 1);
+  assert.equal(revisions.list().filter(r => r.reason === 'conflict-local').length, 2, 'the snapshot taken at the conflict stays too');
+  p.resolve();
+  assert.equal(storage.getItem(conflictKeyFor(key)), null, 'resolution clears the sidecar');
+  assert.ok(!revisions.list().some(r => r.sidecar));
+  p.setItem(key, JSON.stringify(mine));
+  assert.equal(JSON.parse(storage.getItem(key)).title, 'Mine, edited after the conflict');
+});
+
+test('purging a project removes its conflict sidecar and a corrupt sidecar is ignored', async () => {
+  const storage = memory(), key = 'schematica.autosave.p2';
+  storage.setItem(conflictKeyFor(key), '{not json');
+  const revisions = createRevisions(storage, { project: 'p2', conflictKey: conflictKeyFor(key) });
+  assert.deepEqual(revisions.list(), []);
+  storage.setItem(conflictKeyFor(key), JSON.stringify({ at: 5, text: JSON.stringify(newDoc('Stranded')) }));
+  assert.equal(revisions.list()[0].label, 'Stranded');
+  assert.equal(revisions.list()[0].project, 'p2');
+  await revisions.purge('p2');
+  assert.equal(storage.getItem(conflictKeyFor(key)), null);
 });

@@ -919,3 +919,22 @@ test('two quick shift-clicks toggle the selection twice instead of opening a ren
   assert.equal(editor.hidden, true, 'no rename editor');
   assert.deepEqual([...store.selection], [b]);
 });
+
+test('a wire finish that throws does not wedge the canvas', async () => {
+  const { svg, store, doc, ev, tools } = await setup();
+  const a = addNode(store, 'mcu', 0, 0);
+  const b = addNode(store, 'temp', 300, 0);
+  doc.elementFromPoint = () => portEl(b, 'i2c');
+  svg.dispatch('pointerdown', ev(portEl(a, 'i2c')));
+  assert.ok(tools.ui.wireDraft);
+  const apply = store.apply;
+  store.apply = () => { throw new Error('boom'); };
+  assert.throws(() => svg.dispatch('pointerup', ev(svg)), /boom/);
+  store.apply = apply;
+  assert.equal(tools.ui.wireDraft, null);
+  // The next press still starts a gesture; the stale drag is gone.
+  svg.dispatch('pointerdown', ev(portEl(a, 'i2c')));
+  assert.ok(tools.ui.wireDraft, 'a new draft starts after the failed finish');
+  svg.dispatch('pointerup', ev(svg));
+  assert.equal(store.doc.wires.length, 1);
+});

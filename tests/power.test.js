@@ -442,3 +442,22 @@ test('figures are rounded before the unit is chosen', () => {
   assert.equal(formatHours(0.999), '1');
   assert.equal(formatHours(9.96), '10');
 });
+
+test('two cells on one rail report one runtime between them, with their capacities added', () => {
+  const d = doc(
+    [node('b1', 'battery', { capacity: '2000mAh' }), node('b2', 'battery', { capacity: '2000mAh' }), node('m', 'mcu', { ityp: '100mA' })],
+    [wire('w1', 'power', 'b1', 'out', 'm', 'vcc'), wire('w2', 'power', 'b2', 'out', 'm', 'vcc')],
+  );
+  const row = powerSummary(d).find((r) => r.sources.includes('b1'));
+  assert.deepEqual(row.sources, ['b1', 'b2']);
+  assert.equal(row.runtimes.length, 1, 'one line for the rail, not one per cell');
+  assert.equal(row.runtimes[0].capacityMah, 4000);
+  assert.equal(row.runtimes[0].hours, 40);
+  assert.equal(row.runtimes[0].shared, true);
+  assert.deepEqual(row.runtimes[0].labels, ['b1', 'b2']);
+  assert.equal(row.runtimes[0].label, 'b1 + b2');
+  // A single cell keeps the exact shape it had.
+  const single = powerSummary(doc([node('b', 'battery', { capacity: '2000mAh' }), node('m', 'mcu', { ityp: '100mA' })],
+    [wire('w', 'power', 'b', 'out', 'm', 'vcc')]))[0];
+  assert.deepEqual(single.runtimes, [{ label: 'b', capacityMah: 2000, hours: 20 }]);
+});

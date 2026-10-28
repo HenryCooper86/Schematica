@@ -37,6 +37,7 @@ export class Store {
     this.listeners = new Set();
     this.beforeReplace = new Set();
     this._batchSnap = null;
+    this._applying = false;
     // Bumped by replaceDoc so subscribers can tell "a different board" from
     // "the same board edited" (the assistant clears its thread on the former).
     this.generation = 0;
@@ -59,16 +60,24 @@ export class Store {
   }
 
   apply(fn) {
+    // An apply issued from inside another apply's callback (addNode called
+    // while the outer edit runs) joins the outer edit: the outer snapshot is
+    // its undo step, the outer apply notifies, and an inner throw unwinds the
+    // whole outer edit. Taking its own snapshot would cost two undo steps.
+    if (this._applying) { fn(this.doc); return; }
     // A failed edit must leave no partial mutation, including inside a batch.
     // The batch's own snapshot remains the single undo step for successful edits.
     const snap = structuredClone(this.doc);
     const selection = new Set(this.selection);
+    this._applying = true;
     try {
       fn(this.doc);
     } catch (error) {
       this.doc = snap;
       this.selection = selection;
       throw error;
+    } finally {
+      this._applying = false;
     }
     // An edit may delete what was selected (rewiring a part drops its wires);
     // a stale id would keep Remove enabled for an item that no longer exists.
@@ -283,6 +292,7 @@ export function findItem(doc, id) {
 // and reload would produce instead of relying on JSON.stringify dropping it.
 // `null` is a value and is kept — the properties panel stores it to mean a
 // choice was actively turned off.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 export function updateItem(store, id, props) {
   store.apply((doc) => {
     const found = findItem(doc, id);
@@ -290,6 +300,8 @@ export function updateItem(store, id, props) {
     if (found.type === 'wire' && found.item.spec && Object.hasOwn(props, 'arrow')) found.item.spec.direction = ({ fwd: 'from-to', back: 'to-from', both: 'bidirectional' })[props.arrow] || '';
     const patch = found.type === 'node' ? partChangePatch(found.item, props) : props;
     for (const [key, value] of Object.entries(patch)) {
+      // A patch from a file or a script must not reach the item's prototype.
+      if (UNSAFE_KEYS.has(key)) continue;
       if (value === undefined) delete found.item[key];
       else found.item[key] = value;
     }

@@ -4,7 +4,7 @@
 // active project and reloads the page, so every storage-backed module starts
 // clean on the new project's own slot and history; nothing leaks between them.
 import { toast, escAttr as esc } from './press.js';
-import { tr, onLanguageChange } from '../i18n.js';
+import { tr, onLanguageChange, fmtDate } from '../i18n.js';
 
 export function initProjects({ projects, store, navigation, revisions, autosave, engineering, getSaveFeedback, save, reload = () => location.reload() }) {
   // The button ships in index.html beside the title so the first paint has it.
@@ -15,6 +15,11 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   menu.setAttribute('role', 'menu');
   document.body.append(menu);
   let dismiss = null;
+  // Set once this tab is on its way out of the current project (a switch,
+  // create or remove that reloads the page). Until the reload lands, the
+  // board still in the store belongs to a project that is no longer active,
+  // so its title must not be mirrored onto whichever project became active.
+  let leaving = false;
 
   const label = () => {
     const count = projects.list().length;
@@ -31,7 +36,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
       status.querySelector('small').textContent = feedback.detail;
     }
   };
-  const when = at => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = at => fmtDate(at);
   const backupText = p => {
     const state = projects.backupState(p.active ? navigation.rootDoc() : null, p);
     if (state === 'none') return tr('No file backup');
@@ -52,12 +57,15 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
       return false;
     }
     history.replaceState(null, '', location.pathname + location.search);
+    leaving = true;
     return true;
   };
+  // The action failed after leave(): this tab stays on its project.
+  const stay = error => { leaving = false; toast(error.message); };
   function create() {
     close();
     try { if (!leave()) return; projects.create(tr('Untitled Board')); reload(); }
-    catch (error) { toast(error.message); }
+    catch (error) { stay(error); }
   }
   function open() {
     projects.reload();
@@ -84,7 +92,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
       close();
       if (id === projects.activeId()) return;
       try { if (!leave()) return; projects.switchTo(id); reload(); }
-      catch (error) { toast(error.message); }
+      catch (error) { stay(error); }
     });
     menu.querySelector('[data-project-save]').onclick = () => { close(); button.focus(); save(); };
     menu.querySelector('[data-project-revisions]').onclick = () => { close(); button.focus(); engineering.openRevisions(); };
@@ -102,7 +110,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
         autosave.dispose({ flush: false });
         await revisions.purge(id);
         reload();
-      } catch (error) { toast(error.message); }
+      } catch (error) { stay(error); }
     };
     menu.querySelector(`[data-project="${projects.activeId()}"]`)?.focus();
     setTimeout(() => {
@@ -114,8 +122,18 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   document.getElementById('btn-new').addEventListener('click', create);
   window.addEventListener('resize', close);
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); button.focus(); } });
+  // role="menu" promises arrow-key travel between its items, the same keys
+  // the toolbar's More menu reads; Escape stays with the window handler and
+  // Tab is native.
+  menu.addEventListener('keydown', e => {
+    const items = [...menu.querySelectorAll('button:not([disabled])')];
+    if (!items.length) return;
+    const at = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length].focus(); }
+  });
   // The registry mirrors the open board's title and last edit.
-  store.subscribe(() => { if (!store.isDragging()) { projects.touch(navigation.rootDoc()); label(); } }, { documentOnly: true });
+  store.subscribe(() => { if (!leaving && !store.isDragging()) { projects.touch(navigation.rootDoc()); label(); } }, { documentOnly: true });
   document.addEventListener('schematica:board-saved', () => { projects.markBackup(navigation.rootDoc()); });
   onLanguageChange(label);
   label();

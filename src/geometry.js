@@ -31,9 +31,26 @@ const PORT_GAP_X = 22;
 // Latin text at 5.9–7px per character; a CJK glyph is about 1.9 times that.
 // Pure ASCII returns `.length`, so every English board keeps its geometry.
 const WIDE = /[　-〿぀-ヿ㐀-䶿一-鿿가-힯＀-￯]/u;
+// An emoji-presentation glyph (👟) is about as wide as a CJK glyph. A text-
+// presentation pictograph (®, ☺) stays one unit unless VS16 turns it into an
+// emoji; joiners, variation selectors, skin tones and tags add no glyph of
+// their own, so a joined sequence (👨‍👩‍👧) measures as the one glyph it draws.
+// Text without emoji measures exactly as it did before these rules.
+const EMOJI = /\p{Emoji_Presentation}/u;
+const PICTO = /\p{Extended_Pictographic}/u;
+const EMOJI_EXT = /[‍️⃣\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007F}]/u;
 export function textUnits(s) {
-  let n = 0;
-  for (const ch of String(s ?? '')) n += WIDE.test(ch) ? 1.9 : 1;
+  let n = 0, prev = '';
+  for (const ch of String(s ?? '')) {
+    if (WIDE.test(ch)) n += 1.9;
+    else if (EMOJI_EXT.test(ch)) {
+      if (!(PICTO.test(prev) || EMOJI_EXT.test(prev))) n += 1;
+      else if (ch === '️' && PICTO.test(prev) && !EMOJI.test(prev)) n += 0.9;
+    } else if (EMOJI.test(ch)) n += prev === '‍' ? 0 : 1.9;
+    else if (PICTO.test(ch)) n += prev === '‍' ? 0 : 1;
+    else n += 1;
+    prev = ch;
+  }
   return n;
 }
 
@@ -697,6 +714,17 @@ export function normRect(x1, y1, x2, y2) {
 // onto a non-empty line (`wrapText` always takes an empty line's token
 // verbatim), so the very first token's flag is moot regardless of any
 // leading whitespace in the source.
+// The emoji grapheme starting at code unit `i` of `s`, or '' when the text
+// there is not an emoji-presentation glyph (a text pictograph such as ® stays
+// inside its word). The grapheme keeps joiners, selectors and skin tones.
+function emojiAt(s, i) {
+  const cp = s.codePointAt(i);
+  if (cp < 0xA9) return '';
+  const ch = String.fromCodePoint(cp);
+  if (!EMOJI.test(ch) && !(PICTO.test(ch) && s[i + ch.length] === '️')) return '';
+  return wrapGraphemes.segment(s.slice(i))[Symbol.iterator]().next().value.segment;
+}
+
 function tokenizeForWrap(s) {
   const tokens = [];
   let i = 0;
@@ -709,8 +737,16 @@ function tokenizeForWrap(s) {
       spacePending = false; i++;
       continue;
     }
+    // An emoji is a token of its own, like a CJK glyph, so a line may break
+    // on either side of it instead of carrying the word it is glued to.
+    const emoji = emojiAt(s, i);
+    if (emoji) {
+      tokens.push({ text: emoji, space: spacePending });
+      spacePending = false; i += emoji.length;
+      continue;
+    }
     let j = i;
-    while (j < s.length && !/\s/.test(s[j]) && !WIDE.test(s[j])) j++;
+    while (j < s.length && !/\s/.test(s[j]) && !WIDE.test(s[j]) && !emojiAt(s, j)) j++;
     tokens.push({ text: s.slice(i, j), space: spacePending });
     spacePending = false;
     i = j;
@@ -823,7 +859,7 @@ export function laneSnapPoint(doc, x, y) {
       const cx = z.x + (i + 0.5) * laneW;
       if (Math.abs(x - cx) <= LANE_SNAP) return { x: cx, y };
     } else {
-      const laneH = (z.h - LANE_TITLE_H) / z.lanes.length;
+      const laneH = Math.max(0, z.h - LANE_TITLE_H) / z.lanes.length;
       const i = Math.min(z.lanes.length - 1, Math.floor((y - z.y - LANE_TITLE_H) / laneH));
       const cy = z.y + LANE_TITLE_H + (i + 0.5) * laneH;
       if (Math.abs(y - cy) <= LANE_SNAP) return { x, y: cy };

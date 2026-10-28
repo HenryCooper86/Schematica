@@ -8,7 +8,7 @@ import { securityChecks } from './security-checks.js';
 
 import { nodePart } from './rdk/profiles.js';
 import { checkRdk } from './rdk/checks.js';
-import { busComponents, powerRails, runtimeHours, formatCurrent, formatCapacity, formatHours } from './power.js';
+import { busComponents, powerRails, runtimeHours, railCells, sharedCapacityMah, formatCurrent, formatCapacity, formatHours } from './power.js';
 import { tr } from './i18n.js';
 
 // The comparison form of an I2C address: surrounding whitespace and the case
@@ -291,7 +291,27 @@ export function checkDoc(doc) {
     // The word "continuous" is load-bearing - a board that sleeps between
     // readings runs far longer than this, and the line must not read as a
     // forecast that contradicts the board's own note.
-    for (const source of rail.sources) {
+    const cells = railCells(rail);
+    if (cells.length > 1) {
+      // Several cells on one rail: one line for the pack, with their
+      // capacities added, as the limit check above already words it.
+      const capacityMah = sharedCapacityMah(cells);
+      const hours = runtimeHours(capacityMah, rail.typicalMa);
+      if (hours != null) {
+        const cellNames = cells.map((s) => s.node.label).join(tr(' and '));
+        findings.push({
+          level: 'info',
+          rule: 'battery-runtime',
+          message: doc.engineering?.budget || doc.nodes.some(n => n.budget)
+            ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', { names: cellNames, hours: formatHours(hours), draw })
+            : tr('{names} hold {capacity} between them; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', {
+              names: cellNames, capacity: formatCapacity(capacityMah), draw, hours: formatHours(hours),
+            }),
+          ids: cells.map((s) => s.node.id),
+        });
+      }
+    }
+    for (const source of cells.length > 1 ? [] : rail.sources) {
       if (rail.unknown) continue;
       const hours = runtimeHours(source.currents.capacityMah, rail.typicalMa);
       if (hours == null) continue;

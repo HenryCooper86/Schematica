@@ -8,7 +8,7 @@ import { knownPorts } from './rdk/profiles.js';
 import { BUSES, DEFAULT_BUS } from './buses.js';
 import { PARTS, DISPOSITIONS, CONDITIONS, PORT_ALIASES, KIND_ALIASES } from './palette.js';
 import { newDoc, NODE_STATUSES, NODE_FLAGS, SCHEMA_VERSION } from './state.js';
-import { nodeSize } from './geometry.js';
+import { nodeSize, LANE_MIN } from './geometry.js';
 import { normalizePart, partOf, LIMITS } from './custom.js';
 import { tr, trd } from './i18n.js';
 
@@ -208,11 +208,17 @@ export function deserialize(text, { depth = 0 } = {}) {
     const budget = normalizeBudget(n.budget);
     if (budget) node.budget = budget;
     if (n.subsystem && typeof n.subsystem === 'object' && n.subsystem.doc) {
-      const child = deserialize(JSON.stringify(n.subsystem.doc), { depth: depth + 1 });
-      warnings.push(...child.warnings);
-      node.subsystem = { doc: child.doc, exposed: Array.isArray(n.subsystem.exposed) ? n.subsystem.exposed.slice(0, LIMITS.ports)
-        .filter(r => r && typeof r.port === 'string' && typeof r.node === 'string' && typeof r.childPort === 'string')
-        .map(r => ({ port: str(r.port), node: str(r.node), childPort: str(r.childPort) })) : [] };
+      // One malformed nested document must not reject the whole file: the
+      // card survives as a plain card and the warning names it.
+      let child = null;
+      try { child = deserialize(JSON.stringify(n.subsystem.doc), { depth: depth + 1 }); }
+      catch (error) { warnings.push(tr('Dropped the subsystem on node "{id}": {reason}', { id: n.id, reason: error.message })); }
+      if (child) {
+        warnings.push(...child.warnings);
+        node.subsystem = { doc: child.doc, exposed: Array.isArray(n.subsystem.exposed) ? n.subsystem.exposed.slice(0, LIMITS.ports)
+          .filter(r => r && typeof r.port === 'string' && typeof r.node === 'string' && typeof r.childPort === 'string')
+          .map(r => ({ port: str(r.port), node: str(r.node), childPort: str(r.childPort) })) : [] };
+      }
     }
     doc.nodes.push(node);
   }
@@ -291,6 +297,13 @@ export function deserialize(text, { depth = 0 } = {}) {
         warnings.push(tr('Dropped invalid lanes on swimlane "{id}".', { id: z.id }));
       }
       zone.lanes = lanes.length ? lanes : [tr('Lane {n}', { n: 1 })];
+      // A lane body shorter than the title band would render with a negative
+      // height; the editor never makes one smaller than LANE_MIN either.
+      if (zone.w < LANE_MIN.w || zone.h < LANE_MIN.h) {
+        warnings.push(tr('Enlarged swimlane "{id}" to its minimum size.', { id: z.id }));
+        zone.w = Math.max(zone.w, LANE_MIN.w);
+        zone.h = Math.max(zone.h, LANE_MIN.h);
+      }
     }
     if (lock(z.locked, z.id)) zone.locked = true;
     doc.zones.push(zone);
