@@ -60,7 +60,6 @@
 .guide-content details { border-bottom: 1px solid var(--line); padding: 16px 0; }
 .guide-content summary { cursor: pointer; font-weight: 600; }
 .guide-content details p { margin: 12px 0 0; color: var(--muted); }
-.guide-resource-links li { margin: 10px 0; }
 .guide-footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 24px; display: flex; justify-content: space-between; }
 .guide-skip { position: fixed; top: 8px; left: 20px; padding: 8px 12px; z-index: 3; color: var(--text); background: var(--bg1); border: 1px solid var(--accent); transform: translateY(-160%); }
 .guide-skip:focus { transform: none; }
