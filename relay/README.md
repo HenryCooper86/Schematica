@@ -59,7 +59,11 @@ Plain-text variables in `wrangler.jsonc`:
 - `UPSTREAMS` — comma-separated hosts the relay may forward to
   (default `ollama.com,api.moonshot.ai`). Anything else is answered 404.
 - `ORIGINS` — sites allowed to call it from a browser: `*` (default) or a
-  comma-separated list such as `https://henrycooper86.github.io`.
+  comma-separated list such as `https://henrycooper86.github.io`. A list
+  also refuses callers that send no `Origin` header (curl, scripts), so the
+  relay's quota is spent only by the listed sites. The worker does no rate
+  limiting of its own; add a Cloudflare rate-limiting rule on its route if
+  the free-tier quota matters.
 
 ## Test locally
 

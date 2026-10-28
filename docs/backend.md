@@ -107,6 +107,18 @@ and keep its upstream Host header equal to the website hostname. Set:
 | `AI_BASE_URLS` | Empty | Comma-separated additional trusted provider base URLs. |
 | `CVE_SOURCE_URL` | Empty | A private CVE database as a URL template containing `{id}`, such as `http://cve.internal.example:8080/api/v1/cves/{id}`. When set, the site's **Build from a source → CVE id** in the Assistant panel asks this server at `/api/cve/{id}` first and falls back to CVE.org and NVD for ids the database does not hold. The browser never sees the upstream address. |
 | `CVE_SOURCE_HEADERS` | Empty | A JSON object of request headers the database needs, such as `{"x-cve-api-token":"…","x-cve-actor":"schematica"}`. The token stays on the server. |
+| `SCHEMATICA_RELEASE` | Empty | The full commit of a deployed release; the deploy script passes it as a build argument so assets are served under an immutable `r/<commit>/` path. Leave empty for local runs. |
+| `SCHEMATICA_TEAM_DIR`, `SCHEMATICA_TEAM_IDENTITIES` | Empty | Enable shared team reviews; both are required together and must point outside the repository. See [team reviews](team-reviews.md). |
+
+Every response carries `X-Frame-Options: DENY`, a `Content-Security-Policy`
+of `frame-ancestors 'none'; base-uri 'none'; object-src 'none'`, a
+`Permissions-Policy` that allows only the microphone (the recorder's
+narration) and, on an `https` origin, `Strict-Transport-Security`. The
+proxied endpoints (`/api/ai`, `/api/web`, `/api/cve`) share 16 upstream
+slots, at most 8 per client address (the forwarded address behind the
+reverse proxy); a slot is taken only once the request body has been read,
+so a stalled upload holds a socket until the 30 s request timeout, not a
+slot. A caller that exceeds either limit receives `429` with `Retry-After`.
 
 A server-configured CVE database powers **Build from a source → CVE id** in the Assistant panel without the
 assistant. Set `CVE_SOURCE_URL` to a template such as

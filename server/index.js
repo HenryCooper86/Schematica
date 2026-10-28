@@ -132,7 +132,7 @@ const CVE_BODY_LIMIT = 4 * 1024 * 1024;
 export function createAppServer({
   teamService = null, root = ROOT, fetchImpl = globalThis.fetch, baseUrls = DEFAULT_BASE_URLS, webFetch = fetchPublicSource,
   publicOrigin = '', maxBodyBytes = 8 * 1024 * 1024, timeoutMs = 120_000, idleTimeoutMs = 120_000, maxConcurrent = 16,
-  cveSource = null, release = '',
+  maxPerClient = 8, cveSource = null, release = '',
 } = {}) {
   const allowed = baseUrls.map(parseBase);
   // A deployed release serves its scripts, styles and vendor files under
@@ -148,11 +148,33 @@ export function createAppServer({
   if (publicUrl && (!['https:', 'http:'].includes(publicUrl.protocol) || publicUrl.username || publicUrl.password
     || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash)) throw new Error('PUBLIC_ORIGIN must be a website origin, such as https://schematica.example.com.');
   let active = 0;
+  // Upstream work (a provider stream, a source fetch, a CVE lookup) takes a
+  // slot only once the request is fully read, so a caller that stalls its
+  // body holds a socket, which the request timeout closes, not a slot. A
+  // per-client cap keeps one caller from taking every slot with cheap
+  // requests; behind the reverse proxy the client is the forwarded address.
+  const perClient = new Map();
+  const clientOf = (req) => (publicUrl && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
+  const claim = (req, res, message) => {
+    const client = clientOf(req);
+    const mine = perClient.get(client) || 0;
+    if (active >= maxConcurrent || mine >= maxPerClient) { res.setHeader('retry-after', '5'); throw error(429, message); }
+    active++; perClient.set(client, mine + 1);
+    return () => { active--; const left = perClient.get(client) - 1; if (left > 0) perClient.set(client, left); else perClient.delete(client); };
+  };
   const publicRoot = realpath(root);
 
   const server = createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'same-origin');
+    // The app never runs inside another site's frame (its own report preview
+    // is an srcdoc frame, which inherits this policy without being blocked
+    // by it). The recorder asks for the microphone; nothing uses the camera
+    // or location.
+    res.setHeader('x-frame-options', 'DENY');
+    res.setHeader('content-security-policy', "frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+    res.setHeader('permissions-policy', 'camera=(), geolocation=(), microphone=(self)');
+    if (publicUrl?.protocol === 'https:') res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
     try {
       // Never trust forwarded Host/Origin headers. A public deployment has
       // an explicitly configured origin; local mode accepts loopback hosts.
@@ -160,6 +182,9 @@ export function createAppServer({
       const localHosts = ['localhost', '127.0.0.1', '[::1]'].map((h) => `${h}:${req.socket.localPort}`);
       if (publicUrl ? host !== publicUrl.host : !localHosts.includes(host)) throw error(421, 'This host is not configured. Set PUBLIC_ORIGIN for public deployments.');
       const origin = publicUrl?.origin || `http://${host}`;
+      // A target that does not start with a single slash is not a path on
+      // this site: "//host/x" would parse as a different authority.
+      if (!/^\/(?!\/)/.test(req.url)) throw error(404, 'Not found.');
       const url = new URL(req.url, origin);
 
       if (url.pathname === '/api/team' || url.pathname.startsWith('/api/team/')) {
@@ -173,7 +198,8 @@ export function createAppServer({
 
       if (url.pathname.startsWith('/api/cve/')) {
         if (req.method !== 'GET') throw error(405, 'Only GET is supported.');
-        if ((req.headers.origin && req.headers.origin !== origin)
+        if (req.headers['x-schematica-client'] !== '1'
+          || (req.headers.origin && req.headers.origin !== origin)
           || (req.headers['sec-fetch-site'] && !['same-origin', 'none'].includes(req.headers['sec-fetch-site']))) {
           throw error(403, 'Use the CVE lookup from this website. Cross-origin API access is not enabled.', POLICY_CODE);
         }
@@ -182,8 +208,7 @@ export function createAppServer({
         let id;
         try { id = decodeURIComponent(url.pathname.slice('/api/cve/'.length)).toUpperCase(); } catch { id = ''; }
         if (!CVE_ID.test(id) || url.search) throw error(400, 'Ask for one CVE id, such as /api/cve/CVE-2021-44228.');
-        if (active >= maxConcurrent) { res.setHeader('retry-after', '5'); throw error(429, 'The server is busy. Try again shortly.'); }
-        active++;
+        const release = claim(req, res, 'The server is busy. Try again shortly.');
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), CVE_TIMEOUT_MS);
         const disconnected = () => controller.abort();
@@ -206,7 +231,7 @@ export function createAppServer({
           res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
           res.end(text);
         } finally {
-          clearTimeout(timer); req.off('aborted', disconnected); res.off('close', disconnected); active--;
+          clearTimeout(timer); req.off('aborted', disconnected); res.off('close', disconnected); release();
         }
         return;
       }
@@ -219,8 +244,7 @@ export function createAppServer({
           throw error(403, 'Use the assistant from this website. Cross-origin API access is not enabled.', POLICY_CODE);
         }
         if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw error(415, 'Use application/json for source requests.');
-        if (active >= maxConcurrent) { res.setHeader('retry-after', '5'); throw error(429, 'The assistant server is busy. Try again shortly.'); }
-        active++;
+        let release = null;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), WEB_TIMEOUT_MS);
         const disconnected = () => controller.abort();
@@ -228,6 +252,7 @@ export function createAppServer({
         try {
           const body = JSON.parse((await readBody(req, 8192, controller.signal)).toString('utf8'));
           if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => k !== 'url')) throw error(400, 'A source request contains only a URL.');
+          release = claim(req, res, 'The assistant server is busy. Try again shortly.');
           const source = await webFetch(body.url, { signal: controller.signal });
           if (res.destroyed) return;
           res.writeHead(200, { 'content-type':'application/json', 'cache-control':'no-store' });
@@ -237,7 +262,7 @@ export function createAppServer({
           if (controller.signal.aborted) throw error(504, 'Source request timed out.');
           throw err;
         } finally {
-          clearTimeout(timer); req.off('aborted', disconnected); res.off('close', disconnected); active--;
+          clearTimeout(timer); req.off('aborted', disconnected); res.off('close', disconnected); release?.();
         }
         return;
       }
@@ -252,8 +277,7 @@ export function createAppServer({
         const target = targetFor(req, allowed);
         if (req.method === 'POST' && !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw error(415, 'Use application/json for assistant requests.');
         if (req.method === 'POST' && !req.headers.authorization && !req.headers['x-api-key']) throw error(401, 'Enter your provider API key in assistant settings.');
-        if (active >= maxConcurrent) { res.setHeader('retry-after', '5'); throw error(429, 'The assistant server is busy. Try again shortly.'); }
-        active++;
+        let release = null;
         const controller = new AbortController();
         let timedOut = false;
         // A total cap covers reading the body and waiting for the provider's
@@ -266,6 +290,7 @@ export function createAppServer({
         res.on('close', disconnected);
         try {
           const body = req.method === 'POST' ? await readBody(req, maxBodyBytes, controller.signal) : undefined;
+          release = claim(req, res, 'The assistant server is busy. Try again shortly.');
           const headers = new Headers({ 'user-agent': 'Schematica' });
           for (const name of FORWARD_HEADERS) if (req.headers[name]) headers.set(name, req.headers[name]);
           const upstream = await fetchImpl(target, { method: req.method, headers, body, redirect: 'manual', signal: controller.signal });
@@ -294,7 +319,7 @@ export function createAppServer({
           clearTimeout(timer);
           req.off('aborted', disconnected);
           res.off('close', disconnected);
-          active--;
+          release?.();
         }
         return;
       }
@@ -307,6 +332,9 @@ export function createAppServer({
       }
       let pathname;
       try { pathname = decodeURIComponent(url.pathname); } catch { throw error(400, 'Invalid URL.'); }
+      // resolve() would collapse an empty segment and let a doubled slash
+      // reach the committed runtime.js past the override above.
+      if (pathname.includes('//')) throw error(404, 'Not found.');
       let immutable = false;
       const versioned = releasePrefix ? pathname.match(RELEASE_PATH) : null;
       if (versioned) {
@@ -350,6 +378,8 @@ export function createAppServer({
       else if (rewrittenPage) res.end(pageFor(await readFile(path, 'utf8')));
       else await pipeline(createReadStream(path), res);
     } catch (err) {
+      // A refusal carries its status; anything else is a fault worth a log line.
+      if (!err.status) console.error(err);
       if (res.headersSent || res.destroyed) res.destroy();
       else json(res, err.status || 500, err.status ? err.message : 'The server could not complete the request.', err.status ? err.code : undefined);
     }
@@ -375,7 +405,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   });
   const host = process.env.HOST || '127.0.0.1';
   server.listen(port, host, () => console.log(`Schematica listening at ${process.env.PUBLIC_ORIGIN || `http://localhost:${port}`}`));
-  const shutdown = () => { server.close(() => teamService?.close()); setTimeout(() => process.exit(0), 10_000).unref(); };
+  // A stream still open after the grace period would otherwise exit with the
+  // team service's lock file in place and block the next start.
+  const shutdown = () => {
+    let closing = null;
+    const closeTeam = () => (closing ??= Promise.resolve(teamService?.close()).catch((err) => console.error(err)));
+    server.close(closeTeam);
+    setTimeout(() => closeTeam().finally(() => process.exit(0)), 10_000).unref();
+  };
   process.once('SIGTERM', shutdown);
   process.once('SIGINT', shutdown);
 }

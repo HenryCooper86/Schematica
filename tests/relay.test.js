@@ -73,8 +73,11 @@ test('UPSTREAMS and ORIGINS narrow what the relay serves', async () => {
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get('access-control-allow-origin'), 'https://allowed.example');
   const curl = await handle(new Request('https://relay.example/ollama.com/v1/models'), env, fakeUpstream(calls));
-  assert.equal(curl.status, 200, 'a caller without an Origin (curl, a script) is not a CORS request');
-  const kimi = await handle(new Request('https://relay.example/api.moonshot.ai/v1/models'), env, fakeUpstream(calls));
+  assert.equal(curl.status, 403, 'a strict list also refuses a caller without an Origin (curl, a script)');
+  const open = await handle(new Request('https://relay.example/ollama.com/v1/models'), { UPSTREAMS: 'ollama.com' }, fakeUpstream(calls));
+  assert.equal(open.status, 200, 'with ORIGINS=* a caller without an Origin is served and needs no CORS header');
+  assert.equal(open.headers.get('access-control-allow-origin'), null);
+  const kimi = await handle(new Request('https://relay.example/api.moonshot.ai/v1/models', { headers: { origin: 'https://allowed.example' } }), env, fakeUpstream(calls));
   assert.equal(kimi.status, 404, 'a host outside UPSTREAMS is refused');
   assert.equal(calls.length, 2);
 });

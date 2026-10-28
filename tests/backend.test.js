@@ -162,6 +162,51 @@ test('request limits and timeouts free the connection slot', async (t) => {
   assert.equal((await request(TARGET, POST)).status, 200);
 });
 
+test('every response carries the framing, sniffing and permissions headers; HSTS only on an https origin', async (t) => {
+  const { origin } = await start(t);
+  for (const path of ['/', '/src/ai/runtime.js', '/api/ai', '/nope']) {
+    const res = await fetch(origin + path);
+    assert.equal(res.headers.get('x-frame-options'), 'DENY', path);
+    assert.equal(res.headers.get('content-security-policy'), "frame-ancestors 'none'; base-uri 'none'; object-src 'none'", path);
+    assert.equal(res.headers.get('permissions-policy'), 'camera=(), geolocation=(), microphone=(self)', path);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(res.headers.get('strict-transport-security'), null, 'a local http origin is never pinned to https');
+  }
+  const secure = createAppServer({ publicOrigin: 'https://schematica.example.com' });
+  secure.listen(0, '127.0.0.1');
+  await once(secure, 'listening');
+  t.after(() => new Promise((r) => { secure.close(r); secure.closeAllConnections(); }));
+  const pinned = await new Promise((resolve, reject) => {
+    const req = httpRequest({ host: '127.0.0.1', port: secure.address().port, path: '/healthz', headers: { host: 'schematica.example.com' } }, (res) => { res.resume(); res.on('end', () => resolve(res.headers['strict-transport-security'])); });
+    req.on('error', reject); req.end();
+  });
+  assert.equal(pinned, 'max-age=31536000; includeSubDomains');
+});
+
+test('a doubled slash cannot reach the committed runtime module past the override', async (t) => {
+  const { origin } = await start(t);
+  assert.equal((await fetch(`${origin}/src//ai/runtime.js`)).status, 404);
+  assert.equal((await fetch(`${origin}//index.html`)).status, 404);
+  assert.match(await (await fetch(`${origin}/src/ai/runtime.js`)).text(), /BACKEND = true/);
+});
+
+test('one client cannot take every upstream slot while others are served', async (t) => {
+  const held = [];
+  let holding = true;
+  const { request } = await start(t, { maxConcurrent: 4, maxPerClient: 2, fetchImpl: () => (holding ? new Promise((resolve) => held.push(resolve)) : Response.json({ ok: true })) });
+  const first = request(TARGET, POST), second = request(TARGET, POST);
+  while (held.length < 2) await new Promise((resolve) => setImmediate(resolve));
+  const third = await request(TARGET, POST);
+  assert.equal(third.status, 429, 'the same client is capped below the global limit');
+  assert.equal(third.headers.get('retry-after'), '5');
+  assert.equal(held.length, 2, 'the refused request never reached the provider');
+  holding = false;
+  for (const resolve of held) resolve(Response.json({ ok: true }));
+  assert.equal((await first).status, 200);
+  assert.equal((await second).status, 200);
+  assert.equal((await request(TARGET, POST)).status, 200, 'the slots are released');
+});
+
 test('the server marks its own refusals so the panel does not blame the key', async (t) => {
   const { request, origin } = await start(t, { fetchImpl: async () => Response.json({ ok: true }) });
   assert.equal(POLICY_CODE, CLIENT_POLICY_CODE, 'both sides agree on the code');
@@ -310,7 +355,11 @@ test('the CVE proxy forwards one id to the configured source with its headers, h
   t.after(() => new Promise((r) => { server.close(r); server.closeAllConnections(); }));
   const origin = `http://127.0.0.1:${server.address().port}`;
 
-  const ok = await fetch(`${origin}/api/cve/cve-2026-74669`);
+  const bare = await fetch(`${origin}/api/cve/cve-2026-74669`);
+  assert.equal(bare.status, 403, 'a request without the site marker (curl, another site) cannot read the private database');
+  assert.equal((await bare.json()).error.code, POLICY_CODE);
+  const marked = { headers: { 'x-schematica-client': '1' } };
+  const ok = await fetch(`${origin}/api/cve/cve-2026-74669`, marked);
   assert.equal(ok.status, 200);
   assert.equal((await ok.json()).cve.cve_id, 'CVE-2026-74669');
   assert.equal(seen[0].url, 'http://cve.internal.example:8080/api/v1/cves/CVE-2026-74669', 'the id is upper-cased and placed in the template');
@@ -318,18 +367,18 @@ test('the CVE proxy forwards one id to the configured source with its headers, h
   assert.equal(seen[0].headers['x-cve-actor'], 'supervisor');
   assert.equal(seen[0].redirect, 'error', 'redirects are not followed');
 
-  const missing = await fetch(`${origin}/api/cve/CVE-2000-0001`);
+  const missing = await fetch(`${origin}/api/cve/CVE-2000-0001`, marked);
   assert.equal(missing.status, 404);
   assert.match((await missing.json()).error.message, /has no record for CVE-2000-0001/);
 
-  const bad = await fetch(`${origin}/api/cve/not-an-id`);
+  const bad = await fetch(`${origin}/api/cve/not-an-id`, marked);
   assert.equal(bad.status, 400);
-  const malformed = await fetch(`${origin}/api/cve/%E0`);
+  const malformed = await fetch(`${origin}/api/cve/%E0`, marked);
   assert.equal(malformed.status, 400, 'a malformed percent-escape is a bad request, not a crash');
   assert.match((await malformed.json()).error.message, /Ask for one CVE id/);
-  const withQuery = await fetch(`${origin}/api/cve/CVE-2026-74669?x=1`);
+  const withQuery = await fetch(`${origin}/api/cve/CVE-2026-74669?x=1`, marked);
   assert.equal(withQuery.status, 400, 'a query string is refused');
-  const post = await fetch(`${origin}/api/cve/CVE-2026-74669`, { method: 'POST' });
+  const post = await fetch(`${origin}/api/cve/CVE-2026-74669`, { method: 'POST', ...marked });
   assert.equal(post.status, 405);
 
   const runtime = await (await fetch(`${origin}/src/ai/runtime.js`)).text();
@@ -346,8 +395,9 @@ test('the CVE proxy is absent until a source is configured, and refuses cross-or
     const req = httpRequest({ host: '127.0.0.1', port: none.address().port, path: '/api/cve/CVE-2021-44228', method: 'GET', headers: { host, ...headers } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
     req.on('error', reject); req.end();
   });
-  assert.equal(await call({}), 404, 'no source configured');
-  assert.equal(await call({ origin: 'https://evil.example' }), 403, 'cross-origin blocked even with no source');
+  assert.equal(await call({ 'x-schematica-client': '1' }), 404, 'no source configured');
+  assert.equal(await call({}), 403, 'the site marker is required even with no source');
+  assert.equal(await call({ 'x-schematica-client': '1', origin: 'https://evil.example' }), 403, 'cross-origin blocked even with no source');
   const runtime = await new Promise((resolve, reject) => {
     const req = httpRequest({ host: '127.0.0.1', port: none.address().port, path: '/src/ai/runtime.js', method: 'GET', headers: { host } }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => resolve(b)); });
     req.on('error', reject); req.end();

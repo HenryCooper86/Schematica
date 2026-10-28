@@ -2,7 +2,9 @@
 // requests to model APIs that refuse browser calls. ollama.com answers a CORS
 // preflight with 405 and api.moonshot.ai with no allow-origin header, so a
 // page on GitHub Pages cannot reach them; this worker adds the headers and
-// passes everything else through, streaming included.
+// passes everything else through, streaming included. It adds no rate
+// limiting of its own: put a Cloudflare rate-limiting rule in front of the
+// worker route if the quota matters.
 //
 //   https://<worker>/ollama.com/api/chat        -> https://ollama.com/api/chat
 //   https://<worker>/api.moonshot.ai/v1/models  -> https://api.moonshot.ai/v1/models
@@ -18,13 +20,15 @@ const RETURN_HEADERS = ['content-type', 'content-length', 'retry-after', 'x-requ
 
 const list = (s, fallback) => String(s ?? fallback).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
-// The allow-origin header for this request, or null when the origin is not
-// welcome (a non-browser caller sends no Origin and needs none).
+// The allow-origin header for this request: null for a caller without an
+// Origin when any origin is welcome (no CORS header is needed), undefined
+// when the caller is refused. A strict ORIGINS list is an abuse control, so
+// it also refuses callers that present no Origin at all (curl, scripts).
 function allowOrigin(request, env) {
   const origin = request.headers.get('origin');
-  if (!origin) return null;
   const allowed = list(env.ORIGINS, '*');
-  if (allowed.includes('*') || allowed.includes(origin.toLowerCase())) return origin;
+  if (allowed.includes('*')) return origin || null;
+  if (origin && allowed.includes(origin.toLowerCase())) return origin;
   return undefined;
 }
 

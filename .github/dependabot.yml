@@ -1,0 +1,8 @@
+# Keeps the actions the workflows pin up to date; the application itself has
+# no package dependencies to track.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

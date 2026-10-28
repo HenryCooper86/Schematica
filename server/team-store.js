@@ -23,9 +23,23 @@ export async function privatePath(path, root, {directory = false} = {}) {
   return actual;
 }
 
-async function acquireServiceLock(directory) {
+// A lock whose process is gone (a forced exit, an OOM kill, a container
+// stopped mid-stream) would otherwise keep the service from ever starting.
+async function lockIsStale(path) {
+  let pid;
+  try { pid = Number(JSON.parse(await readFile(path, 'utf8'))?.pid); } catch { return false; }
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return false; } catch (error) { return error.code === 'ESRCH'; }
+}
+
+async function acquireServiceLock(directory, retried = false) {
   const path = join(directory, 'service.lock');
-  const handle = await open(path, 'wx', 0o600);
+  let handle;
+  try { handle = await open(path, 'wx', 0o600); } catch (error) {
+    if (error.code !== 'EEXIST' || retried || !(await lockIsStale(path))) throw error;
+    await unlink(path).catch(() => {});
+    return acquireServiceLock(directory, true);
+  }
   try {
     await handle.writeFile(JSON.stringify({pid: process.pid, createdAt: new Date().toISOString()}));
     await handle.sync();

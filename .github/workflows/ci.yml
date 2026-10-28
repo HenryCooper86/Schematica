@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# The jobs only read the repository; deploys run in their own workflows.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-22.04
@@ -129,7 +133,7 @@ jobs:
         id: firefox
         with:
           firefox-version: latest
-      - uses: browser-actions/setup-geckodriver@latest
+      - uses: browser-actions/setup-geckodriver@v1.7.2
         with:
           token: ${{ github.token }}
       - name: Native Firefox workflows
