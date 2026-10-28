@@ -22,6 +22,21 @@ const DISCLAIMER = 'Reconstructed from a log. Steps are what the log recorded, n
 
 function text(value) { return String(value ?? '').trim(); }
 
+// A log's timestamp. A number is epoch milliseconds, or epoch seconds when
+// it is below 1e11 (as milliseconds that would be a date before 1973, which
+// no log means). A string is anything Date.parse reads, with one correction:
+// a date-time that names no zone is read as UTC, because every label on the
+// replay says UTC, where Date.parse would use the browser's zone. A string
+// with no four-digit year is refused: Date.parse would invent one ("Mar 11
+// 09:40:00" becomes 2001).
+const ZONELESS = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+export function parseTimestamp(raw) {
+  if (typeof raw === 'number') return Math.abs(raw) < 1e11 ? raw * 1000 : raw;
+  const value = text(raw);
+  if (!/\d{4}/.test(value)) return NaN;
+  return Date.parse(ZONELESS.test(value) ? `${value.replace(' ', 'T')}Z` : value);
+}
+
 // Lay a reconstructed board out for reading: columns by how many hops a
 // part is from where the activity starts (the attacker on the left, what it
 // reaches directly next, what those reach further right), each column
@@ -130,10 +145,9 @@ export function parseIncidentLog(input) {
   }
   const actions = rawActions.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw Error(`Action ${i + 1} is not an object.`);
-    // A board stores epoch milliseconds, so a log may give them as numbers
-    // as well as any date string Date.parse reads.
-    const raw = entry.ts ?? entry.time ?? entry.timestamp;
-    const ts = typeof raw === 'number' ? raw : Date.parse(text(raw));
+    // A board stores epoch milliseconds; see parseTimestamp for what a log
+    // may give instead.
+    const ts = parseTimestamp(entry.ts ?? entry.time ?? entry.timestamp);
     if (!validTime(ts)) throw Error(`Action ${i + 1} has no valid timestamp.`);
     const actor = text(entry.actor || entry.from) || 'actor';
     const action = text(entry.action || entry.event || entry.type) || 'action';

@@ -71,3 +71,15 @@ test('document import issues follow the interface language', async () => {
     setLang('en');
   }
 });
+test('selectedDocumentText resolves one selected name and refuses an ambiguous one', async () => {
+  const { selectedDocumentText } = await import('../src/ai/documents.js');
+  const docs = [
+    { id: 'a', name: 'log.json', size: 10, text: 'first' },
+    { id: 'b', name: 'log.json', size: 20, text: 'second' },
+    { id: 'c', name: 'other.json', size: 5, text: 'third' },
+  ];
+  assert.equal(selectedDocumentText(docs, new Set(['a', 'c']), 'log.json'), 'first');
+  assert.equal(selectedDocumentText(docs, new Set(['b']), 'log.json'), 'second', 'only selected documents count');
+  assert.equal(selectedDocumentText(docs, new Set(['a']), 'missing.json'), null);
+  assert.throws(() => selectedDocumentText(docs, new Set(['a', 'b']), 'log.json'), /two selected documents are named "log\.json".*10 bytes.*20 bytes/i);
+});

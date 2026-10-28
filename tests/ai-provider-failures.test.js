@@ -121,3 +121,12 @@ for (const provider of ['kimi', 'openai']) {
     await assert.rejects(() => p.chat(args), (e) => e.code === 'network' && /relay/i.test(e.hint) && /Base URL/.test(e.hint));
   });
 }
+
+test('an HTTP error message is capped at 500 characters whatever shape the body takes', async () => {
+  const { mapHttpError } = await import('../src/ai/providers/errors.js');
+  const long = 'x'.repeat(5000);
+  assert.equal(mapHttpError(400, JSON.stringify({ error: { message: long } }), 'P').message.length, 500);
+  assert.equal(mapHttpError(400, JSON.stringify({ error: { nested: long } }), 'P').message.length, 500);
+  assert.equal(mapHttpError(500, long, 'P').message.length <= 500, true);
+  assert.equal(mapHttpError(400, JSON.stringify({ error: 'short' }), 'P').message, 'short');
+});

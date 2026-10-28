@@ -77,6 +77,18 @@ export async function importDocuments(files, { existing = [], extractBinary, sig
   }
   return { documents, issues };
 }
+// The full text of the one selected document with this name, for tools that
+// read a whole file. Two selected files may share a name (the same report
+// from two folders); the wrong one must not be read silently, so that case
+// is refused and the message names what collided. Read by the model, not
+// the user, so it is not translated.
+export function selectedDocumentText(documents, selected, name) {
+  const matches = documents.filter(d => selected.has(d.id) && d.name === name);
+  if (matches.length > 1) {
+    throw Error(`${matches.length === 2 ? 'Two' : matches.length} selected documents are named "${name}" (${matches.map(d => `${d.size} bytes`).join(', ')}). Ask the user to deselect all but one, then call again.`);
+  }
+  return matches[0]?.text ?? null;
+}
 const encoded = value => JSON.stringify(value).replace(/[<>&]/g, c => ({ '<':'\\u003c', '>':'\\u003e', '&':'\\u0026' })[c]);
 export function documentContext(documents) {
   if (!documents.length) return { text: '', entries: [], totalChars: 0 };

@@ -1504,6 +1504,7 @@ export default {
   'The thread is too long for the model; start a new thread.': '对话过长，超出模型限制；请开始新对话。',
   'The model declined this request.': '模型拒绝了此请求。',
   'The request failed.': '请求失败。',
+  'The provider sent a malformed tool call index.': '服务商发送了格式错误的工具调用索引。',
   '{in} in · {out} out': '输入 {in} · 输出 {out}',
   ' · {n} cached': ' · 缓存 {n}',
   ' · ≈ ${cost} (estimate)': ' · 约 ${cost}（估算）',

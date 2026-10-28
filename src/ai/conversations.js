@@ -5,6 +5,11 @@ export const CONVERSATION_PREFIX = 'schematica.ai.conversation.';
 export const ACTIVE_CONVERSATION_KEY = 'schematica.ai.active-conversation';
 const LEGACY_KEY = 'schematica.ai.thread';
 const ROLES = new Set(['user', 'assistant', 'status', 'error']);
+// Bounds on what one browser archives: a record is re-serialised on every
+// debounced save during streaming, and the archive is re-read on open.
+export const MAX_VISIBLE = 200;
+export const MAX_TEXT = 20000;
+export const MAX_CONVERSATIONS = 50;
 const USAGE = ['input', 'output', 'cacheRead', 'cacheWrite'];
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9-]{1,100}$/.test(id);
 const timestamp = value => Number.isFinite(value) && Math.abs(value) <= 8.64e15 ? value : 0;
@@ -20,7 +25,7 @@ function normalize(value) {
     draft: typeof value.draft === 'string' ? value.draft : '',
     // A reopened conversation has no authority over old board IDs or undo
     // snapshots. Provider payloads, keys and attachment bytes are not archived.
-    visible: value.visible.map(({ role, text }) => ({ role, text })),
+    visible: value.visible.slice(-MAX_VISIBLE).map(({ role, text }) => ({ role, text: text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) : text })),
     totals: Object.fromEntries(USAGE.map(key => [key, Number.isFinite(value.totals?.[key]) && value.totals[key] >= 0 ? value.totals[key] : 0])),
   };
   record.title = title(record);
@@ -29,6 +34,9 @@ function normalize(value) {
 
 // One key per conversation avoids replacing another tab's independent sessions.
 // Quota failures retain every old record and the new content in this tab's memory.
+// `memory` is the index: refreshed from storage when the archive is listed or
+// the active conversation reopened, not on every save (which streaming calls
+// every few hundred milliseconds) or get.
 export function createConversationStore(storage) {
   let memory = new Map(), active = null, readFailed = false, metadataFailed = false;
   const unsaved = new Set();
@@ -49,7 +57,19 @@ export function createConversationStore(storage) {
       memory = disk; readFailed = false;
     } catch { readFailed = true; }
   }
-  const get = id => { refresh(); const value = memory.get(id); return value ? structuredClone(value) : null; };
+  const get = id => { const value = memory.get(id); return value ? structuredClone(value) : null; };
+  // Beyond the cap the least recently updated records go, never the one
+  // just saved. Memory may lag another tab, which evicts on its own saves.
+  function evict(keep) {
+    if (memory.size <= MAX_CONVERSATIONS) return;
+    const stale = [...memory.values()].filter(value => value.id !== keep)
+      .sort((a, b) => a.updatedAt - b.updatedAt || a.id.localeCompare(b.id))
+      .slice(0, memory.size - MAX_CONVERSATIONS);
+    for (const old of stale) {
+      try { storage?.removeItem(CONVERSATION_PREFIX + old.id); } catch { metadataFailed = true; continue; }
+      memory.delete(old.id); unsaved.delete(old.id);
+    }
+  }
   function activate(id) {
     active = id;
     try {
@@ -71,6 +91,7 @@ export function createConversationStore(storage) {
       storage.setItem(CONVERSATION_PREFIX + record.id, JSON.stringify(record));
       unsaved.delete(record.id);
     } catch { unsaved.add(record.id); }
+    evict(record.id);
     activate(record.id);
     return structuredClone(record);
   }
@@ -85,7 +106,7 @@ export function createConversationStore(storage) {
   } catch { readFailed = true; }
   return {
     get, save, activate,
-    current: () => get(active),
+    current: () => { refresh(); return get(active); },
     clearActive: () => activate(null),
     list() { refresh(); return [...memory.values()].sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)).map(value => structuredClone(value)); },
     failed: () => readFailed || metadataFailed || unsaved.size > 0,

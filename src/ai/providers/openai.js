@@ -6,10 +6,16 @@ import { tr } from '../../i18n.js';
 import { providerFetch } from './transport.js';
 
 const STOP = { stop: 'end', tool_calls: 'tool_use', length: 'max_tokens', content_filter: 'refusal' };
+// Parallel tool calls in one reply; no model issues anywhere near this many.
+const MAX_TOOL_CALLS = 64;
 
 export function toOpenAIRequest({ model, system, messages, tools }) {
   const out = [{ role: 'system', content: system.filter(Boolean).join('\n\n') }];
-  for (const m of messages) {
+  // reasoning_content belongs to the tool loop of the current turn only: the
+  // assistant turns after the latest user text. DeepSeek answers 400 when it
+  // sits on an earlier turn, and no provider needs it there.
+  const currentTurn = messages.findLastIndex((m) => m.role === 'user' && m.content.some((b) => b.type === 'text'));
+  messages.forEach((m, index) => {
     if (m.role === 'assistant') {
       const text = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
       const calls = m.content.filter((b) => b.type === 'tool_use')
@@ -23,22 +29,22 @@ export function toOpenAIRequest({ model, system, messages, tools }) {
       // An assistant turn with neither text nor calls would go out as
       // content: null, which these endpoints answer with a 400. Drop it, as
       // the Anthropic adapter drops an empty turn.
-      if (!text && !calls.length) continue;
+      if (!text && !calls.length) return;
       const msg = { role: 'assistant', content: text || null };
-      // Replay reasoning from threads saved by the former native Ollama adapter.
+      // Replay reasoning (also from threads saved by the former native Ollama adapter).
       const reasoning = m.raw?.reasoning_content ?? m.raw?.thinking;
-      if (typeof reasoning === 'string') msg.reasoning_content = reasoning;
+      if (typeof reasoning === 'string' && index > currentTurn) msg.reasoning_content = reasoning;
       if (calls.length) msg.tool_calls = calls;
       out.push(msg);
-      continue;
+      return;
     }
     const results = m.content.filter((b) => b.type === 'tool_result');
     if (results.length) {
       for (const r of results) out.push({ role: 'tool', tool_call_id: r.id, content: r.text });
-      continue;
+      return;
     }
     out.push({ role: 'user', content: m.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n') });
-  }
+  });
   const body = { model, stream: true, stream_options: { include_usage: true }, messages: out };
   if (tools.length) {
     body.tools = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
@@ -84,11 +90,20 @@ export function createOpenAIAccumulator(onText) {
         onText?.(d.content);
       }
       for (const tc of d.tool_calls || []) {
-        const i = tc.index ?? calls.length;
+        // The index is the provider's slot for a parallel call. It is used as
+        // an array index, so anything but a small non-negative integer is a
+        // broken stream (5e7 would walk a sparse array; -1 would lose the call).
+        let i = calls.length;
+        if (tc.index !== undefined && tc.index !== null) {
+          if (!Number.isInteger(tc.index) || tc.index < 0 || tc.index >= MAX_TOOL_CALLS) overflow(tr('The provider sent a malformed tool call index.'));
+          i = tc.index;
+        }
         calls[i] = calls[i] || { id: '', name: '', args: '' };
         if (tc.id) calls[i].id = tc.id;
         if (tc.function?.name) calls[i].name = tc.function.name;
-        if (tc.function?.arguments) calls[i].args += tc.function.arguments;
+        // Some compatible servers stream the arguments as an object already.
+        const a = tc.function?.arguments;
+        if (a) calls[i].args += typeof a === 'string' ? a : JSON.stringify(a);
         const signature = tc.extra_content?.google?.thought_signature;
         if (typeof signature === 'string') {
           signatureSize += signature.length - (calls[i].signature?.length || 0);
@@ -160,10 +175,10 @@ export function openaiProvider({ baseUrl, apiKey, model, requestOptions, fetchIm
   };
 }
 
-export async function listOpenAIModels({ baseUrl, apiKey, fetchImpl = globalThis.fetch }) {
+export async function listOpenAIModels({ baseUrl, apiKey, signal, fetchImpl = globalThis.fetch }) {
   const base = String(baseUrl).replace(/\/+$/, '');
   let res;
-  try { res = await providerFetch(`${base}/models`, { headers: headers(apiKey) }, fetchImpl); } catch (err) { throw networkError('the endpoint', err, base); }
+  try { res = await providerFetch(`${base}/models`, { headers: headers(apiKey), signal }, fetchImpl); } catch (err) { throw networkError('the endpoint', err, base); }
   if (!res.ok) throw mapHttpError(res.status, await res.text(), 'The endpoint');
   const j = await res.json();
   return (j.data || []).map((m) => m.id).filter(Boolean).sort();

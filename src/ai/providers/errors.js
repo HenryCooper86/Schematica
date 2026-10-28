@@ -19,6 +19,9 @@ export const MAX_STREAM_TEXT = 2 * 1024 * 1024;
 // The backend (server/index.js) marks its own refusals with this code: a 403
 // from it means the request was not allowed, not that the key was rejected.
 export const POLICY_CODE = 'schematica_policy';
+// An error body is quoted to the user; a provider that echoes the request or
+// dumps a stack trace does not get to fill the panel with it.
+const MAX_ERROR_MESSAGE = 500;
 
 export function mapHttpError(status, body, provider) {
   let message = tr('{provider} returned HTTP {status}', { provider, status });
@@ -29,6 +32,8 @@ export function mapHttpError(status, body, provider) {
     if (typeof message !== 'string') message = JSON.stringify(message);
     policy = j?.error?.code === POLICY_CODE;
   } catch { if (typeof body === 'string' && body.trim()) message = body.slice(0, 200); }
+  // Whatever the body held, the panel shows a sentence, not a document.
+  if (message.length > MAX_ERROR_MESSAGE) message = message.slice(0, MAX_ERROR_MESSAGE);
   let code = 'request';
   // A policy refusal stays a request error: the key is not the problem.
   if ((status === 401 || status === 403) && !policy) code = 'auth';

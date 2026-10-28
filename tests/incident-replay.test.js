@@ -145,3 +145,18 @@ test('an incident log spanning more than a year is refused rather than drawn day
   assert.throws(() => parseIncidentLog(JSON.stringify([{ ts, actor: 'a', action: 'x' }, { ts: ts + 400 * DAY, actor: 'a', action: 'y' }])), /spans more than/);
   assert.ok(parseIncidentLog(JSON.stringify([{ ts, actor: 'a', action: 'x' }, { ts: ts + 366 * DAY, actor: 'a', action: 'y' }])));
 });
+
+// Every label on the replay says UTC, so a zone-less time is read as UTC, and
+// a small number is Unix seconds rather than a date in January 1970.
+test('timestamps: Unix seconds, zone-less strings as UTC, and no year means no timestamp', () => {
+  const ms = Date.parse('2026-03-11T09:40:00Z');
+  const seconds = parseIncidentLog(JSON.stringify([{ ts: Math.floor(ms / 1000), actor: 'a', action: 'x' }]));
+  assert.equal(seconds.actions[0].ts, ms);
+  assert.equal(parseIncidentLog(JSON.stringify([{ ts: ms, actor: 'a', action: 'x' }])).actions[0].ts, ms, 'milliseconds still pass through');
+  for (const raw of ['2026-03-11 09:40:00', '2026-03-11T09:40:00', '2026-03-11T09:40', '2026-03-11 09:40:00.250']) {
+    const parsed = parseIncidentLog(JSON.stringify([{ ts: raw, actor: 'a', action: 'x' }]));
+    assert.equal(parsed.actions[0].ts, raw.endsWith('.250') ? ms + 250 : ms, raw);
+  }
+  assert.equal(parseIncidentLog(JSON.stringify([{ ts: '2026-03-11T17:40:00+08:00', actor: 'a', action: 'x' }])).actions[0].ts, ms, 'an explicit zone is honoured');
+  assert.throws(() => parseIncidentLog(JSON.stringify([{ ts: 'Mar 11 09:40:00', actor: 'a', action: 'x' }])), /no valid timestamp/);
+});

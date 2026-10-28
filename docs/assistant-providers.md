@@ -8,12 +8,23 @@ Suggestions are starting points; account access and model availability can chang
 Where available, **List models** refreshes suggestions from your provider.
 You can always type a model ID manually.
 
-## Available presets
+## Presets
 
-The existing Anthropic, OpenAI-compatible, OpenRouter, Z.AI and Kimi presets remain available.
+Every preset in the provider list, with the key it expects and the Base URL it
+fills in. Anthropic uses its own Messages API; every other preset is an
+OpenAI-compatible chat-completions endpoint with function calling. The
+OpenAI-compatible preset accepts any such endpoint, including local Ollama on
+the static edition. On the static edition, Kimi (Moonshot) and Ollama Cloud go
+through the relay in `relay/` because those hosts do not answer browser
+requests; with the Node server they use the official URLs below.
 
-| New preset | Credentials and endpoint |
+| Preset | Credentials and endpoint |
 | --- | --- |
+| Anthropic (Claude) | Key from console.anthropic.com; `https://api.anthropic.com` |
+| OpenAI-compatible | The endpoint's own key; `https://api.openai.com/v1` by default, or any other chat-completions URL such as `https://ollama.com/v1` or local `http://localhost:11434/v1` |
+| OpenRouter | Key from openrouter.ai/keys; `https://openrouter.ai/api/v1` |
+| Z.AI (GLM) | Z.AI API key; `https://api.z.ai/api/paas/v4` |
+| Kimi (Moonshot) | Key from platform.kimi.ai; `https://api.moonshot.ai/v1` |
 | [DeepSeek](https://api-docs.deepseek.com/) | DeepSeek API key; `https://api.deepseek.com` |
 | [BigModel (GLM API)](https://docs.bigmodel.cn/) | Regular API key; `https://open.bigmodel.cn/api/paas/v4` |
 | [BigModel Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/overview) | Eligible plan key; `https://open.bigmodel.cn/api/coding/paas/v4` |
@@ -26,8 +37,8 @@ The existing Anthropic, OpenAI-compatible, OpenRouter, Z.AI and Kimi presets rem
 | [Groq](https://console.groq.com/docs/openai) | Groq API key; `https://api.groq.com/openai/v1` |
 | [Mistral AI](https://docs.mistral.ai/resources/migration-guides) | Mistral API key; `https://api.mistral.ai/v1` |
 
-The Base URL field suggests regional alternatives. Match the endpoint to your
-key's region. Qwen workspace-specific domains need an exact entry in the server's
+The Base URL field suggests regional alternatives where a preset has them.
+Match the endpoint to your key's region. Qwen workspace-specific domains need an exact entry in the server's
 `AI_BASE_URLS`; the shared regional domains above remain available.
 
 ## Coding-plan eligibility
@@ -50,7 +61,7 @@ a different billing endpoint.
 
 ## Hosting and privacy
 
-The Node-backed website forwards the new presets through its same-origin API.
+The Node-backed website forwards every preset through its same-origin API.
 The static edition calls their official endpoints directly and therefore depends
 on provider CORS support. If the browser blocks a request, use the Node-backed site.
 
@@ -85,7 +96,9 @@ single saved conversation is migrated automatically when present.
 
 Effort currently applies only to Anthropic. Other presets use their provider's
 defaults. Gemini tool-call thought signatures and DeepSeek/MiniMax reasoning are
-retained for subsequent tool rounds without displaying them as assistant replies.
+retained for the tool rounds of the current turn without displaying them as
+assistant replies; reasoning is not replayed on earlier turns (DeepSeek rejects
+it there).
 
 Automated checks use simulated provider responses. A real account's access must
 be verified with its own key using **Test connection**.

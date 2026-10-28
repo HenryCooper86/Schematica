@@ -1,5 +1,5 @@
 // Session-only source files. Nothing here writes storage or calls a provider.
-import { importDocuments, documentContext, SUPPORTED_ACCEPT, LIMITS } from '../ai/documents.js';
+import { importDocuments, documentContext, selectedDocumentText, SUPPORTED_ACCEPT, LIMITS } from '../ai/documents.js';
 import { escAttr, onPress, openModal } from './press.js';
 import { tr } from '../i18n.js';
 
@@ -163,8 +163,9 @@ export function initAssistantDocuments({ container, onChange = () => {} }) {
   }
   renderStatic();
   render();
-  // The full text of one selected document, for tools that need the whole file.
-  const documentText = name => documents.find(d => selected.has(d.id) && d.name === name)?.text ?? null;
+  // The full text of one selected document, for tools that need the whole
+  // file; throws when two selected documents share the name.
+  const documentText = name => selectedDocumentText(documents, selected, name);
   return { context: () => currentContext, documentText, clear, setBusy(on) { busy = !!on; render(); }, isImporting: () => !!importing,
     relabel() { renderStatic(); render(); } };
 }

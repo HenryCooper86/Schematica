@@ -253,3 +253,23 @@ test('successful requests mark only their original connection ready without assu
   s.forgetKey();
   assert.equal(s.get().connected, false);
 });
+
+// A provider id this build no longer knows (a renamed preset, a hand-edited
+// record) falls back to Anthropic; the stale model and Base URL must go with
+// it, or the remembered Anthropic key would be posted to whatever host the
+// old Base URL named.
+test('an unknown stored provider falls back to Anthropic with its own model and Base URL', () => {
+  const st = fakeStorage();
+  st.setItem(SETTINGS_KEY, JSON.stringify({ provider: 'ollama', model: 'llama3', baseUrl: 'http://localhost:11434/v1', tools: true, connected: true, remember: true }));
+  st.setItem(keyStorageKey('anthropic'), 'sk-ant');
+  const s = createSettings(st);
+  const got = s.get();
+  assert.equal(got.provider, 'anthropic');
+  assert.equal(got.model, PROVIDERS.anthropic.model);
+  assert.equal(got.baseUrl, PROVIDERS.anthropic.baseUrl);
+  assert.equal(got.tools, null, 'the old probe does not vouch for the new connection');
+  assert.equal(got.connected, false);
+  assert.equal(s.getKey(), 'sk-ant', 'the Anthropic key is still the Anthropic key');
+  s.set({ effort: 'high' });
+  assert.equal(s.get().baseUrl, PROVIDERS.anthropic.baseUrl, 'a later patch does not resurrect the stale Base URL');
+});

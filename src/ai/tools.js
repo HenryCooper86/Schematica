@@ -58,7 +58,7 @@ export const TOOLS = [
   },
   {
     name: 'reconstruct_from_log',
-    description: 'Rebuild an incident as a board from a JSON log of timestamped actions: {"incident"?, "blastRadius"?, "stages"?: [{id, name}], "trustBoundaries"?: [{id, name}], "nodes"?: {name: kind}, "actions": [{ts, actor, action, target?, note?, phase?, stage?, boundary?, kind?, command?, evidence?}]} or a bare actions array. command is what was run and evidence what the log shows came of it; both appear in the action stream of the replay. Near-identical consecutive actions collapse into one step; actors and targets become parts, actor-to-target actions become wires, boundaries become zones, and each phase becomes a presentation chapter with one stop per step in time order. Pass the log text in log, or the name of an attached document in attachment. It replaces the whole board, so on a non-empty board ask the user first and then pass replace: true.',
+    description: 'Rebuild an incident as a board from a JSON log of timestamped actions: {"incident"?, "blastRadius"?, "stages"?: [{id, name}], "trustBoundaries"?: [{id, name}], "nodes"?: {name: kind}, "actions": [{ts, actor, action, target?, note?, phase?, stage?, boundary?, kind?, command?, evidence?}]} or a bare actions array. ts is an ISO 8601 date-time (one without a zone is UTC) or epoch seconds or milliseconds; a time without a year is rejected. command is what was run and evidence what the log shows came of it; both appear in the action stream of the replay. Near-identical consecutive actions collapse into one step; actors and targets become parts, actor-to-target actions become wires, boundaries become zones, and each phase becomes a presentation chapter with one stop per step in time order. Pass the log text in log, or the name of an attached document in attachment. It replaces the whole board, so on a non-empty board ask the user first and then pass replace: true.',
     input_schema: { type: 'object', properties: { log: { type: 'string' }, attachment: { type: 'string' }, replace: { type: 'boolean' } }, additionalProperties: false },
     strict: true,
   },
@@ -96,8 +96,16 @@ export function statusLine(name, input = {}) {
 
 const findingLine = (f) => `${f.level} ${f.rule} "${f.message}" ids: ${f.ids.join(' ')}`;
 
-export function createExecutor({ getDoc, commit, selection = () => [], library = null, readUrl = createWebReader(), attachment = () => null, fetchCve = fetchCveRecord }) {
+// `confirm(reason, detail)` is the user's say on a change that nothing else
+// gates: replacing a board that has work on it (reconstruct_from_log,
+// cve_explainer) or a batch that removes more than MAX_SILENT_REMOVALS items
+// (apply_edits). The panel asks when no preview stands between the tool and
+// the board; tests and the MCP path default to yes. The answer goes back to
+// the model as a declined result, never as a thrown error.
+export const MAX_SILENT_REMOVALS = 10;
+export function createExecutor({ getDoc, commit, selection = () => [], library = null, readUrl = createWebReader(), attachment = () => null, fetchCve = fetchCveRecord, confirm = () => true }) {
   const touched = new Set();
+  const declined = (what) => err(`The user declined ${what}. The board is unchanged; ask what they want instead.`);
   const ok = (text) => ({ text, isError: false });
   const err = (text) => ({ text, isError: true });
 
@@ -149,10 +157,18 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       // op passes, so a rejected batch leaves it untouched and must not reach
       // commit: subscribers would re-render and autosave for nothing.
       const chaptersBefore = new Set((getDoc().journey || []).map(s => s.id));
-      const res = applyEdits(getDoc(), ops, { library });
-      if (!res.ok) {
-        return err(`Batch rejected, nothing applied:\n${res.errors.map((e) => `#${e.index}: ${e.message}`).join('\n')}`);
+      const rejected = (res) => err(`Batch rejected, nothing applied:\n${res.errors.map((e) => `#${e.index}: ${e.message}`).join('\n')}`);
+      // A batch that strips the board is the user's call. It is validated on
+      // a copy first so a batch that would be rejected anyway never asks, and
+      // the document is written only once they have said yes.
+      const removals = ops.reduce((n, o) => n + (o && o.op === 'remove' && Array.isArray(o.ids) ? o.ids.length : 0), 0);
+      if (removals > MAX_SILENT_REMOVALS) {
+        const trial = applyEdits(structuredClone(getDoc()), ops, { library });
+        if (!trial.ok) return rejected(trial);
+        if (!confirm('apply_edits', { count: removals })) return declined(`this batch, which removes ${removals} items`);
       }
+      const res = applyEdits(getDoc(), ops, { library });
+      if (!res.ok) return rejected(res);
       commit((doc) => {
         placeNew(doc, res.layout);
         for (const chapter of doc.journey || []) {
@@ -170,7 +186,8 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
     reconstruct_from_log(input) {
       let source = typeof input.log === 'string' ? input.log : '';
       if (!source.trim() && input.attachment) {
-        source = attachment(String(input.attachment));
+        // Two selected documents with one name: the lookup refuses and says which.
+        try { source = attachment(String(input.attachment)); } catch (error) { return err(error.message); }
         if (source == null) return err(`No attached document is named "${input.attachment}". Ask the user to attach the log or paste it.`);
       }
       if (!source.trim()) return err('Pass the log text in log, or the name of an attached document in attachment.');
@@ -179,6 +196,7 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       if (hasWork && input.replace !== true) return err('The board is not empty and reconstruction replaces it. Ask the user to confirm, then call again with replace: true.');
       let result;
       try { result = reconstructIncident(parseIncidentLog(source)); } catch (error) { return err(error.message); }
+      if (hasWork && !confirm('reconstruct_from_log')) return declined('replacing the board with the rebuilt incident');
       commit((d) => { for (const key of ['title', 'nodes', 'wires', 'zones', 'notes', 'journey', 'incident']) d[key] = result.doc[key]; });
       for (const n of getDoc().nodes) touched.add(n.id);
       const steps = result.timeline.length;
@@ -200,6 +218,7 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       // The fetch may resolve after Stop; the board is replaced only if the
       // request still stands.
       signal?.throwIfAborted();
+      if (hasWork && !confirm('cve_explainer')) return declined('replacing the board with the CVE explainer');
       commit((d) => { for (const key of ['title', 'nodes', 'wires', 'zones', 'notes', 'journey', 'incident']) { if (built.doc[key] === undefined) delete d[key]; else d[key] = built.doc[key]; } });
       for (const n of getDoc().nodes) touched.add(n.id);
       const assume = built.assumptions.length ? `\nAssumptions written in the note: ${built.assumptions.length}.` : '';

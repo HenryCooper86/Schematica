@@ -118,3 +118,52 @@ test('blocked storage keeps sessions in memory and failed deletes preserve their
   assert.equal(persistent.remove(record.id), false);
   assert.equal(persistent.list().length, 1);
 });
+test('a conversation archives at most the last 200 entries and 20,000 characters per entry', () => {
+  const disk = storage(); const sessions = createConversationStore(disk);
+  const visible = Array.from({ length: 260 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: i === 259 ? 'x'.repeat(30000) : String(i) }));
+  const saved = sessions.save({ visible });
+  assert.equal(saved.visible.length, 200);
+  assert.equal(saved.visible[0].text, '60', 'the oldest entries are dropped');
+  assert.equal(saved.visible.at(-1).text.length, 20000);
+  const reloaded = createConversationStore(disk);
+  assert.equal(reloaded.get(saved.id).visible.length, 200);
+  // An oversized record written by hand is trimmed on read as well.
+  disk.setItem(CONVERSATION_PREFIX + 'big', JSON.stringify({ version: 1, id: 'big', visible: Array.from({ length: 300 }, (_, i) => message(String(i))) }));
+  assert.equal(createConversationStore(disk).get('big').visible.length, 200);
+});
+test('get and save read memory; only list and current re-read storage', () => {
+  const disk = storage(); const sessions = createConversationStore(disk);
+  const saved = sessions.save({ visible: [message('First')] });
+  const other = createConversationStore(disk);
+  other.save({ ...saved, draft: 'From another tab' });
+  let reads = 0;
+  const getItem = disk.getItem;
+  disk.getItem = k => { reads++; return getItem(k); };
+  for (let i = 0; i < 20; i++) sessions.save({ ...saved, visible: [message('First'), { role: 'assistant', text: 'token '.repeat(i) }] });
+  assert.equal(reads, 0, 'streaming saves do not parse the whole archive');
+  assert.equal(sessions.get(saved.id).draft, '', 'get answers from memory');
+  assert.equal(sessions.current().id, saved.id);
+  assert.ok(reads > 0, 'current re-reads storage');
+  const after = createConversationStore(disk).list();
+  assert.equal(after.length, 1);
+});
+test('the archive keeps the 50 most recent conversations and evicts the oldest', () => {
+  const now = Date.now; let clock = 1_700_000_000_000;
+  Date.now = () => (clock += 1000);
+  try {
+    const disk = storage(); const sessions = createConversationStore(disk);
+    const ids = [];
+    for (let i = 0; i < 55; i++) ids.push(sessions.save({ visible: [message(`Conversation ${i}`)] }).id);
+    assert.equal(sessions.list().length, 50);
+    assert.equal(disk.length, 51, '50 records plus the active pointer');
+    for (const id of ids.slice(0, 5)) assert.equal(disk.getItem(CONVERSATION_PREFIX + id), null, `evicted ${id}`);
+    assert.equal(sessions.get(ids.at(-1)).title, 'Conversation 54');
+    assert.equal(sessions.get(ids[0]), null);
+    // Saving into the oldest surviving conversation refreshes it instead of evicting it.
+    sessions.save({ id: ids[5], visible: [message('Conversation 5'), { role: 'assistant', text: 'reply' }] });
+    sessions.save({ visible: [message('Conversation 55')] });
+    assert.ok(disk.getItem(CONVERSATION_PREFIX + ids[5]), 'the refreshed one stays');
+    assert.equal(disk.getItem(CONVERSATION_PREFIX + ids[6]), null, 'the next oldest goes instead');
+    assert.equal(createConversationStore(disk).list().length, 50);
+  } finally { Date.now = now; }
+});

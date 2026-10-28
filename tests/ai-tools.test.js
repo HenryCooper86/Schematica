@@ -315,3 +315,56 @@ test('a rejected apply_edits batch never reaches commit', () => {
   assert.equal(commits, 1);
   assert.equal(doc.nodes.length, 1);
 });
+
+// With previews switched off nothing else stands between a tool call and the
+// board, so a whole-board replacement asks the user through `confirm` first.
+test('whole-board replacements ask confirm when the board has work, and a refusal leaves it untouched', async () => {
+  const doc = newDoc();
+  plain(doc).run('apply_edits', { ops: [{ op: 'add_part', ref: 'a', kind: 'mcu', label: 'Keep me' }] });
+  const asked = [];
+  const declined = createExecutor({ getDoc: () => doc, commit: fn => fn(doc), confirm: (reason) => { asked.push(reason); return false; }, fetchCve: async () => ({ id: 'CVE-2026-1', title: 'x', description: 'd', cwes: [], cvss: null, affected: [], references: [] }) });
+  const log = declined.run('reconstruct_from_log', { log: incidentLog, replace: true });
+  assert.equal(log.isError, true);
+  assert.match(log.text, /declined/);
+  const cve = await declined.run('cve_explainer', { cve: 'CVE-2026-1', replace: true });
+  assert.equal(cve.isError, true);
+  assert.match(cve.text, /declined/);
+  assert.deepEqual(asked, ['reconstruct_from_log', 'cve_explainer']);
+  assert.equal(doc.nodes[0].label, 'Keep me');
+  assert.equal(declined.touched.size, 0);
+  const accepted = createExecutor({ getDoc: () => doc, commit: fn => fn(doc), confirm: () => true });
+  assert.equal(accepted.run('reconstruct_from_log', { log: incidentLog, replace: true }).isError, false);
+  assert.ok(!doc.nodes.some(n => n.label === 'Keep me'));
+});
+
+test('an empty board is replaced without asking, and the default confirm accepts', () => {
+  const asked = [];
+  const doc = newDoc();
+  const ex = createExecutor({ getDoc: () => doc, commit: fn => fn(doc), confirm: () => { asked.push(1); return false; } });
+  assert.equal(ex.run('reconstruct_from_log', { log: incidentLog }).isError, false);
+  assert.equal(asked.length, 0);
+  const other = newDoc();
+  plain(other).run('reconstruct_from_log', { log: incidentLog });
+  assert.equal(plain(other).run('reconstruct_from_log', { log: incidentLog, replace: true }).isError, false);
+});
+
+test('a batch that removes more than ten items asks confirm and is refused without a commit', () => {
+  const doc = newDoc();
+  const ops = Array.from({ length: 12 }, (_, i) => ({ op: 'add_part', ref: `p${i}`, kind: 'mcu' }));
+  const build = plain(doc);
+  const added = build.run('apply_edits', { ops });
+  assert.equal(added.isError, false, added.text);
+  const ids = doc.nodes.map(n => n.id);
+  let commits = 0;
+  const asked = [];
+  const declined = createExecutor({ getDoc: () => doc, commit: fn => { commits++; fn(doc); }, confirm: (reason) => { asked.push(reason); return false; } });
+  const res = declined.run('apply_edits', { ops: [{ op: 'remove', ids: ids.slice(0, 6) }, { op: 'remove', ids: ids.slice(6) }] });
+  assert.equal(res.isError, true);
+  assert.match(res.text, /declined/);
+  assert.deepEqual(asked, ['apply_edits']);
+  assert.equal(commits, 0);
+  assert.equal(doc.nodes.length, 12);
+  const small = declined.run('apply_edits', { ops: [{ op: 'remove', ids: ids.slice(0, 3) }] });
+  assert.equal(small.isError, false, small.text);
+  assert.equal(asked.length, 1);
+});

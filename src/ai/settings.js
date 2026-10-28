@@ -170,6 +170,14 @@ const DEFAULTS = { provider: 'anthropic', model: '', baseUrl: '', effort: 'mediu
 function migrateSettings(s) {
   const baseUrl = backendBaseUrl(s.baseUrl);
   if (baseUrl !== s.baseUrl) s = { ...s, baseUrl, tools: null, connected: false };
+  // A provider this build does not know (a retired preset, a hand-edited
+  // record) falls back to Anthropic together with its model and Base URL:
+  // keeping the stale URL would post the Anthropic key to whatever host it
+  // names. The key slot follows the provider, so no legacy slot survives.
+  if (s.provider !== undefined && s.provider !== 'ollamacloud' && !PROVIDERS[s.provider]) {
+    const { keyProvider, ...rest } = s;
+    return { ...rest, provider: 'anthropic', model: '', baseUrl: '', tools: null, connected: false };
+  }
   if (s.provider !== 'ollamacloud') return s;
   const base = (s.baseUrl || (BACKEND ? 'https://ollama.com' : `${RELAY}/ollama.com`)).replace(/\/+$/, '');
   return { ...s, provider: 'openai', model: s.model || 'glm-5.3', baseUrl: base.endsWith('/v1') ? base : `${base}/v1`, keyProvider: 'ollamacloud', tools: null, connected: false };

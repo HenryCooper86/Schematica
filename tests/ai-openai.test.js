@@ -164,3 +164,39 @@ test('oversized thought signatures abort accumulation and cannot produce a succe
   }] } }] }), ProviderError);
   assert.throws(() => acc.result(), ProviderError);
 });
+
+test('a tool call index outside 0..63 fails the reply instead of growing a sparse array', () => {
+  for (const index of [5e7, -1, 1.5, '0']) {
+    const acc = createOpenAIAccumulator(() => {});
+    assert.throws(() => acc.push({ choices: [{ delta: { tool_calls: [{ index, id: 'c', function: { name: 'get_board', arguments: '{}' } }] } }] }), (e) => e instanceof ProviderError && e.code === 'request', String(index));
+    assert.throws(() => acc.result(), ProviderError);
+  }
+  const noIndex = createOpenAIAccumulator(() => {});
+  noIndex.push({ choices: [{ delta: { tool_calls: [{ id: 'c', function: { name: 'get_board', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] });
+  assert.deepEqual(noIndex.result().toolCalls, [{ id: 'c', name: 'get_board', input: {} }]);
+});
+
+test('arguments streamed as an object are serialised rather than stringified as [object Object]', () => {
+  const acc = createOpenAIAccumulator(() => {});
+  acc.push({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c', function: { name: 'apply_edits', arguments: { ops: [] } } }] }, finish_reason: 'tool_calls' }] });
+  assert.deepEqual(acc.result().toolCalls, [{ id: 'c', name: 'apply_edits', input: { ops: [] } }]);
+});
+
+// DeepSeek answers 400 when reasoning_content sits on an assistant turn from
+// an earlier user turn; only the current tool loop replays it.
+test('reasoning_content is replayed only for assistant turns after the latest user text', () => {
+  const body = toOpenAIRequest({ model: 'deepseek-reasoner', system: SYSTEM, tools: TOOLS, messages: [
+    { role: 'user', content: [{ type: 'text', text: 'first' }] },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 'c1', name: 'get_board', input: {} }], raw: { reasoning_content: 'old loop' } },
+    { role: 'user', content: [{ type: 'tool_result', id: 'c1', text: 'board' }] },
+    { role: 'assistant', content: [{ type: 'text', text: 'done' }], raw: { reasoning_content: 'old answer' } },
+    { role: 'user', content: [{ type: 'text', text: 'second' }] },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 'c2', name: 'get_board', input: {} }], raw: { reasoning_content: 'current loop' } },
+    { role: 'user', content: [{ type: 'tool_result', id: 'c2', text: 'board' }] },
+  ] });
+  const assistants = body.messages.filter((m) => m.role === 'assistant');
+  assert.equal(assistants.length, 3);
+  assert.equal(assistants[0].reasoning_content, undefined);
+  assert.equal(assistants[1].reasoning_content, undefined);
+  assert.equal(assistants[2].reasoning_content, 'current loop');
+});
