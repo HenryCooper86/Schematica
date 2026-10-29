@@ -1,7 +1,6 @@
 import { EXAMPLES, localizedExample } from "../examples.js";
 import { loadGuideBoard, walkthroughSession, introduceMismatch } from "../guided-review.js";
 import { firstProjectProgress } from "../onboarding-progress.js";
-import { checkDoc } from "../drc.js";
 import { reviewHTML } from "../review.js";
 import { download } from "../export.js";
 import { escAttr as esc, toast, keepFocus } from "./press.js";
@@ -99,8 +98,7 @@ export function initOnboarding({
     panel.querySelector("#guide-interfaces").onclick = () =>
       engineering.openTab("interfaces");
     panel.querySelector("#guide-check").onclick = () => {
-      const { doc, mark } = report();
-      checkDoc(doc);
+      const { mark } = report();
       checked = mark;
       document.getElementById("btn-check").click();
       paint();

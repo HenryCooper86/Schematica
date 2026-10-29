@@ -47,7 +47,7 @@ function setup(t, { onPurge = () => {} } = {}) {
   const ui = initProjects({ projects, store, navigation: { rootDoc: () => store.doc }, autosave,
     getSaveFeedback: () => saveFeedback({ autosave: 'saved', backup: projects.backupState(store.doc) }), save() {},
     revisions: { purge: async () => { purges++; onPurge(); } }, reload: () => { reloads++; } });
-  return { projects, store, autosave, ui, notice, buttons, switchButton, values, newButton, menu,
+  return { projects, store, autosave, ui, notice, buttons, switchButton, values, newButton, menu, button,
     block: value => { blocked = value; },
     state: () => ({ reloads, purges, hashClears }) };
 }
@@ -124,4 +124,19 @@ test('arrow keys walk the projects menu; Escape and Tab are left alone', t => {
   assert.equal(press('Escape').prevented, false);
   assert.equal(press('Tab').prevented, false);
   assert.deepEqual(focusedCounts(), [1, 1, 1]);
+});
+
+test('cancelling Remove hands focus back to the Projects button', async t => {
+  const h = setup(t);
+  t.mock.method(globalThis, 'confirm', () => false);
+  let focused = 0;
+  h.button.focus = () => { focused++; };
+  h.ui.open();
+  const remove = h.buttons.get('[data-project-remove]');
+  h.menu.contains = el => el === remove;
+  globalThis.document.activeElement = remove;
+  await remove.onclick();
+  assert.equal(focused, 1, 'closing the menu around the confirm never leaves focus on the body');
+  assert.equal(h.projects.list().length, 2);
+  assert.equal(h.state().reloads, 0);
 });

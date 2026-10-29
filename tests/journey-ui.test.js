@@ -109,3 +109,31 @@ test('show-all frames wrapped zone captions above the zone top edge', async t =>
   assert.ok(Math.abs(h.tools.view.x - (800 / 2 - cx * zoom)) < 0.5, 'the camera centres on the zone visual extent');
   assert.ok(Math.abs(h.tools.view.y - ((600 - 44) / 2 - cy * zoom)) < 0.5, 'the camera rises to include the caption');
 });
+
+test('a selection change while a step field is focused commits the field and refreshes the selection buttons', t => {
+  const h = setup(t);
+  h.get('present-exit').click();
+  const panel = h.get('journey-panel');
+  panel.hidden = false;
+  h.store.doc.nodes.push({ id: 'mcu1', kind: 'mcu', label: 'MCU', x: 0, y: 0 });
+  h.store.setSelection([]);
+  assert.match(panel.innerHTML, /data-jact="stops" disabled/);
+  // A caption textarea keeps focus while the user clicks a card: the browser
+  // moves focus only after the selection has already been announced.
+  const caption = { tagName: 'TEXTAREA', attributes: [{ name: 'data-jfield', value: 'caption' }], parentElement: null,
+    selectionStart: 2, selectionEnd: 2, blurred: 0, focused: 0, setSelectionRange() {},
+    blur() { this.blurred++; globalThis.document.activeElement = null; },
+    focus() { this.focused++; globalThis.document.activeElement = this; } };
+  panel.contains = el => el === caption;
+  panel.querySelector = selector => selector === '[data-jfield="caption"]' ? caption : null;
+  globalThis.document.activeElement = caption;
+  const before = panel.innerHTML;
+  h.store.apply(doc => { doc.notes.push({ id: 'n1', text: 'Aside', x: 0, y: 0 }); });
+  assert.equal(panel.innerHTML, before, 'a document change with the same selection leaves the field being edited alone');
+  assert.equal(caption.blurred, 0);
+  h.store.setSelection(['mcu1']);
+  assert.equal(caption.blurred, 1, 'the pending field change commits before the rebuild');
+  assert.doesNotMatch(panel.innerHTML, /data-jact="stops" disabled/);
+  assert.match(panel.innerHTML, /data-jact="stops">/);
+  assert.equal(caption.focused, 1, 'focus returns to the same field after the rebuild');
+});

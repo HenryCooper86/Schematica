@@ -45,7 +45,7 @@ export function initReplay({ store, tools, render, svg }) {
   let active = false, playing = false, speed = 1, clock = 0, raf = null, last = 0, shownIndex = null;
   let incident = null, span = null, colors = new Map();
 
-  const playing0 = () => incident && clock >= span.end;
+  const atEnd = () => incident && clock >= span.end;
   const colorOf = (phase) => colors.get(phase) || '#94a3b8';
 
   function syncChip() {
@@ -184,11 +184,11 @@ export function initReplay({ store, tools, render, svg }) {
     const dt = now - last;
     last = now;
     seek(clock + ((span.end - span.start) / BASE_MS) * speed * dt);
-    if (playing0()) { pause(); return; }
+    if (atEnd()) { pause(); return; }
     raf = requestAnimationFrame(frame);
   }
   function play() {
-    if (playing0()) seek(span.start);
+    if (atEnd()) seek(span.start);
     playing = true;
     last = performance.now();
     paintClock();

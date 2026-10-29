@@ -63,7 +63,6 @@ export function initImport({ store, storage = null, confirmReplace = () => true 
       store.generation++;
     });
     store.setSelection([]);
-    document.dispatchEvent(new CustomEvent('schematica:board-imported', { detail: { title: doc.title } }));
     return true;
   }
   const readFile = (file) => new Promise((resolve, reject) => {

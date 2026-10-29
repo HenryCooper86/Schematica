@@ -29,7 +29,6 @@ export const GUIDE_ICONS = {
   "btn-export": "Export",
   "btn-save": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg>",
   "btn-open": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/></svg>",
-  "build": "<svg viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"M4 3h7l3 3v9H4z M11 3v3h3 M9 8v5 M6.5 10.5 9 13l2.5-2.5\"/></svg>",
   "btn-examples": "Examples",
   "btn-projects": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg>",
   "btn-check": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21.801 10A10 10 0 1 1 17 3.335\"/><path d=\"m9 11 3 3L22 4\"/></svg>",

@@ -46,7 +46,6 @@ export function raisePanel(panel) {
 
 export function makePanelDraggable(panel, name) {
   let pos = readPos(name);
-  let moved = pos !== null; // a remembered position was the user's choice
   let handle = null;
   let cancelDrag = null;
   // A panel stays at its stylesheet anchor (position: absolute inside the
@@ -129,7 +128,6 @@ export function makePanelDraggable(panel, name) {
       h.removeEventListener('lostpointercapture', end);
       cancelDrag = null;
       if (h.hasPointerCapture(pointerId)) h.releasePointerCapture(pointerId);
-      moved = true;
       writePos(name, pos.x, pos.y);
     };
     cancelDrag = end;
@@ -159,7 +157,6 @@ export function makePanelDraggable(panel, name) {
     e.preventDefault();
     e.stopPropagation();
     raisePanel(panel);
-    moved = true;
     settle(pos.x + dx, pos.y + dy, true);
   }
 

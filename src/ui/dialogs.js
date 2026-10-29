@@ -185,7 +185,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
       + `<th></th><th>${esc(formatCurrent(total))}</th><th></th><th></th><th></th></tr></tfoot>`;
     document.getElementById('bom-table').innerHTML = bomRows.length
       ? `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table>`
-        + bomSummary(store.doc).map((line) => `<p class="bom-summary">${esc(line)}</p>`).join('')
+        + bomSummary(store.doc, bomRows).map((line) => `<p class="bom-summary">${esc(line)}</p>`).join('')
       : `<p style="padding:12px">${esc(tr('The board is empty - add some parts first.'))}</p>`;
   }
   document.getElementById('btn-bom').addEventListener('click', () => {
@@ -325,9 +325,6 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
         document.dispatchEvent(new CustomEvent('schematica:fix-finding', { detail: finding }));
       });
     });
-    if (drcMode === 'design' || drcMode === 'readiness') {
-      document.dispatchEvent(new CustomEvent('schematica:design-checked', { detail: { doc: structuredClone(store.doc) } }));
-    }
   }
   document.getElementById('btn-check').addEventListener('click', () => {
     renderDRC();

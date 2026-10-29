@@ -44,6 +44,9 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     return tr('Backed up to a file {time}', { time: when(p.backup.at) });
   };
   function close() {
+    // Wiping the items destroys the focused one, and focus would fall to the
+    // body: hand it back to the button first (examples-menu.js does the same).
+    if (menu.contains(document.activeElement)) button.focus();
     menu.hidden = true; menu.innerHTML = '';
     button.setAttribute('aria-expanded', 'false');
     if (dismiss) { window.removeEventListener('pointerdown', dismiss); dismiss = null; }
@@ -94,8 +97,8 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
       try { if (!leave()) return; projects.switchTo(id); reload(); }
       catch (error) { stay(error); }
     });
-    menu.querySelector('[data-project-save]').onclick = () => { close(); button.focus(); save(); };
-    menu.querySelector('[data-project-revisions]').onclick = () => { close(); button.focus(); engineering.openRevisions(); };
+    menu.querySelector('[data-project-save]').onclick = () => { close(); save(); };
+    menu.querySelector('[data-project-revisions]').onclick = () => { close(); engineering.openRevisions(); };
     menu.querySelector('[data-project-new]').onclick = create;
     menu.querySelector('[data-project-remove]').onclick = async () => {
       close();
@@ -121,7 +124,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   button.addEventListener('click', () => (menu.hidden ? open() : close()));
   document.getElementById('btn-new').addEventListener('click', create);
   window.addEventListener('resize', close);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); button.focus(); } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) close(); });
   // role="menu" promises arrow-key travel between its items, the same keys
   // the toolbar's More menu reads; Escape stays with the window handler and
   // Tab is native.

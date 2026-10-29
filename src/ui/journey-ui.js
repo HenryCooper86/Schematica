@@ -80,13 +80,25 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     flyToCenter(resolved.view);
   }
 
+  let renderedSelection = null;
   function renderJourney() {
     if (journeyPanel.hidden) return;
     const ae = document.activeElement;
-    if (journeyPanel.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+    const editing = journeyPanel.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+    const signature = [...store.selection].join('\n');
+    // A document change while a step field has focus (Tab out of a caption
+    // commits it before focus moves) leaves the typed text alone. A selection
+    // change is different: a card click announces the selection before the
+    // browser moves focus, and the Add stops / Link buttons below depend on
+    // it. Blur the field first so its pending change commits (the commit may
+    // re-enter through the store and rebuild once more, harmlessly), then
+    // rebuild and put focus back on the same control.
+    if (editing && signature === renderedSelection) return;
     // The rebuild below replaces every node in the panel, which drops keyboard
     // focus; put it back on the same control afterwards.
     const refocus = keepFocus(journeyPanel);
+    if (editing) ae.blur();
+    renderedSelection = signature;
     const steps = store.doc.journey || [];
     let html = panelHeader(tr('Journey'), 'journey');
     steps.forEach((s, i) => {

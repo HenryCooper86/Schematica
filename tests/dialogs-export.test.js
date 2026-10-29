@@ -53,24 +53,6 @@ test('saving inside a subsystem names and serializes the root board', async t =>
   assert.equal(JSON.parse(await h.blobs[0].text()).title, 'Whole project');
 });
 
-test('only completed design/readiness checks announce the checked document', t => {
-  const h = setup(t);
-  h.get('btn-check').click();
-  assert.equal(h.events.length, 1);
-  assert.equal(h.events[0].type, 'schematica:design-checked');
-  assert.deepEqual(h.events[0].detail.doc, h.store.doc);
-  for (const mode of ['layout', 'power']) {
-    h.get(`mode-${mode}`).click();
-    h.get('btn-check').click();
-    assert.equal(h.events.length, 1, `${mode} is not a design check`);
-  }
-  h.get('mode-readiness').click();
-  assert.equal(h.events.length, 2);
-  h.get('mode-layout').click();
-  h.dialogs.runChecks();
-  assert.equal(h.events.length, 3, 'Review can explicitly run design checks regardless of the last dialog mode');
-});
-
 test('Clear board keeps the project name and honors cancellation and replacement guards', t => {
   const h = setup(t);
   const before = structuredClone(h.store.doc);
