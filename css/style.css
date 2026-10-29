@@ -1151,39 +1151,49 @@ g.node:hover .ports,
 #app.presenting #hintbar,
 #app.presenting #legend { display: none; }
 #app.presenting { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
+/* Compact story controls keep the board visible on small screens. */
 #present-overlay {
   position: absolute;
   left: 50%;
-  bottom: 26px;
+  bottom: 12px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  max-width: 560px;
-  width: max-content;
+  gap: 6px;
+  width: min(900px, calc(100% - 24px));
+  max-width: 900px;
+  padding: 10px;
+  background: var(--bg2);
+  border: 1px solid var(--line2);
+  border-radius: 12px;
 }
 #present-overlay[hidden] { display: none; }
 #present-caption {
-  background: rgba(13, 18, 32, 0.94);
-  border: 1px solid var(--line2);
+  background: transparent;
+  border: 0;
   border-radius: 12px;
-  padding: 12px 18px;
+  padding: 2px 8px;
   color: var(--text);
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
   max-width: 560px;
+  max-height: 88px;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 #present-caption:empty { display: none; }
 #present-nav {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
-  background: rgba(13, 18, 32, 0.94);
-  border: 1px solid var(--line);
+  gap: 4px;
+  background: transparent;
+  border: 0;
   border-radius: 10px;
-  padding: 5px 10px;
+  padding: 0;
 }
 #present-nav button {
   background: none;
@@ -1413,7 +1423,7 @@ g.node:hover .ports,
 .drc-level.error { color: #fca5a5; border: 1px solid #7f1d1d; background: #2a1215; }
 .drc-level.warning { color: #fcd34d; border: 1px solid #92610e; background: #211a09; }
 .drc-level.info { color: #93c5fd; border: 1px solid #1e40af; background: #0e1729; }
-.drc-row .msg { flex: 1; }
+.drc-row .msg { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .drc-row button {
   flex: none;
   background: var(--bg0);
@@ -1690,14 +1700,10 @@ html[data-theme="light"] .ai-result.warn { color: #92400e; }
 
 .review-card { border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 20px 70px #0004; }
 
-/* Compact story controls keep the board visible on small screens. */
-#present-overlay { width: min(900px, calc(100% - 24px)); max-width: 900px; bottom: 12px; gap: 6px; padding: 10px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; }
 #present-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #present-chapters { display: flex; gap: 6px; overflow-x: auto; width: 100%; }
 #present-chapters button { flex: 0 0 auto; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #present-chapters button[aria-current="true"] { border-color: var(--accent); color: var(--text); background: var(--bg3); }
-#present-caption { background: transparent; border: 0; padding: 2px 8px; max-height: 88px; overflow: auto; white-space: pre-wrap; }
-#present-nav { flex-wrap: wrap; justify-content: center; gap: 4px; background: transparent; border: 0; padding: 0; }
 #present-nav button, #present-nav label, #present-nav select { font-size: 12px; }
 #present-nav label { display: flex; gap: 4px; align-items: center; }
 #present-nav button:disabled { opacity: .4; cursor: default; }
@@ -1723,9 +1729,8 @@ html[data-theme="light"] .ai-result.warn { color: #92400e; }
 #canvas .portg.story-port .port { stroke-width: 2.5; }
 #story-link-value { width: min(700px, 80vw); }
 #story-link-dialog { max-width: 90vw; }
-/* --bg1 is what the neighbouring present-mode surfaces use (#present-caption
-   and #present-nav paint it at 94% alpha), so these controls rest on it and
-   lift to --bg3 when hovered or current. */
+/* The present-mode overlay paints --bg2, so these controls rest a step
+   below it on --bg1 and lift to --bg3 when hovered or current. */
 #present-chapters button, #present-stops button, #present-speed { background: var(--bg1); color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 12px; cursor: pointer; }
 #present-chapters button:hover, #present-stops button:hover { color: var(--text); background: var(--bg3); }
 #canvas .ports.story-ports .portg:not(.story-port) { opacity: 0; }
@@ -1885,7 +1890,7 @@ html[data-theme="light"] .ai-result.warn { color: #92400e; }
 #app.presenting #first-project { display: none; }
 
 
-#btn-team { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 8px; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+#btn-team { display: block; width: calc(100% - 32px); margin: 0 16px 10px; padding: 8px; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
 #btn-team:focus-visible { outline: 2px solid var(--accent); }
 .workflow-dialog button, #first-project button { font: inherit; padding: 7px 10px; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .workflow-dialog button:disabled { opacity: .5; cursor: default; }
@@ -1928,7 +1933,6 @@ html[data-theme="light"] .ai-result.warn { color: #92400e; }
 .export-dimensions > span { padding-bottom: 6px; }
 .dialog-check { min-width: 0; flex-wrap: wrap; }
 .drc-row { flex-wrap: wrap; }
-.drc-row .msg { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .power-fact { flex-wrap: wrap; }
 .pe-main, .pe-side { min-width: 0; }
 .pe-table { display: block; overflow-x: auto; }
@@ -1939,7 +1943,6 @@ html[data-theme="light"] .ai-result.warn { color: #92400e; }
   .rec-card { padding: 16px; }
 }
 
-#btn-team { width: calc(100% - 32px); margin: 0 16px 10px; }
 #team-dialog { width: min(1050px, 94vw); max-height: 90vh; overflow: auto; }
 #team-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 #team-dialog form { display: grid; gap: 8px; margin: 14px 0; }

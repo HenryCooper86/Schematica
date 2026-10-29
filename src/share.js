@@ -14,9 +14,14 @@ function fromBase64Url(s) {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
+// Every failure carries a stable `code` ('too-large' | 'no-decompression' |
+// 'not-a-link') so a caller can pick the ones worth a notice without matching
+// the message, which is translated.
+const shareError = (code, message) => Object.assign(new Error(message), { code });
+
 export async function encodeShare(doc) {
   const input = new TextEncoder().encode(JSON.stringify(doc));
-  if (input.byteLength > MAX_SHARE_BYTES) throw new Error(tooLargeMessage());
+  if (input.byteLength > MAX_SHARE_BYTES) throw shareError('too-large', tooLargeMessage());
   if (typeof CompressionStream === 'function') {
     const stream = new Blob([input]).stream().pipeThrough(new CompressionStream('deflate-raw'));
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -43,7 +48,7 @@ async function readCapped(stream, max) {
     total += value.byteLength;
     if (total > max) {
       await reader.cancel();
-      throw new Error(tooLargeMessage());
+      throw shareError('too-large', tooLargeMessage());
     }
     chunks.push(value);
   }
@@ -58,12 +63,12 @@ async function readCapped(stream, max) {
 
 export async function decodeShare(fragment) {
   const m = /^#?([dj])=([A-Za-z0-9_-]+)$/.exec(fragment);
-  if (!m) throw new Error('Not a Schematica share link.');
+  if (!m) throw shareError('not-a-link', tr('Not a Schematica share link.'));
   const bytes = fromBase64Url(m[2]);
-  if (bytes.byteLength > MAX_SHARE_BYTES) throw new Error(tooLargeMessage());
+  if (bytes.byteLength > MAX_SHARE_BYTES) throw shareError('too-large', tooLargeMessage());
   if (m[1] === 'j') return new TextDecoder().decode(bytes);
   if (typeof DecompressionStream !== 'function') {
-    throw new Error('This browser cannot decode compressed share links.');
+    throw shareError('no-decompression', tr('This browser cannot decode compressed share links.'));
   }
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new TextDecoder().decode(await readCapped(stream, MAX_SHARE_BYTES));

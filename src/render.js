@@ -283,7 +283,7 @@ function flagBadgesMarkup(flags, W, tagEnd = 0) {
     s += `<g class="fxbadge"><title>${esc(rest)}</title>`
       + `<circle cx="${bx}" cy="0" r="10.5" fill="${CHIP_BG}" stroke="#8b9bb4" stroke-width="1.6"/>`
       + `<text x="${bx}" y="3.4" text-anchor="middle" font-size="9" font-weight="700" fill="#8b9bb4"`
-      + ` pointer-events="none">+${flags.length - shown.length}</text></g>`;
+      + ` class="acc-t" style="--a:#8b9bb4" pointer-events="none">+${flags.length - shown.length}</text></g>`;
   }
   return s;
 }
@@ -517,13 +517,13 @@ function swimlaneMarkup(zone, selected) {
       const lx = zone.x + ((i + 0.5) * zone.w) / lanes.length;
       s += `<text x="${lx}" y="${bodyY + 11}" text-anchor="middle" dominant-baseline="central"`
         + ` font-size="9" font-family="${MONO}" fill="${color}" fill-opacity="0.7"`
-        + ` pointer-events="none">${esc(lane)}</text>`;
+        + ` class="acc-t" style="--a:${color}" pointer-events="none">${esc(lane)}</text>`;
     } else {
       const ly = bodyY + ((i + 0.5) * bodyH) / lanes.length;
       const lx = zone.x + LANE_GUTTER / 2 + 1;
       s += `<text transform="rotate(-90 ${lx} ${ly})" x="${lx}" y="${ly}" text-anchor="middle"`
         + ` dominant-baseline="central" font-size="9" font-family="${MONO}" fill="${color}"`
-        + ` fill-opacity="0.7" pointer-events="none">${esc(lane)}</text>`;
+        + ` fill-opacity="0.7" class="acc-t" style="--a:${color}" pointer-events="none">${esc(lane)}</text>`;
     }
   });
   // Label gutter separator (left for rows, under the labels for columns).
@@ -535,7 +535,7 @@ function swimlaneMarkup(zone, selected) {
     + ` stroke="${color}" stroke-opacity="0.55"/>`;
   s += `<text x="${zone.x + zone.w / 2}" y="${zone.y + LANE_TITLE_H / 2 + 1}" text-anchor="middle"`
     + ` dominant-baseline="central" font-size="10.5" font-weight="700" letter-spacing="1"`
-    + ` fill="${color}" data-edit="label">${esc(zone.label || 'Process')}</text>`;
+    + ` fill="${color}" class="acc-t" style="--a:${color}" data-edit="label">${esc(zone.label || 'Process')}</text>`;
   s += `<rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}" rx="4"`
     + ' fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke"/>';
   s += `<rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${LANE_TITLE_H}"`

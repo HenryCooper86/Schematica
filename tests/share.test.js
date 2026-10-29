@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { encodeShare, decodeShare, MAX_SHARE_BYTES } from '../src/share.js';
 import { serialize, deserialize } from '../src/serialize.js';
 import { Store, addNode, addWire } from '../src/state.js';
+import { setLang } from '../src/i18n.js';
 
 function sampleDoc() {
   const store = new Store();
@@ -57,4 +58,31 @@ test('share encoding refuses boards that the decoder cannot open', async () => {
   doc.notes = Array.from({ length: 840 }, (_, i) => ({ id: `note-${i}`, x: 0, y: 0, text: 'x'.repeat(20_000) }));
   assert.ok(new TextEncoder().encode(JSON.stringify(doc)).byteLength > MAX_SHARE_BYTES);
   await assert.rejects(() => encodeShare(doc), /too large/);
+});
+
+test('share errors carry a stable code whatever the interface language', async t => {
+  // The caller picks the failures worth a notice by code: the message is
+  // translated, so matching its English text would miss under zh.
+  setLang('zh');
+  t.after(() => setLang('en'));
+  const code = async (run) => {
+    try { await run(); } catch (err) { return [err.code, err.message]; }
+    return [];
+  };
+  const raw = `j=${Buffer.from(new Uint8Array(MAX_SHARE_BYTES + 1)).toString('base64url')}`;
+  const [tooLarge, message] = await code(() => decodeShare(raw));
+  assert.equal(tooLarge, 'too-large');
+  assert.doesNotMatch(message, /too large/, 'the message is the translated one');
+  const [notLink, notLinkMessage] = await code(() => decodeShare('#x=abc'));
+  assert.equal(notLink, 'not-a-link');
+  assert.doesNotMatch(notLinkMessage, /share link/, 'translated too');
+  const doc = sampleDoc();
+  doc.notes = Array.from({ length: 840 }, (_, i) => ({ id: `note-${i}`, x: 0, y: 0, text: 'x'.repeat(20_000) }));
+  assert.equal((await code(() => encodeShare(doc)))[0], 'too-large');
+  const compressed = await encodeShare(sampleDoc());
+  const Decompression = globalThis.DecompressionStream;
+  globalThis.DecompressionStream = undefined;
+  try {
+    assert.equal((await code(() => decodeShare(compressed)))[0], 'no-decompression');
+  } finally { globalThis.DecompressionStream = Decompression; }
 });

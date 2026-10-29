@@ -1,16 +1,9 @@
 import { esc } from './render.js';
 import { formatCurrent } from './power.js';
+import { NOT_DECLARED as unknown, text, cell, table, voltage, rate, capability } from './report-html.js';
 
-const unknown = 'Not declared';
-const text = value => value == null || value === '' ? unknown : Array.isArray(value) ? value.join(', ') : String(value);
-const cell = value => `<td>${esc(text(value))}</td>`;
-const table = (headers, rows, empty) => `<div class="table-wrap"><table><thead><tr>${headers.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${headers.length}" class="muted">${esc(empty)}</td></tr>`}</tbody></table></div>`;
 const row = values => `<tr>${values.map(cell).join('')}</tr>`;
 const narrative = (value, empty) => `<p class="narrative${value.trim() ? '' : ' muted'}">${esc(value.trim() ? value : empty)}</p>`;
-const voltage = value => value.voltageMinV !== undefined || value.voltageMaxV !== undefined
-  ? `${value.voltageMinV ?? 'Unknown'} - ${value.voltageMaxV ?? 'Unknown'} V` : text(value.voltage);
-const rate = value => value.rateBps !== undefined ? `${value.rateBps} bit/s` : text(value.rate);
-const capability = value => value ? `Direction: ${text(value.direction)}; voltage: ${voltage(value)}; bandwidth: ${rate(value)}; protocols: ${text(value.protocols?.join(', '))}; source: ${text(value.source)}` : unknown;
 const current = value => formatCurrent(value) || unknown;
 const changeValue = value => value === undefined ? 'Absent' : value === '' ? 'Blank' : value && typeof value === 'object' ? JSON.stringify(value, null, 2) : text(value);
 

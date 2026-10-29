@@ -2,23 +2,7 @@ import { coverageSummary, coverageScope } from './validation-coverage.js';
 import { esc } from './render.js';
 import { formatCurrent } from './power.js';
 import { scriptJSON } from './html-export.js';
-const value = (v) =>
-  v == null
-    ? '—'
-    : Array.isArray(v)
-      ? v.map(value).join(', ')
-      : typeof v === 'object'
-        ? Object.entries(v)
-            .map(([k, v]) => `${k}: ${value(v)}`)
-            .join('; ')
-        : String(v);
-const capability = (c) =>
-  c
-    ? `${c.direction || 'Unknown direction'}; ${c.voltageMinV ?? '?'}–${c.voltageMaxV ?? '?'} V; ${c.rateBps ?? '?'} bit/s; ${(c.protocols || []).join(', ') || 'Unknown protocol'}; source: ${c.source || 'Not supplied'}`
-    : 'Not declared';
-const cell = (v) => `<td>${esc(value(v))}</td>`;
-const table = (heads, rows) =>
-  `<div class="table-wrap"><table><thead><tr>${heads.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${heads.length}">None</td></tr>`}</tbody></table></div>`;
+import { cell, table, capability, voltage, rate } from './report-html.js';
 const focus = (scope, ids, label) =>
   `<button class="focus" data-scope="${esc(scope)}" data-ids="${esc(JSON.stringify(ids))}">${esc(label)}</button>`;
 export function renderReviewHTML(report, files, viewers) {
@@ -54,7 +38,7 @@ export function renderReviewHTML(report, files, viewers) {
       ],
       report.interfaces.map(
         (r) =>
-          `<tr>${cell(r.scopeTitle)}<td>${focus(r.scope, [r.id], r.from + ' → ' + r.to)}</td>${cell(r.bus)}${cell(r.direction || 'Unknown')}${cell(r.voltageMinV !== undefined && r.voltageMaxV !== undefined ? `${r.voltageMinV}–${r.voltageMaxV} V` : r.voltage || 'Unknown')}${cell(r.rateBps !== undefined ? r.rateBps + ' bit/s' : r.rate || 'Unknown')}${cell(r.protocol || 'Unknown')}${cell(r.source || 'Not supplied')}${cell(capability(r.fromCapability))}${cell(capability(r.toCapability))}</tr>`,
+          `<tr>${cell(r.scopeTitle)}<td>${focus(r.scope, [r.id], r.from + ' → ' + r.to)}</td>${cell(r.bus)}${cell(r.direction)}${cell(voltage(r))}${cell(rate(r))}${cell(r.protocol)}${cell(r.source)}${cell(capability(r.fromCapability))}${cell(capability(r.toCapability))}</tr>`,
       ),
     )}</section>`,
   );
@@ -64,7 +48,7 @@ export function renderReviewHTML(report, files, viewers) {
         ['Scope', 'ID', 'Description', 'Status', 'Owner', 'Rationale', 'Evidence', 'Allocations'],
         report[kind].map(
           (r) =>
-            `<tr>${cell(r.scopeTitle)}${cell(r.id)}${cell(r.text)}${cell(r.status)}${cell(r.owner || 'No owner')}${cell(r.rationale)}${cell(r.evidence || 'Not supplied')}<td>${r.targets.length ? focus(r.scope, r.targets, r.targets.join(', ')) : 'Unallocated'}</td></tr>`,
+            `<tr>${cell(r.scopeTitle)}${cell(r.id)}${cell(r.text)}${cell(r.status)}${cell(r.owner || 'No owner')}${cell(r.rationale)}${cell(r.evidence)}<td>${r.targets.length ? focus(r.scope, r.targets, r.targets.join(', ')) : 'Unallocated'}</td></tr>`,
         ),
       )}</section>`,
     );

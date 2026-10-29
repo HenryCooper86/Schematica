@@ -44,24 +44,23 @@ import { translateStatic, initLanguageSwitch } from './ui/i18n-dom.js';
 
 const svg = document.getElementById('canvas');
 
-// Bind the language before anything renders; storage may be blocked.
-let langStorage = null;
-try { langStorage = window.localStorage; } catch { langStorage = null; }
-initI18n({ storage: langStorage });
+// Bind the language before anything renders. The language, the part library
+// and every key below live in localStorage; reading `window.localStorage`
+// throws when site data is blocked, so storage takes null and the app lives
+// in memory.
+let storage = null;
+try { storage = window.localStorage; } catch { storage = null; }
+initI18n({ storage });
 translateStatic();
-initAppearance(langStorage);
+initAppearance(storage);
 
 // Which of this browser's projects is open decides every storage key below.
-const projects = createProjects(langStorage, { untitled: () => tr('Untitled Board') });
-const startupRecovery = createStartupRecovery(langStorage, { key: projects.key() });
+const projects = createProjects(storage, { untitled: () => tr('Untitled Board') });
+const startupRecovery = createStartupRecovery(storage, { key: projects.key() });
 const store = new Store(startupRecovery.doc || newDoc());
 const renderer = createRenderer(svg);
 let dialogs = null;
 let explorer = null;
-// The part library lives in localStorage; reading `window.localStorage`
-// throws when site data is blocked, so it takes null and lives in memory.
-let storage = null;
-try { storage = window.localStorage; } catch { storage = null; }
 const library = createLibrary(storage);
 let engineeringUI = null;
 const navigation = createSubsystemNavigation(store);
@@ -331,6 +330,6 @@ syncAnimation();
     }
   } catch (err) {
     // Not a share link, or one this browser cannot open - leave the board alone.
-    if (/too large|cannot decode/.test(err?.message || '')) toast(err.message);
+    if (err?.code === 'too-large' || err?.code === 'no-decompression') toast(err.message);
   }
 })();

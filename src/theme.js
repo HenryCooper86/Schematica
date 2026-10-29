@@ -39,6 +39,7 @@ export function lightSVGStyles(scope) {
     ['text[fill="#cbd5e1"]','fill:#1e293b'],
     ['text[fill="#dbe4f0"]','fill:#1e293b'],
     ['text[fill="#7d8fae"]','fill:#52617a'],
+    ['[stroke="#7d8fae"]','stroke:#52617a'],
     ['[fill="#0d1526"]','fill:#eef2f7'],
     ['.vis[stroke="#64748b"]','stroke:#64748b'],
     ['[fill="#0c1424"]','fill:#f1f5f9'],

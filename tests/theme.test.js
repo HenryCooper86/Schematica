@@ -94,6 +94,17 @@ test('light and automatic SVG exports carry scoped theme styles and preserve sem
   assert.equal(exportThemeStyles('invalid'), '');
   assert.doesNotMatch(buildExportSVG(doc,{theme:'dark'}),/data-export-theme/);
 });
+test('light exports darken swimlane captions, the collapsed-flags badge and the padlock', () => {
+  const doc = newDoc();
+  doc.nodes = [{ id: 'a', kind: 'mcu', label: 'A', x: 0, y: 0, flags: ['bug', 'thermal', 'power', 'lead', 'safety', 'eol'], locked: true }];
+  doc.zones = [{ id: 'z', x: 0, y: 200, w: 400, h: 300, label: 'Assembly', color: '#a78bfa', kind: 'swimlane', orient: 'h', lanes: ['Intake', 'QA'] }];
+  const light = buildExportSVG(doc, { theme: 'light' });
+  for (const caption of ['Assembly', 'Intake', 'QA']) {
+    assert.match(light, new RegExp(`<text[^>]*class="acc-t" style="--a:#a78bfa"[^>]*>${caption}</text>`), `${caption} carries its accent for the light rule`);
+  }
+  assert.match(light, /<text[^>]*fill="#8b9bb4" class="acc-t" style="--a:#8b9bb4"[^>]*>\+4<\/text>/, 'the +N badge count is darkened like other accent text');
+  assert.match(light, /svg\[data-export-theme="light"\] \[stroke="#7d8fae"\]\{stroke:#52617a\}/, 'the padlock stroke has a light rule');
+});
 test('clipboard unsupported environments reject cleanly', async()=>{
   await assert.rejects(copyPNG('<svg/>',{},null,null),/unavailable/);
 });

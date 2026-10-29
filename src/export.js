@@ -30,7 +30,12 @@ export function buildExportSVG(doc, { transparent = false, now = null, theme = g
     + '</svg>';
 }
 
-export function exportPNG(svgString, done, { scale = 2, width = null, height = null } = {}) {
+// Draws an SVG string onto a canvas through an Image. The object URL is
+// revoked whether the image loads or fails; `done` gets the canvas, or null
+// when the image cannot load or the browser hands back no 2D context. An
+// explicit width or height sets the scale on that axis (a lone width keeps
+// the aspect ratio); `background` paints the ground first for opaque formats.
+function rasterize(svgString, { scale = 2, width = null, height = null, background = null }, done) {
   const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
   const url = URL.createObjectURL(svgBlob);
   const img = new Image();
@@ -42,10 +47,14 @@ export function exportPNG(svgString, done, { scale = 2, width = null, height = n
     canvas.height = Math.round(img.height * kh);
     const ctx = canvas.getContext('2d');
     if (!ctx) { URL.revokeObjectURL(url); done(null); return; }
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.scale(kw, kh);
     ctx.drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
-    canvas.toBlob((blob) => done(blob), 'image/png');
+    done(canvas);
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
@@ -54,23 +63,17 @@ export function exportPNG(svgString, done, { scale = 2, width = null, height = n
   img.src = url;
 }
 
+export function exportPNG(svgString, done, { scale = 2, width = null, height = null } = {}) {
+  rasterize(svgString, { scale, width, height }, (canvas) => {
+    if (!canvas) { done(null); return; }
+    canvas.toBlob((blob) => done(blob), 'image/png');
+  });
+}
+
 export function exportPDF(svgString, done, { width = null, background = themeBackground() } = {}) {
-  const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
-  const url = URL.createObjectURL(svgBlob);
-  const img = new Image();
-  img.onload = () => {
-    const k = width ? width / img.width : 2;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.width * k);
-    canvas.height = Math.round(img.height * k);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) { URL.revokeObjectURL(url); done(null); return; }
-    // JPEG has no alpha channel, so always paint the canvas ground.
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.scale(k, k);
-    ctx.drawImage(img, 0, 0);
-    URL.revokeObjectURL(url);
+  // JPEG has no alpha channel, so always paint the canvas ground.
+  rasterize(svgString, { width, background }, (canvas) => {
+    if (!canvas) { done(null); return; }
     canvas.toBlob(async (blob) => {
       if (!blob) { done(null); return; }
       const jpeg = new Uint8Array(await blob.arrayBuffer());
@@ -79,12 +82,7 @@ export function exportPDF(svgString, done, { width = null, background = themeBac
         { type: 'application/pdf' },
       ));
     }, 'image/jpeg', 0.92);
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    done(null);
-  };
-  img.src = url;
+  });
 }
 
 export function download(filename, data, mime) {

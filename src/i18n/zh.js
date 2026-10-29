@@ -873,6 +873,8 @@ export default {
   'Nothing to share yet: add a part first.': '暂无可分享的内容：请先添加一个部件。',
   'Could not copy the share link - your browser blocked clipboard access.': '无法复制分享链接 — 浏览器阻止了剪贴板访问。',
   'This share link is too large to open.': '此分享链接过大，无法打开。',
+  'Not a Schematica share link.': '这不是 Schematica 分享链接。',
+  'This browser cannot decode compressed share links.': '此浏览器无法解码压缩的分享链接。',
   'Opened with warnings:\n\n{list}': '打开时有警告：\n\n{list}',
   'Part': '部件',
   'Part number': '型号',
