@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseIncidentLog, reconstructIncident, CLUSTER_WINDOW_MS } from '../src/incident-replay.js';
 import { deserialize, serialize } from '../src/serialize.js';
+import { replayState } from '../src/incident-data.js';
 
 const log = () => ({
   incident: 'IR-2026-07',
@@ -83,10 +84,12 @@ test('reconstructed boards round-trip through serialize and deserialize', () => 
   for (const node of round.doc.nodes) assert.ok(Number.isFinite(node.x) && Number.isFinite(node.y));
 });
 
-test('reconstructIncident reports per-day action volume for the dashboard', () => {
-  const result = reconstructIncident(parseIncidentLog(JSON.stringify(log())));
-  assert.deepEqual(result.days.map((d) => d.count), [3, 1]);
-  assert.deepEqual(result.days.map((d) => d.label), ['07-09', '07-10']);
+test('the replay state reports per-day action volume for the dashboard', () => {
+  const { incident } = reconstructIncident(parseIncidentLog(JSON.stringify(log()))).doc;
+  const { perDay } = replayState(incident, incident.events.length - 1);
+  assert.deepEqual(perDay.map((d) => d.total), [3, 1]);
+  assert.deepEqual(perDay.map((d) => d.count), [3, 1]);
+  assert.deepEqual(perDay.map((d) => new Date(d.ts).toISOString().slice(5, 10)), ['07-09', '07-10']);
 });
 
 test('a log with no actor-to-target edges still reconstructs and replays', () => {

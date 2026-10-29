@@ -4,7 +4,7 @@ import { csvCell } from './tabular.js';
 // the catalogue part names are language-dependent.
 
 import { partOf } from './custom.js';
-import { partCurrents, powerRails, runtimeHours, railCells, sharedCapacityMah, declaredTypicalMa, formatCurrent, formatCapacity, formatHours } from './power.js';
+import { partCurrents, powerRails, railRuntimes, formatCurrent, formatCapacity, formatHours } from './power.js';
 import { tr, trd } from './i18n.js';
 
 export const bomHeaders = () => [tr('Part'), tr('Part number'), tr('Qty'), tr('Refs'), tr('Addresses'), tr('Rails'), tr('Typ. current'), tr('Status'), tr('Flags'), tr('Notes')];
@@ -108,35 +108,28 @@ export function bomMarkdown(rows) {
   return lines.join('\n');
 }
 
-// The lines under the table: what the board declares it draws, and how long
-// each cell that states a capacity would last on the rail it feeds. Both are
-// arithmetic on declared figures, not a model of the board's behaviour.
-export function bomSummary(doc) {
+// The lines under the table: what the board declares it draws (the table's
+// own total, which counts parts rather than rails, so a part that is not
+// wired to a supply still counts), and how long each cell that states a
+// capacity would last on the rail it feeds. Both are arithmetic on declared
+// figures, not a model of the board's behaviour.
+export function bomSummary(doc, rows = buildBOM(doc)) {
   doc = analysisDoc(doc);
   const lines = [];
-  const total = declaredTypicalMa(doc.nodes, doc.engineering?.budget?.mode);
+  const total = bomTotalMa(rows);
   if (total != null) lines.push(tr('Declared typical current: {total}.', { total: formatCurrent(total) }));
+  const assumed = doc.engineering?.budget || doc.nodes.some(n => n.budget);
   for (const rail of powerRails(doc)) {
-    if (rail.unknown) continue;
-    const cells = railCells(rail);
-    if (cells.length > 1) {
-      // Several cells on one rail: one line for the pack, capacities added.
-      const capacityMah = sharedCapacityMah(cells);
-      const hours = runtimeHours(capacityMah, rail.typicalMa);
-      if (hours == null) continue;
-      const vars = { names: cells.map((s) => s.node.label).join(tr(' and ')), capacity: formatCapacity(capacityMah), hours: formatHours(hours), draw: formatCurrent(rail.typicalMa) };
-      lines.push(doc.engineering?.budget || doc.nodes.some(n => n.budget)
-        ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', vars)
-        : tr('{names} at {capacity} between them: about {hours} h at a continuous {draw}, ignoring duty cycle and efficiency.', vars));
-      continue;
-    }
-    for (const source of rail.sources) {
-      const hours = runtimeHours(source.currents.capacityMah, rail.typicalMa);
-      if (hours == null) continue;
-      const vars = { label: source.node.label, capacity: formatCapacity(source.currents.capacityMah), hours: formatHours(hours), draw: formatCurrent(rail.typicalMa) };
-      lines.push(doc.engineering?.budget || doc.nodes.some(n => n.budget)
-        ? tr('{label}: about {hours} h at {draw} under the selected operating and conversion assumptions.', vars)
-        : tr('{label} at {capacity}: about {hours} h at a continuous {draw}, ignoring duty cycle and efficiency.', vars));
+    // Several cells on one rail: one line for the pack, capacities added.
+    for (const r of railRuntimes(rail)) {
+      const vars = { label: r.label, names: r.shared ? r.labels.join(tr(' and ')) : '', capacity: formatCapacity(r.capacityMah), hours: formatHours(r.hours), draw: formatCurrent(rail.typicalMa) };
+      lines.push(r.shared
+        ? (assumed
+          ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', vars)
+          : tr('{names} at {capacity} between them: about {hours} h at a continuous {draw}, ignoring duty cycle and efficiency.', vars))
+        : (assumed
+          ? tr('{label}: about {hours} h at {draw} under the selected operating and conversion assumptions.', vars)
+          : tr('{label} at {capacity}: about {hours} h at a continuous {draw}, ignoring duty cycle and efficiency.', vars)));
     }
   }
   return lines;

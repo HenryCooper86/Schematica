@@ -8,7 +8,7 @@ import { securityChecks } from './security-checks.js';
 
 import { nodePart } from './rdk/profiles.js';
 import { checkRdk } from './rdk/checks.js';
-import { busComponents, powerRails, runtimeHours, railCells, sharedCapacityMah, formatCurrent, formatCapacity, formatHours } from './power.js';
+import { busComponents, powerRails, railCells, railRuntimes, formatCurrent, formatCapacity, formatHours } from './power.js';
 import { tr } from './i18n.js';
 
 // The comparison form of an I2C address: surrounding whitespace and the case
@@ -23,6 +23,10 @@ export function i2cAddrKey(addr) {
 // hide the finding.
 export const NEEDS_AUTHOR = new Set(['floating-node', 'threat-unlinked', 'victim-no-threat', 'threat-no-severity', 'lifecycle']);
 
+// Errors first, then warnings, then information, whichever path produced them.
+const LEVEL_ORDER = { error: 0, warning: 1, info: 2 };
+const byLevel = (findings) => findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+
 export function checkDoc(doc) {
   if (doc.nodes.some(n => n.subsystem)) {
     const flat = analysisDoc(doc);
@@ -35,7 +39,7 @@ export function checkDoc(doc) {
       }
     };
     visit(doc);
-    return findings;
+    return byLevel(findings);
   }
   const findings = [...engineeringChecks(doc), ...securityChecks(doc)];
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
@@ -291,44 +295,29 @@ export function checkDoc(doc) {
     // The word "continuous" is load-bearing - a board that sleeps between
     // readings runs far longer than this, and the line must not read as a
     // forecast that contradicts the board's own note.
-    const cells = railCells(rail);
-    if (cells.length > 1) {
-      // Several cells on one rail: one line for the pack, with their
-      // capacities added, as the limit check above already words it.
-      const capacityMah = sharedCapacityMah(cells);
-      const hours = runtimeHours(capacityMah, rail.typicalMa);
-      if (hours != null) {
-        const cellNames = cells.map((s) => s.node.label).join(tr(' and '));
-        findings.push({
-          level: 'info',
-          rule: 'battery-runtime',
-          message: doc.engineering?.budget || doc.nodes.some(n => n.budget)
-            ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', { names: cellNames, hours: formatHours(hours), draw })
-            : tr('{names} hold {capacity} between them; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', {
-              names: cellNames, capacity: formatCapacity(capacityMah), draw, hours: formatHours(hours),
-            }),
-          ids: cells.map((s) => s.node.id),
-        });
-      }
-    }
-    for (const source of cells.length > 1 ? [] : rail.sources) {
-      if (rail.unknown) continue;
-      const hours = runtimeHours(source.currents.capacityMah, rail.typicalMa);
-      if (hours == null) continue;
+    // Several cells on one rail are one line for the pack, with their
+    // capacities added, as the limit check above already words it.
+    // The rows are the cells: all of them for a shared runtime, the one cell
+    // otherwise.
+    const assumed = doc.engineering?.budget || doc.nodes.some(n => n.budget);
+    const cellIds = railCells(rail).map((s) => s.node.id);
+    for (const r of railRuntimes(rail)) {
+      const hours = formatHours(r.hours), capacity = formatCapacity(r.capacityMah);
       findings.push({
         level: 'info',
         rule: 'battery-runtime',
-        message: doc.engineering?.budget || doc.nodes.some(n => n.budget)
-          ? tr('{label}: about {hours} h at {draw} under the selected operating and conversion assumptions.', { label: source.node.label, hours: formatHours(hours), draw })
-          : tr('{label} holds {capacity}; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', {
-            label: source.node.label, capacity: formatCapacity(source.currents.capacityMah), draw, hours: formatHours(hours),
-          }),
-        ids: [source.node.id],
+        message: r.shared
+          ? (assumed
+            ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', { names: r.labels.join(tr(' and ')), hours, draw })
+            : tr('{names} hold {capacity} between them; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', { names: r.labels.join(tr(' and ')), capacity, draw, hours }))
+          : (assumed
+            ? tr('{label}: about {hours} h at {draw} under the selected operating and conversion assumptions.', { label: r.label, hours, draw })
+            : tr('{label} holds {capacity}; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', { label: r.label, capacity, draw, hours })),
+        ids: cellIds,
       });
     }
   }
 
   findings.push(...checkRdk(doc));
-  const order = { error: 0, warning: 1, info: 2 };
-  return findings.sort((a, b) => order[a.level] - order[b.level]);
+  return byLevel(findings);
 }

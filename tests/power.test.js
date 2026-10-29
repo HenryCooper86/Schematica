@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseCurrentMa, parseCapacityMah, formatCurrent, formatCapacity, formatHours,
-  busComponents, railVertex, powerRails, runtimeHours, declaredTypicalMa, powerSummary,
+  busComponents, railVertex, powerRails, runtimeHours, powerSummary,
 } from '../src/power.js';
 import { PARTS } from '../src/palette.js';
 
@@ -300,9 +300,18 @@ test('a USB port heads a rail and a customized regulator keeps heading its own',
   assert.equal(r.typicalMa, 120);
 });
 
-test('declaredTypicalMa counts every part, wired to a rail or not', () => {
-  assert.equal(declaredTypicalMa([node('a', 'mcu', { ityp: '100mA' }), node('b', 'imu', { ipeak: '5mA' }), node('c', 'led')]), 105);
-  assert.equal(declaredTypicalMa([node('c', 'led')]), null, 'a board that states nothing has no total');
+test('a sleep or average mode reads only the budget record, so an un-budgeted part is unknown there', () => {
+  const d = doc([
+    node('b', 'battery', { capacity: '2000mAh', imax: '1A' }),
+    node('a', 'mcu', { ityp: '100mA' }),
+    { ...node('c', 'temp'), budget: { activeMa: 50 } },
+  ], [wire('wa', 'power', 'b', 'out', 'a', 'vcc'), wire('wc', 'power', 'b', 'out', 'c', 'vcc')]);
+  d.engineering = { budget: { mode: 'sleep', peaks: 'simultaneous' } };
+  const r = rail(powerRails(d), 'b');
+  assert.deepEqual([...r.unknownIds].sort(), ['a', 'c']);
+  assert.equal(r.known, false);
+  d.engineering.budget.mode = 'active';
+  assert.equal(rail(powerRails(d), 'b').typicalMa, 150);
 });
 
 test('unknown downstream loads remain incomplete upstream and suppress runtime estimates', () => {

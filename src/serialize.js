@@ -9,7 +9,7 @@ import { BUSES, DEFAULT_BUS } from './buses.js';
 import { PARTS, DISPOSITIONS, CONDITIONS, PORT_ALIASES, KIND_ALIASES } from './palette.js';
 import { newDoc, NODE_STATUSES, NODE_FLAGS, SCHEMA_VERSION } from './state.js';
 import { nodeSize, LANE_MIN } from './geometry.js';
-import { normalizePart, partOf, LIMITS } from './custom.js';
+import { normalizePart, partOf, LIMITS, HEX_COLOR } from './custom.js';
 import { tr, trd } from './i18n.js';
 
 export function serialize(doc) {
@@ -35,8 +35,9 @@ const MIGRATIONS = {
 // from stalling the renderer or the panels.
 export const MAX_TEXT = 20000;
 export const MAX_COORD = 1e6;
-// The one colour rule: the assistant's edits accept exactly what a reload keeps.
-export const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+// The one colour rule (custom.js): the assistant's edits accept exactly what
+// a reload keeps.
+export { HEX_COLOR };
 
 export async function deserializeFile(file) {
   if (file.size > 16 * 1024 * 1024) throw new Error(tr('Board file exceeds 16 MiB.'));
@@ -259,9 +260,10 @@ export function deserialize(text, { depth = 0 } = {}) {
       warnings.push(tr('Unknown bus "{bus}" became {code}.', { bus, code: BUSES[DEFAULT_BUS].short }));
       bus = DEFAULT_BUS;
     }
+    const spec = normalizeSpec(w.spec);
     doc.wires.push({
       id: w.id, bus,
-      ...(normalizeSpec(w.spec) ? { spec: normalizeSpec(w.spec) } : {}),
+      ...(spec ? { spec } : {}),
       from: { node: from.node, port: from.port },
       to: { node: to.node, port: to.port },
       label: str(w.label),

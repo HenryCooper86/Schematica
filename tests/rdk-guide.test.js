@@ -200,3 +200,12 @@ test('referenceText stays safe when a requirement contains literal braces, in an
     setLang('en');
   }
 });
+
+test('the findings list names every level, including info', () => {
+  const d = sample();
+  d.nodes.push(node('actor', 'threatactor', '', {}));
+  const g = rdkGuide(d).replace(/&#(\d+);/g, (_, c) => String.fromCharCode(Number(c)));
+  assert.match(g, /^- info threat-no-severity: /m);
+  assert.match(g, /^- warning /m);
+  assert.doesNotMatch(g, /^- warning threat-no-severity/m);
+});

@@ -21,7 +21,9 @@ export function sideLabel(side) {
 // SVG path data: commands, numbers, separators. Nothing that could close an
 // attribute or open a tag survives this.
 export const PATH_RE = /^[MmZzLlHhVvCcSsQqTtAa0-9\s,.eE+-]+$/;
-const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+// The one colour rule: a custom accent, a card colour and the assistant's
+// edits all accept exactly what a reload keeps (serialize.js re-exports it).
+export const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const ID_RE = /^[A-Za-z0-9_-]+$/;
 const CATEGORY_IDS = new Set(CATEGORIES.map((c) => c.id));
 

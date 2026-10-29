@@ -356,22 +356,12 @@ export function reconstructIncident(parsed) {
     doc.journey.push(chapter);
   }
 
-  // Per-day action volume, in UTC, for the replay dashboard.
-  const dayCounts = new Map();
-  for (const action of actions) {
-    const d = new Date(action.ts);
-    const key = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-    dayCounts.set(key, (dayCounts.get(key) || 0) + 1);
-  }
-  const days = [...dayCounts.entries()].map(([ts, count]) => ({
-    ts, label: `${String(new Date(ts).getUTCMonth() + 1).padStart(2, '0')}-${String(new Date(ts).getUTCDate()).padStart(2, '0')}`, count,
-  })).sort((a, b) => a.ts - b.ts);
-
   // The timeline travels with the board so the replay works after save,
-  // share and reload.
+  // share and reload. Per-day volume for the dashboard is derived from it
+  // (replayState in incident-data.js), not carried separately.
   doc.incident = buildIncident({
     title: incident, blast, phases, steps, idOf, stages,
     wireBetween: (a, b) => doc.wires.find((w) => w.from.node === a && w.to.node === b)?.id || null,
   });
-  return { doc, timeline, phases, days };
+  return { doc, timeline, phases };
 }

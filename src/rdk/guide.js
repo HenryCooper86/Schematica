@@ -149,8 +149,9 @@ export function rdkGuide(doc) {
   if (!doc.notes.length) out.push(tr('No diagram notes recorded.'));
   out.push('', tr('## Findings'));
   const findings = checkDoc(doc);
+  const levelName = { error: tr('error'), warning: tr('warning'), info: tr('info') };
   for (const f of findings)
-    out.push(`- ${m(f.level === 'error' ? tr('error') : tr('warning'))} ${f.rule}: ${m(f.message)}`);
+    out.push(`- ${m(levelName[f.level] || f.level)} ${f.rule}: ${m(f.message)}`);
   if (!findings.length)
     out.push(
       tr('No current architectural findings. Physical operation still requires verification.'),

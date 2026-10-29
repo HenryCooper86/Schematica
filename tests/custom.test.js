@@ -422,3 +422,10 @@ test('sideLabel names a side for display and leaves the value alone', () => {
   try { assert.equal(sideLabel('left'), '左'); } finally { setLang('en'); }
   assert.deepEqual(SIDES, ['left', 'right', 'top', 'bottom']);
 });
+
+test('an accent follows the one colour rule a reload keeps', () => {
+  assert.equal(normalizePart({ name: 'A', accent: '#12345' }).part.accent, null);
+  assert.equal(normalizePart({ name: 'A', accent: '#1234567' }).part.accent, null);
+  assert.equal(normalizePart({ name: 'A', accent: '#1234' }).part.accent, '#1234');
+  assert.equal(normalizePart({ name: 'A', accent: '#12345678' }).part.accent, '#12345678');
+});

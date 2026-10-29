@@ -483,3 +483,17 @@ test('two cells on one rail get one runtime finding between them', () => {
   const assumed = budget({ ...cells(), engineering: { budget: { mode: 'active', peaks: 'simultaneous' } } }).filter((f) => f.rule === 'battery-runtime');
   assert.equal(assumed[0].message, 'A and B: about 40 h between them at 100 mA under the selected operating and conversion assumptions.');
 });
+
+test('a board with subsystems still lists errors before warnings and infos', () => {
+  const child = doc(
+    [node('actor', 'threatactor'), node('loose', 'mcu')],
+    [],
+  );
+  const d = doc([{ ...node('sub', 'generic'), label: 'Sub', subsystem: { doc: child, exposed: [{ node: 'ghost', port: 'p', childPort: 'q' }] } }], []);
+  const findings = checkDoc(d);
+  const levels = findings.map((f) => f.level);
+  assert.ok(findings.some((f) => f.rule === 'subsystem-boundary' && f.level === 'error'));
+  assert.ok(levels.includes('warning') && levels.includes('info'));
+  const order = { error: 0, warning: 1, info: 2 };
+  assert.deepEqual(levels, [...levels].sort((a, b) => order[a] - order[b]));
+});

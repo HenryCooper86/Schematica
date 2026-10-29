@@ -370,7 +370,6 @@ export function deleteItems(store, ids) {
     doc.wires = doc.wires.filter(
       (w) => !dead.has(w.id) && !dead.has(w.from.node) && !dead.has(w.to.node),
     );
-    store._pruneSelection();
   });
   return { removed: dead.size, kept };
 }

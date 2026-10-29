@@ -127,7 +127,9 @@ Reference calculations covered by tests:
 - Loads with typical/peak 100/200 mA and 20/50 mA: simultaneous peak is
   250 mA; one excursion at a time is `120 + max(100, 30) = 220 mA`.
 
-Blank mode data remains unknown. A conversion requires all three conversion
+Blank mode data remains unknown. A part's catalogue typical and peak current
+fields count only in active mode; in sleep or average mode a part without a
+budget record is an unknown load. A conversion requires all three conversion
 parameters. Legacy boards retain their original 1:1 current accounting unless
 explicit conversion data is supplied. Incomplete loads suppress runtime estimates.
 Known totals remain visible. This does not model inrush, transient storage,

@@ -1,12 +1,11 @@
 import { deserialize } from './serialize.js';
 import { uid } from './state.js';
+import { validRevision as validArchive } from './revision-db.js';
 import { tr } from './i18n.js';
 
-// Original bytes live outside the rotating, normalized revision history.
+// Original bytes live outside the rotating, normalized revision history, but
+// an archive record has the same shape as a revision and the same validity.
 export const RECOVERY_PREFIX = 'schematica.recovery.';
-
-const validArchive = entry => entry && typeof entry.id === 'string' && entry.id.length > 0
-  && typeof entry.text === 'string' && Number.isFinite(entry.at) && Math.abs(entry.at) <= 8.64e15;
 const inspect = text => {
   try { return { ...deserialize(text), error: '' }; }
   catch (error) { return { doc: null, warnings: [], error: error.message }; }

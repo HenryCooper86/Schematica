@@ -2,6 +2,12 @@ export const MAX_REVISION_TIME = 8.64e15;
 export const validRevision = entry => entry && typeof entry.id === "string" && entry.id.length > 0
   && typeof entry.text === "string" && Number.isFinite(entry.at) && Math.abs(entry.at) <= MAX_REVISION_TIME;
 
+// One rotation rule for both stores: the newest snapshot always stays, the
+// rest are kept while they fit the count and the byte budget.
+export const MAX_REVISIONS = 30;
+export const MAX_BYTES = 6 * 1024 * 1024;
+export const revisionBytes = entry => JSON.stringify(entry).length * 2;
+
 // Rotation and insertion share a transaction: quota errors retain the old store.
 export function openRevisionDB(indexedDB) {
   return new Promise((resolve, reject) => {
@@ -43,9 +49,9 @@ export function openRevisionDB(indexedDB) {
               sorted.forEach((entry) => {
                 const project = entry.project || "main";
                 const tally = counts.get(project) || { count: 0, bytes: 0 };
-                tally.count += 1; tally.bytes += JSON.stringify(entry).length * 2;
+                tally.count += 1; tally.bytes += revisionBytes(entry);
                 counts.set(project, tally);
-                if (tally.count > 1 && (tally.count > 30 || tally.bytes > 6 * 1024 * 1024))
+                if (tally.count > 1 && (tally.count > MAX_REVISIONS || tally.bytes > MAX_BYTES))
                   store.delete(entry.id);
                 else store.put(entry);
               });

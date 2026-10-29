@@ -1,10 +1,8 @@
-import { openRevisionDB, validRevision, MAX_REVISION_TIME } from "./revision-db.js";
+import { openRevisionDB, validRevision, revisionBytes, MAX_REVISION_TIME, MAX_REVISIONS, MAX_BYTES } from "./revision-db.js";
 import { uid } from "./state.js";
 import { deserialize } from "./serialize.js";
 
 export const REVISION_PREFIX = "schematica.revision.";
-const MAX_REVISIONS = 30;
-const MAX_BYTES = 6 * 1024 * 1024;
 
 // One immutable key per snapshot: another tab cannot overwrite the index.
 export function createRevisions(
@@ -143,7 +141,7 @@ export function createRevisions(
     if (wrote) {
       let bytes = 0;
       list().filter(item => item.durable && !item.sidecar).forEach((item, index) => {
-        bytes += item.text.length * 2;
+        bytes += revisionBytes(item);
         if (index && (index >= MAX_REVISIONS || bytes > MAX_BYTES)) {
           try {
             storage.removeItem(REVISION_PREFIX + item.id);

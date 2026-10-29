@@ -152,7 +152,10 @@ export function partCurrents(node, mode = 'active') {
     const peaks = [b.activePeakMa ?? b.activeMa, b.sleepPeakMa ?? b.sleepMa].filter(v => v != null);
     peak = peaks.length ? Math.max(...peaks) : undefined;
   }
-  const modeSpecific = b && mode !== 'active';
+  // Sleep and average figures come only from the budget record: the catalogue
+  // "typical current" field is an active-mode figure, so a part without a
+  // record is unknown in the other modes rather than counted at full draw.
+  const modeSpecific = mode !== 'active';
   return {
     typicalMa: typical ?? (modeSpecific ? null : parseCurrentMa(fieldOf(node, 'ityp'))),
     peakMa: peak ?? (modeSpecific ? null : parseCurrentMa(fieldOf(node, 'ipeak'))),
@@ -357,8 +360,10 @@ export function powerSummary(doc) {
 // One runtime per cell, or one for the rail when several cells feed it (see
 // railCells). A single cell keeps the shape it always had; the shared entry
 // adds `shared`, every cell's label, and a joined label for callers that
-// show one name.
-function railRuntimes(rail) {
+// show one name. It is division, not a transient simulation: operating and
+// conversion assumptions apply only when explicitly selected; no ageing or
+// cut-off is modeled, and a rail with an unknown load has no runtime at all.
+export function railRuntimes(rail) {
   const cells = railCells(rail);
   if (cells.length > 1) {
     const capacityMah = sharedCapacityMah(cells);
@@ -370,18 +375,4 @@ function railRuntimes(rail) {
   return cells
     .map((s) => ({ label: s.node.label, capacityMah: s.currents.capacityMah, hours: runtimeHours(s.currents.capacityMah, rail.typicalMa) }))
     .filter((r) => r.hours != null);
-}
-
-// The typical current one part declares, summed for the whole board. Used by
-// the bill of materials, which counts parts rather than rails, so a part that
-// is not wired to a supply still shows what it draws.
-export function declaredTypicalMa(nodes, mode = 'active') {
-  let total = null;
-  for (const node of nodes) {
-    const { typicalMa, peakMa } = partCurrents(node, mode);
-    const ma = typicalMa ?? peakMa;
-    if (ma == null) continue;
-    total = (total ?? 0) + ma;
-  }
-  return total;
 }
