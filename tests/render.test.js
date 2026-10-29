@@ -766,3 +766,34 @@ test('a swimlane shorter than its title band never emits a negative height', () 
   assert.ok(!/height="-/.test(m), 'no negative SVG heights');
   assert.ok(!/NaN|Infinity/.test(m));
 });
+
+test('swimlane dividers follow the saved lane sizes', () => {
+  const doc = sampleDoc();
+  doc.zones.push({
+    id: 'z9', x: 0, y: 200, w: 400, h: 326, label: 'Assembly', color: '#a78bfa',
+    kind: 'swimlane', orient: 'h', lanes: ['Intake', 'QA'], laneSizes: [3, 1],
+  });
+  const m = diagramMarkup(doc);
+  const divider = m.match(/<line class="lane-divider" ([^>]*)>/)[1];
+  assert.ok(divider.includes('y1="451"'), `divider at 200 + 26 + 225: ${divider}`);
+});
+
+test('a selected, unlocked swimlane grows a grab line on every divider; locked or unselected has none', () => {
+  const doc = sampleDoc();
+  doc.zones.push({
+    id: 'z9', x: 0, y: 200, w: 400, h: 326, label: 'Assembly', color: '#a78bfa',
+    kind: 'swimlane', orient: 'h', lanes: ['A', 'B', 'C'],
+  });
+  const selected = diagramMarkup(doc, { selection: new Set(['z9']) });
+  const handles = selected.match(/<line class="lane-handle"[^>]*>/g) || [];
+  assert.equal(handles.length, 2, 'one grab line per divider');
+  assert.ok(handles[0].includes('data-lanehandle="0"') && handles[1].includes('data-lanehandle="1"'));
+  assert.ok(handles[0].includes('cursor="row-resize"'), 'horizontal lanes resize up and down');
+  assert.equal((diagramMarkup(doc).match(/class="lane-handle"/g) || []).length, 0, 'unselected');
+  doc.zones.at(-1).locked = true;
+  assert.equal((diagramMarkup(doc, { selection: new Set(['z9']) }).match(/class="lane-handle"/g) || []).length, 0, 'locked');
+  doc.zones.at(-1).locked = false;
+  doc.zones.at(-1).orient = 'v';
+  const vertical = diagramMarkup(doc, { selection: new Set(['z9']) });
+  assert.ok(vertical.includes('cursor="col-resize"'), 'vertical lanes resize sideways');
+});

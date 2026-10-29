@@ -1,6 +1,7 @@
 import {
   snap, normRect, nodeRect, laneSnapPoint, contentBounds, resizeZone, ZONE_MIN, LANE_MIN,
 } from './geometry.js';
+import { moveLaneDivider } from './lanes.js';
 import {
   addWire, addZone, addSwimlane, addNote, updateItem, deleteItems, duplicateItems, findItem,
   rewireEnd, resolveBus, isLocked, nextLockState, setLock, lockedKeptMessage,
@@ -262,6 +263,20 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       }
     }
 
+    // A grab line on a swimlane divider starts a lane resize: the two lanes
+    // it separates trade space while the outer box stays put.
+    const laneEl = e.target.closest('[data-lanehandle]');
+    if (laneEl) {
+      const zoneEl = laneEl.closest('[data-type="zone"]');
+      const found = zoneEl && findItem(store.doc, zoneEl.dataset.id);
+      if (found && !isLocked(found.item)) {
+        drag = { mode: 'lresize', id: found.item.id, index: Number(laneEl.dataset.lanehandle), from: { ...found.item } };
+        store.beginDrag();
+        capturePointer(e);
+        return;
+      }
+    }
+
     // A corner handle on a selected zone starts a resize; the opposite corner
     // stays put (net_draw's zhandle drag).
     const handleEl = e.target.closest('[data-zhandle]');
@@ -338,6 +353,15 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
         if (!found) return;
         const min = found.item.kind === 'swimlane' ? LANE_MIN : ZONE_MIN;
         Object.assign(found.item, resizeZone(drag.from, drag.corner, doSnap(pt.x), doSnap(pt.y), min));
+      });
+      return;
+    }
+    if (drag.mode === 'lresize') {
+      store.mutate((doc) => {
+        const found = findItem(doc, drag.id);
+        if (!found) return;
+        const p = found.item.orient === 'v' ? doSnap(pt.x) : doSnap(pt.y);
+        found.item.laneSizes = moveLaneDivider(drag.from, drag.index, p);
       });
       return;
     }
@@ -430,7 +454,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       requestRender('overlay');
       return;
     }
-    if (drag.mode === 'move' || drag.mode === 'zresize') {
+    if (drag.mode === 'move' || drag.mode === 'zresize' || drag.mode === 'lresize') {
       store.endDrag();
     }
     drag = null;
@@ -440,7 +464,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   // or a pointer the browser took away (touch cancel, OS gesture, capture
   // lost). A move or resize that never ended must not cost an undo step.
   function abandonDrag() {
-    if (drag && (drag.mode === 'move' || drag.mode === 'zresize')) store.cancelDrag();
+    if (drag && (drag.mode === 'move' || drag.mode === 'zresize' || drag.mode === 'lresize')) store.cancelDrag();
     if (drag?.mode === 'rewire') drag.el.classList.remove('rewiring');
     drag = null;
     dragPointerId = null;

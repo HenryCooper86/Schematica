@@ -750,3 +750,21 @@ test('a swimlane shorter than its title band is clamped to the minimum size with
   assert.deepEqual([doc.zones[1].w, doc.zones[1].h], [10, 10], 'plain zones keep their size');
   assert.ok(warnings.some((w) => w.includes('z1')), warnings.join(' | '));
 });
+
+test('a swimlane keeps valid lane sizes and drops invalid ones with a warning', () => {
+  const file = (laneSizes) => JSON.stringify({
+    schema: 1, nodes: [], wires: [],
+    zones: [{ id: 'z1', x: 0, y: 0, w: 400, h: 300, label: 'P', color: '#a78bfa', kind: 'swimlane', orient: 'h', lanes: ['A', 'B'], laneSizes }],
+  });
+  const kept = deserialize(file([3, 1]));
+  assert.deepEqual(kept.doc.zones[0].laneSizes, [0.75, 0.25], 'normalised to shares');
+  assert.equal(kept.warnings.length, 0);
+  for (const bad of [[1], [1, 0], [1, 'x'], 'nope']) {
+    const { doc, warnings } = deserialize(file(bad));
+    assert.equal(doc.zones[0].laneSizes, undefined, `dropped ${JSON.stringify(bad)}`);
+    assert.equal(warnings.length, 1, `one warning for ${JSON.stringify(bad)}`);
+  }
+  const none = deserialize(file(undefined));
+  assert.equal(none.doc.zones[0].laneSizes, undefined, 'absent stays absent');
+  assert.equal(none.warnings.length, 0);
+});

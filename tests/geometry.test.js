@@ -977,3 +977,17 @@ test('emoji count as wide glyphs and wrap as their own tokens; other text is unc
   assert.deepEqual(wrapText('👟 air gap', 6), ['👟 air', 'gap']);
   assert.deepEqual(wrapText('Raspberry Pi®', 22), ['Raspberry Pi®'], 'a text pictograph stays in its word');
 });
+
+test('laneSnapPoint uses the saved lane sizes, not an equal split', async () => {
+  const { laneSnapPoint, LANE_TITLE_H } = await import('../src/geometry.js');
+  const doc = {
+    zones: [{
+      id: 'z1', x: 0, y: 0, w: 300, h: LANE_TITLE_H + 300, label: 'P', color: '#a78bfa',
+      kind: 'swimlane', orient: 'h', lanes: ['A', 'B'], laneSizes: [2, 1],
+    }],
+  };
+  // Lane A is 200 tall (centre at 100), lane B 100 tall (centre at 250).
+  assert.deepEqual(laneSnapPoint(doc, 50, LANE_TITLE_H + 110), { x: 50, y: LANE_TITLE_H + 100 });
+  assert.deepEqual(laneSnapPoint(doc, 50, LANE_TITLE_H + 240), { x: 50, y: LANE_TITLE_H + 250 });
+  assert.deepEqual(laneSnapPoint(doc, 50, LANE_TITLE_H + 150), { x: 50, y: LANE_TITLE_H + 150 }, 'the old equal centre no longer snaps');
+});

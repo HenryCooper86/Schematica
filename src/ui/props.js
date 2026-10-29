@@ -10,6 +10,7 @@ import { partOf, definitionFrom } from '../custom.js';
 import { nodePart } from '../rdk/profiles.js';
 import { onPress, escAttr, toast, keepFocus, focusSelector } from './press.js';
 import { panelHeader, bindCollapsible } from './collapsible.js';
+import { laneShares, laneSizesWithShare, laneSizesWithLane, laneSizesWithoutLane } from '../lanes.js';
 
 import { rdkDetails, targetOptions } from './rdk-details.js';
 import { rdkGuide } from '../rdk/guide.js';
@@ -232,11 +233,18 @@ function swimlaneFields(item) {
   html += `<label>${escAttr(tr('Orientation'))}</label><div class="chips">${ORIENTS.map(([v, lab]) => (
     `<button class="chip${(item.orient || 'h') === v ? ' active' : ''}" data-orient="${v}" aria-pressed="${(item.orient || 'h') === v}">${lab}</button>`
   )).join('')}</div>`;
+  // With two or more lanes each row also shows the lane's share of the
+  // body as a percentage (dragging a divider on the canvas changes it too).
+  const many = (item.lanes || []).length > 1;
+  const shares = laneShares(item);
+  const shareLabel = escAttr(tr('Share of the swimlane (%)'));
   html += `<label>${escAttr(tr('Lanes'))}</label>${(item.lanes || []).map((lane, i) => (
     `<div class="lane-row"><input type="text" data-lane="${i}" value="${escAttr(lane)}">`
+    + (many ? `<input type="number" class="lane-size" data-lanesize="${i}" min="1" max="99" step="1" value="${Math.round(shares[i] * 100)}" title="${shareLabel}" aria-label="${shareLabel}">` : '')
     + `<button data-lanedel="${i}" title="${escAttr(tr('Remove lane'))}">&times;</button></div>`
   )).join('')}`;
   html += `<button id="lane-add" class="lane-add">${escAttr(tr('+ Add lane'))}</button>`;
+  if (many) html += `<button id="lane-equalise" class="lane-add">${escAttr(tr('Equalise lanes'))}</button>`;
   html += colorSwatchRow(item.color);
   html += lockField(item);
   html += `<button id="props-delete-swimlane" class="danger">${escAttr(tr('Delete swimlane (keeps contents)'))}</button>`;
@@ -337,20 +345,32 @@ export function createPropsPanel({ store, editor, tools }) {
         updateItem(store, item.id, { lanes });
       });
     });
+    props.querySelectorAll('[data-lanesize]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const cur = findItem(store.doc, item.id)?.item;
+        if (!cur) return;
+        const share = Number(input.value) / 100;
+        if (!Number.isFinite(share)) return;
+        updateItem(store, item.id, { laneSizes: laneSizesWithShare(cur, Number(input.dataset.lanesize), share) });
+      });
+    });
     toggleIn('[data-lanedel]', (btn) => {
       const cur = findItem(store.doc, item.id)?.item;
       if (!cur) return;
       if ((cur.lanes || []).length <= 1) { toast(tr('A swimlane needs at least one lane.')); return; }
-      updateItem(store, item.id, { lanes: cur.lanes.filter((_, i) => i !== Number(btn.dataset.lanedel)) });
+      const index = Number(btn.dataset.lanedel);
+      updateItem(store, item.id, { lanes: cur.lanes.filter((_, i) => i !== index), laneSizes: laneSizesWithoutLane(cur, index) });
     });
     const laneAdd = document.getElementById('lane-add');
     if (laneAdd) {
       onPress(laneAdd, () => {
         const cur = findItem(store.doc, item.id)?.item;
         if (!cur) return;
-        updateItem(store, item.id, { lanes: [...(cur.lanes || []), tr('Lane {n}', { n: (cur.lanes || []).length + 1 })] });
+        updateItem(store, item.id, { lanes: [...(cur.lanes || []), tr('Lane {n}', { n: (cur.lanes || []).length + 1 })], laneSizes: laneSizesWithLane(cur) });
       });
     }
+    const laneEqualise = document.getElementById('lane-equalise');
+    if (laneEqualise) onPress(laneEqualise, () => updateItem(store, item.id, { laneSizes: undefined }));
     const del = document.getElementById('props-delete-swimlane')
       || document.getElementById('props-delete-one')
       || document.getElementById('props-delete-wire');

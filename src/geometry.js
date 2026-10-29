@@ -1,6 +1,7 @@
 import { BUSES } from './buses.js';
 import { partOf } from './custom.js';
 import { DISPOSITIONS, CONDITIONS, SEVERITY_COLORS } from './palette.js';
+import { laneSpans, LANE_TITLE_H } from './lanes.js';
 
 export function snap(v, grid = 8) {
   // "+ 0" folds the -0 that rounding small negatives produces into +0, so
@@ -842,7 +843,7 @@ function wrapLines(text, maxChars, measure = textUnits) {
 }
 
 // ---- Swimlanes ----
-export const LANE_TITLE_H = 26;
+export { LANE_TITLE_H };
 const LANE_SNAP = 18;
 
 // Inside a swimlane, pull a point's cross-axis coordinate onto the nearest
@@ -853,17 +854,14 @@ export function laneSnapPoint(doc, x, y) {
   for (const z of doc.zones) {
     if (z.kind !== 'swimlane' || !z.lanes || !z.lanes.length) continue;
     if (x <= z.x || x >= z.x + z.w || y <= z.y + LANE_TITLE_H || y >= z.y + z.h) continue;
+    // The lane under the point, by its real (possibly unequal) size.
+    const spans = laneSpans(z);
+    const p = z.orient === 'v' ? x : y;
+    const span = spans.find((s, i) => i === spans.length - 1 || p < s.start + s.size);
+    const centre = span.start + span.size / 2;
     if (z.orient === 'v') {
-      const laneW = z.w / z.lanes.length;
-      const i = Math.min(z.lanes.length - 1, Math.floor((x - z.x) / laneW));
-      const cx = z.x + (i + 0.5) * laneW;
-      if (Math.abs(x - cx) <= LANE_SNAP) return { x: cx, y };
-    } else {
-      const laneH = Math.max(0, z.h - LANE_TITLE_H) / z.lanes.length;
-      const i = Math.min(z.lanes.length - 1, Math.floor((y - z.y - LANE_TITLE_H) / laneH));
-      const cy = z.y + LANE_TITLE_H + (i + 0.5) * laneH;
-      if (Math.abs(y - cy) <= LANE_SNAP) return { x, y: cy };
-    }
+      if (Math.abs(x - centre) <= LANE_SNAP) return { x: centre, y };
+    } else if (Math.abs(y - centre) <= LANE_SNAP) return { x, y: centre };
   }
   return { x, y };
 }

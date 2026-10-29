@@ -839,6 +839,34 @@ try {
   await js(`Storage.prototype.setItem = window.__setItem; true`);
   check('a failed autosave tells the user', unsaved.hidden === false && /autosave/i.test(unsaved.text), JSON.stringify(unsaved));
 
+  // Swimlane lanes: a selected swimlane grows a grab line on every divider;
+  // dragging one trades space between the two lanes it separates while the
+  // outer box stays put, the panel shows the new shares, and Equalise lanes
+  // puts them back.
+  const laned = { ...structuredClone(weather), title: 'Lanes', nodes: [], wires: [], notes: [], journey: [],
+    zones: [{ id: 's1', x: 120, y: 120, w: 420, h: 326, label: 'Process', color: '#a78bfa', kind: 'swimlane', orient: 'h', lanes: ['A', 'B', 'C'] }] };
+  await loadBoard(laned);
+  const laneTitle = await center('#canvas g.zone[data-id="s1"] text[data-edit="label"]');
+  await click(laneTitle.x, laneTitle.y);
+  await sleep(150);
+  const laneHandles = await js(`document.querySelectorAll('#canvas g.zone[data-id="s1"] [data-lanehandle]').length`);
+  check('selecting a swimlane shows a grab line on each lane divider', laneHandles === 2, String(laneHandles));
+  const divider = await center('#canvas g.zone[data-id="s1"] [data-lanehandle="0"]');
+  await drag(divider.x, divider.y, divider.x, divider.y + 60);
+  await sleep(700);
+  const lanedDoc = await js(`JSON.parse(localStorage.getItem('schematica.autosave')).zones[0]`);
+  const laneShares = lanedDoc.laneSizes || [];
+  check('dragging a divider trades space between its two lanes and leaves the outer box alone',
+    laneShares.length === 3 && laneShares[0] > laneShares[1] && Math.abs(laneShares[2] - 1 / 3) < 1e-6
+      && Math.abs(laneShares.reduce((a, b) => a + b, 0) - 1) < 1e-6 && lanedDoc.h === 326 && lanedDoc.y === 120,
+    JSON.stringify(lanedDoc));
+  const laneFields = await js(`[...document.querySelectorAll('#props [data-lanesize]')].map(i => Number(i.value))`);
+  check('the swimlane panel shows each lane share as a percentage', laneFields.length === 3 && laneFields[0] > 33 && laneFields[1] < 33 && laneFields[2] === 33, JSON.stringify(laneFields));
+  await js(`document.getElementById('lane-equalise').click(); true`);
+  await sleep(700);
+  const equalised = await js(`({ sizes: JSON.parse(localStorage.getItem('schematica.autosave')).zones[0].laneSizes, fields: [...document.querySelectorAll('#props [data-lanesize]')].map(i => Number(i.value)) })`);
+  check('Equalise lanes clears the saved shares', equalised.sizes === undefined && equalised.fields.every(v => v === 33), JSON.stringify(equalised));
+
   // A share link opened over existing work loads at once (no blocking
   // confirm), keeps the previous board as a backup, and offers to restore it.
   const drone = EXAMPLES.find((e) => e.id === 'drone-fc').doc;

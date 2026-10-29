@@ -10,6 +10,7 @@ import { PARTS, DISPOSITIONS, CONDITIONS, PORT_ALIASES, KIND_ALIASES } from './p
 import { newDoc, NODE_STATUSES, NODE_FLAGS, SCHEMA_VERSION } from './state.js';
 import { nodeSize, LANE_MIN } from './geometry.js';
 import { normalizePart, partOf, LIMITS, HEX_COLOR } from './custom.js';
+import { laneShares } from './lanes.js';
 import { tr, trd } from './i18n.js';
 
 export function serialize(doc) {
@@ -299,6 +300,15 @@ export function deserialize(text, { depth = 0 } = {}) {
         warnings.push(tr('Dropped invalid lanes on swimlane "{id}".', { id: z.id }));
       }
       zone.lanes = lanes.length ? lanes : [tr('Lane {n}', { n: 1 })];
+      // Lane sizes are optional shares, one per lane; anything else means
+      // equal lanes, which is what an older file gets too.
+      if (z.laneSizes !== undefined) {
+        const sizes = Array.isArray(z.laneSizes) && z.laneSizes.length === zone.lanes.length
+          && z.laneSizes.every((v) => typeof v === 'number' && Number.isFinite(v) && v > 0)
+          ? z.laneSizes : null;
+        if (sizes) zone.laneSizes = laneShares({ lanes: zone.lanes, laneSizes: sizes });
+        else warnings.push(tr('Dropped invalid lane sizes on swimlane "{id}".', { id: z.id }));
+      }
       // A lane body shorter than the title band would render with a negative
       // height; the editor never makes one smaller than LANE_MIN either.
       if (zone.w < LANE_MIN.w || zone.h < LANE_MIN.h) {

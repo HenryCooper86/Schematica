@@ -562,6 +562,7 @@ g.node:hover .ports,
 /* ---- Swimlane props rows ---- */
 .lane-row { display: flex; gap: 6px; margin-bottom: 6px; }
 .lane-row input { flex: 1; min-width: 0; }
+.lane-row .lane-size { flex: none; width: 58px; }
 .lane-row button {
   flex: none;
   width: 30px;

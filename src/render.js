@@ -1,5 +1,6 @@
 import { sceneIndex } from './scene-index.js';
 import { flowOffset, pulseOpacity, blinkOpacity, footstepPoint, stepFootsteps } from './render-animation.js';
+import { laneSpans } from './lanes.js';
 export { LOOP_MS, flowOffset, bakeFrame } from './render-animation.js';
 import { connectionFocus, readingDepth } from './explore.js';
 import { displayPart, nodePart } from './rdk/profiles.js';
@@ -497,29 +498,31 @@ function swimlaneMarkup(zone, selected) {
     + ` fill="${color}" fill-opacity="0.04" stroke="${selected ? ACCENT : color}"`
     + ` stroke-opacity="${selected ? 1 : 0.75}" stroke-width="${selected ? 2 : 1.5}"`
     + ' pointer-events="none"/>';
-  // Alternating lane tints, then dividers, then labels.
+  // Lanes keep their saved sizes (equal when none are saved): alternating
+  // tints, then dividers, then labels. A divider line of a selected,
+  // unlocked swimlane is doubled by a wide invisible grab line that tools.js
+  // drags to trade space between the two lanes it separates.
+  const spans = laneSpans({ ...zone, lanes });
+  const dividerAt = (i) => (vertical
+    ? `x1="${spans[i].start}" y1="${bodyY}" x2="${spans[i].start}" y2="${zone.y + zone.h}"`
+    : `x1="${zone.x}" y1="${spans[i].start}" x2="${zone.x + zone.w}" y2="${spans[i].start}"`);
   lanes.forEach((_, i) => {
     if (i % 2 === 1) {
       const band = vertical
-        ? `x="${zone.x + (i * zone.w) / lanes.length}" y="${bodyY}" width="${zone.w / lanes.length}" height="${bodyH}"`
-        : `x="${zone.x}" y="${bodyY + (i * bodyH) / lanes.length}" width="${zone.w}" height="${bodyH / lanes.length}"`;
+        ? `x="${spans[i].start}" y="${bodyY}" width="${spans[i].size}" height="${bodyH}"`
+        : `x="${zone.x}" y="${spans[i].start}" width="${zone.w}" height="${spans[i].size}"`;
       s += `<rect ${band} fill="${color}" fill-opacity="0.05" pointer-events="none"/>`;
     }
   });
   lanes.forEach((lane, i) => {
-    if (i > 0) {
-      const pos = vertical
-        ? `x1="${zone.x + (i * zone.w) / lanes.length}" y1="${bodyY}" x2="${zone.x + (i * zone.w) / lanes.length}" y2="${zone.y + zone.h}"`
-        : `x1="${zone.x}" y1="${bodyY + (i * bodyH) / lanes.length}" x2="${zone.x + zone.w}" y2="${bodyY + (i * bodyH) / lanes.length}"`;
-      s += `<line class="lane-divider" ${pos} stroke="${color}" stroke-opacity="0.3"/>`;
-    }
+    if (i > 0) s += `<line class="lane-divider" ${dividerAt(i)} stroke="${color}" stroke-opacity="0.3"/>`;
     if (vertical) {
-      const lx = zone.x + ((i + 0.5) * zone.w) / lanes.length;
+      const lx = spans[i].start + spans[i].size / 2;
       s += `<text x="${lx}" y="${bodyY + 11}" text-anchor="middle" dominant-baseline="central"`
         + ` font-size="9" font-family="${MONO}" fill="${color}" fill-opacity="0.7"`
         + ` class="acc-t" style="--a:${color}" pointer-events="none">${esc(lane)}</text>`;
     } else {
-      const ly = bodyY + ((i + 0.5) * bodyH) / lanes.length;
+      const ly = spans[i].start + spans[i].size / 2;
       const lx = zone.x + LANE_GUTTER / 2 + 1;
       s += `<text transform="rotate(-90 ${lx} ${ly})" x="${lx}" y="${ly}" text-anchor="middle"`
         + ` dominant-baseline="central" font-size="9" font-family="${MONO}" fill="${color}"`
@@ -541,7 +544,13 @@ function swimlaneMarkup(zone, selected) {
   s += `<rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${LANE_TITLE_H}"`
     + ' fill="transparent" stroke="none"/>';
   if (zone.locked) s += lockMarkup(zone.x + zone.w - 18, zone.y + LANE_TITLE_H / 2 - 6);
-  if (selected && !zone.locked) s += zoneHandlesMarkup(zone);
+  if (selected && !zone.locked) {
+    s += zoneHandlesMarkup(zone);
+    for (let i = 1; i < lanes.length; i++) {
+      s += `<line class="lane-handle" data-lanehandle="${i - 1}" ${dividerAt(i)} stroke="transparent"`
+        + ` stroke-width="10" pointer-events="stroke" cursor="${vertical ? 'col-resize' : 'row-resize'}"/>`;
+    }
+  }
   s += '</g>';
   return s;
 }

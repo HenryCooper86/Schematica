@@ -69,7 +69,11 @@ placed last.
 Drag cards to move them. Shift-click to select several, then use the **Align**
 controls in Properties. **Z** draws a zone around related items; **L** drags out
 a swimlane, a lane container for stages, teams or layers whose names and
-orientation you edit in Properties; **N** adds a note. Locks prevent movement
+orientation you edit in Properties. Lanes share the swimlane equally until you
+drag the divider between two of them, which trades space between those two
+lanes and leaves the outer box alone; the Properties panel shows each lane's
+share as a percentage you can type, and **Equalise lanes** resets them. **N**
+adds a note. Locks prevent movement
 and deletion, but do not freeze every property. Use **K** to lock or unlock the
 selection.
 
