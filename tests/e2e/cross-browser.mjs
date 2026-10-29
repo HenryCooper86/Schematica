@@ -13,6 +13,7 @@ import { runPresentationChecks } from './presentation.mjs';
 import { runExploreChecks } from './explore.mjs';
 import { runPerformance } from './performance.mjs';
 import { runEnhancementChecks } from './enhancements.mjs';
+import { createWaitFor } from './wait.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const browser = process.argv[2] || 'firefox';
@@ -59,6 +60,7 @@ const js = async expression => {
   if (!result.ok) throw new Error(result.error);
   return result.value;
 };
+const waitFor = createWaitFor(js, sleep);
 const key = async (value, code, keyCode, modifiers = 0) => {
   const keys = { Enter: '\uE007', Escape: '\uE00C', ArrowRight: '\uE014', ArrowLeft: '\uE012', Tab: '\uE004', Backspace: '\uE003', Delete: '\uE017' };
   const valueKey = keys[value] || value;
@@ -147,7 +149,7 @@ try {
   await screenshot('presentation');
   await runTeamReviewChecks({js,check,sleep,capture:screenshot,navigate:async url=>{errors.push(...await js('window.__validationErrors || []').catch(()=>[]));await command('/url',{url});if(url!=='about:blank')await js(`(()=>{window.__validationErrors=[];addEventListener('error',e=>window.__validationErrors.push(e.message||'Resource error'));addEventListener('unhandledrejection',e=>window.__validationErrors.push(String(e.reason)));return true})()`);}});
   await load();
-  await runTechnicalReportChecks({ js, check, sleep, capture: screenshot,
+  await runTechnicalReportChecks({ js, check, sleep, waitFor, capture: screenshot,
     resize: (width, height) => command('/window/rect', { width, height }),
     restoreViewport: () => command('/window/rect', { width: 1500, height: 950 }) });
   errors.push(...await js('window.__validationErrors || []'));

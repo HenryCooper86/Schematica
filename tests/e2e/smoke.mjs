@@ -18,6 +18,7 @@ import { runWorkflowChecks } from './workflows.mjs';
 import { runPerformance } from './performance.mjs';
 import { runEngineeringChecks } from './engineering.mjs';
 import { runTechnicalReportChecks } from './technical-report.mjs';
+import { createWaitFor } from './wait.mjs';
 import { runPresentationChecks } from './presentation.mjs';
 import { runAdoptionChecks } from './adoption.mjs';
 import { runExploreChecks } from './explore.mjs';
@@ -60,20 +61,6 @@ function findChrome() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// Polls an expression until it is truthy. A number is the number of tries at
-// 100 ms; an object sets tries, the interval, the timeout label, and settle,
-// which resolves with the last value on timeout instead of throwing.
-const waitFor = async (expr, options = {}) => {
-  const { tries = 60, interval = 100, label = 'timed out waiting for', settle = false } = typeof options === 'number' ? { tries: options } : options;
-  let value;
-  for (let i = 0; i < tries; i++) {
-    value = await js(expr).catch(() => false);
-    if (value) return value;
-    await sleep(interval);
-  }
-  if (settle) return value;
-  throw new Error(`${label} ${expr}`);
-};
 
 // A scripted Anthropic look-alike so the assistant runs in CI without a key.
 // It answers the first call of a request with one tool call, and any call
@@ -270,6 +257,7 @@ const js = async (expr) => {
   if (res.result.exceptionDetails) throw new Error(res.result.exceptionDetails.exception?.description || 'eval failed');
   return res.result.result.value;
 };
+const waitFor = createWaitFor(js, sleep);
 const mouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, ...extra });
 const click = async (x, y) => {
   await mouse('mousePressed', x, y, { button: 'left', clickCount: 1 });
