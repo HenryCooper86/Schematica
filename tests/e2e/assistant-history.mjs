@@ -1,8 +1,5 @@
-export async function runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture, origin }) {
-  const wait = async expr => {
-    for (let i = 0; i < 100; i++) { if (await js(expr).catch(() => false)) return; await sleep(50); }
-    throw new Error('History check timed out: ' + expr);
-  };
+export async function runAssistantHistoryChecks({ send, js, check, fakeSeen, capture, origin, waitFor }) {
+  const wait = expr => waitFor(expr, { tries: 100, interval: 50, label: 'History check timed out:' });
   const open = () => js(`if (document.getElementById('assistant').hidden) document.getElementById('btn-assistant').click(); true`);
   const click = id => js(`document.getElementById(${JSON.stringify(id)}).click(); true`);
   const type = (id, value) => js(`{ const input = document.getElementById(${JSON.stringify(id)}); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('input')); } true`);

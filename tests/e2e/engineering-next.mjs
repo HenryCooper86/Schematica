@@ -1,4 +1,5 @@
 // Exercise the persisted declarations, preview/apply boundary, undo, and offline report.
+import { engineeringDialog } from './engineering-dialog.mjs';
 export async function runEngineeringNextChecks({ js, key, check, sleep }) {
   const original = await js(
     `(()=>{window.dispatchEvent(new Event('pagehide'));return localStorage.getItem('schematica.autosave')})()`,
@@ -32,10 +33,7 @@ export async function runEngineeringNextChecks({ js, key, check, sleep }) {
       [end + '_source']: 'Datasheet',
     });
   }
-  const submit = async (data) =>
-    js(
-      `(()=>{const f=document.querySelector('#engineering-body form');for(const [k,v] of Object.entries(${JSON.stringify(data)}))f.elements.namedItem(k).value=v;f.requestSubmit();return true})()`,
-    );
+  const { submit } = engineeringDialog(js);
   await submit(values);
   check(
     'numeric interface limits survive the form save',

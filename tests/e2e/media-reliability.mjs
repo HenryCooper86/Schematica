@@ -1,12 +1,6 @@
 // Exercise real SVG rasterization and GIF decoding while the editor changes.
-export async function runMediaReliabilityChecks({ js, check, sleep, send, origin }) {
-  const wait = async expression => {
-    for (let i = 0; i < 120; i++) {
-      if (await js(expression)) return;
-      await sleep(50);
-    }
-    throw new Error('Media reliability check timed out: ' + expression);
-  };
+export async function runMediaReliabilityChecks({ js, check, send, origin, waitFor }) {
+  const wait = expression => waitFor(expression, { tries: 120, interval: 50, label: 'Media reliability check timed out:' });
   const before = await js('performance.timeOrigin');
   await send('Page.navigate', { url: origin + '/?media-reliability=' + Date.now() });
   // The toolbar ships in the HTML, so a button's presence says nothing about

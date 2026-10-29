@@ -1,6 +1,7 @@
 import {timingSafeEqual} from 'node:crypto';
+import {readJsonBody} from './json-body.js';
 import {createTeamStore, privatePath, teamError} from './team-store.js';
-import {digest, isObject, readTeamIdentities, validateStored} from './team-validation.js';
+import {digest, readTeamIdentities, validateStored} from './team-validation.js';
 import {mutateTeamResource, readProjectResource} from './team-projects.js';
 
 export {readTeamIdentities} from './team-validation.js';
@@ -55,52 +56,14 @@ function parseRoute(pathname) {
   return {resource, id, action, commentId};
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let bytes = 0;
-    const chunks = [];
-    const timer = setTimeout(() => fail(teamError(408, 'Team request timed out.')), 10000);
-    const cleanup = () => {
-      clearTimeout(timer);
-      req.off('data', onData);
-      req.off('end', onEnd);
-      req.off('error', fail);
-      req.off('aborted', onAborted);
-    };
-    const fail = error => {
-      cleanup();
-      req.resume();
-      reject(error);
-    };
-    const onAborted = () => fail(teamError(400, 'Team request interrupted.'));
-    const onData = chunk => {
-      bytes += chunk.length;
-      if (bytes > MAX_BODY) {
-        fail(teamError(413, 'Team request is too large.'));
-        return;
-      }
-      chunks.push(chunk);
-    };
-    const onEnd = () => {
-      cleanup();
-      try {
-        const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        if (!isObject(value)) throw Error();
-        resolve(value);
-      } catch {
-        reject(teamError(400, 'Use a JSON object.'));
-      }
-    };
-    if (Number(req.headers['content-length']) > MAX_BODY) {
-      fail(teamError(413, 'Team request is too large.'));
-      return;
-    }
-    req.on('data', onData);
-    req.on('end', onEnd);
-    req.on('error', fail);
-    req.on('aborted', onAborted);
-  });
-}
+const readBody = req => readJsonBody(req, {
+  limit: MAX_BODY, timeoutMs: 10000, objectOnly: true, errors: {
+    tooLarge: () => teamError(413, 'Team request is too large.'),
+    invalid: () => teamError(400, 'Use a JSON object.'),
+    timeout: () => teamError(408, 'Team request timed out.'),
+    aborted: () => teamError(400, 'Team request interrupted.'),
+  },
+});
 
 export async function createTeamService({directory, identitiesFile, root} = {}) {
   if (!directory || !identitiesFile || !root) {
@@ -123,7 +86,7 @@ export async function createTeamService({directory, identitiesFile, root} = {}) 
     if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) {
       throw teamError(415, 'Use application/json.');
     }
-    const input = await readBody(req);
+    const {value: input} = await readBody(req);
     // Recheck after the upload and again when this request reaches the serialized transaction.
     await revalidateCredential(identitiesFile, root, credential);
     const project = await store.mutate(async state => {

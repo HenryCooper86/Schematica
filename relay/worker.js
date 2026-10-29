@@ -16,7 +16,9 @@
 
 const DEFAULT_UPSTREAMS = 'ollama.com,api.moonshot.ai';
 const FORWARD_HEADERS = ['authorization', 'content-type', 'accept'];
-const RETURN_HEADERS = ['content-type', 'content-length', 'retry-after', 'x-request-id'];
+// content-length stays behind with content-encoding: the runtime hands over
+// a decoded body, so a gzip upstream's length would describe the wrong bytes.
+const RETURN_HEADERS = ['content-type', 'retry-after', 'x-request-id'];
 
 const list = (s, fallback) => String(s ?? fallback).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 

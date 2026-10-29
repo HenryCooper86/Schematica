@@ -1,19 +1,9 @@
-export async function runWorkflowChecks({ js, check, sleep, origin, screenshot }) {
-  const wait = async (expression) => {
-    for (let i = 0; i < 100; i++) {
-      if (await js(expression)) return;
-      await sleep(100);
-    }
-    throw Error("Workflow timed out: " + expression);
-  };
-  const open = (tab) =>
-    js(
-      `document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('btn-engineering').click();(document.querySelector('[data-tab="${tab}"]')||(document.querySelector('.eng-advanced').click(),document.querySelector('[data-tab="${tab}"]'))).click();true`,
-    );
-  const form = (selector, values) =>
-    js(
-      `(()=>{const f=document.querySelector(${JSON.stringify(selector)});for(const [k,v] of Object.entries(${JSON.stringify(values)}))f.elements.namedItem(k).value=v;f.requestSubmit();return true;})()`,
-    );
+import { engineeringDialog } from './engineering-dialog.mjs';
+
+export async function runWorkflowChecks({ js, check, sleep, origin, waitFor, screenshot }) {
+  const wait = (expression) => waitFor(expression, { tries: 100, interval: 100, label: 'Workflow timed out:' });
+  const { open, submit } = engineeringDialog(js);
+  const form = (selector, values) => submit(values, selector);
   check('a subsystem review keeps the complete architecture in revision recovery', await js(`(async()=>{
     const {Store,newDoc,addNode}=await import('/src/state.js');
     const {groupSubsystem,createSubsystemNavigation}=await import('/src/subsystems.js');

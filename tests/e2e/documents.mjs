@@ -5,15 +5,8 @@ import { join } from 'node:path';
 export async function runDocumentChecks(harness) {
   const { ROOT, send, js, sleep, check, fakeSeen, seedFake, screenshot } = harness;
   const fixture = name => join(ROOT, 'tests/fixtures/documents', name);
-  const waitFor = async (expression, attempts = 160) => {
-    let value;
-    for (let index = 0; index < attempts; index++) {
-      value = await js(expression);
-      if (value) return value;
-      await sleep(100);
-    }
-    return value;
-  };
+  // Settles rather than throws: the callers decide what a timeout means.
+  const waitFor = (expression, attempts = 160) => harness.waitFor(expression, { tries: attempts, interval: 100, settle: true });
   const setInput = async (selector, paths) => {
     await js(`(() => { window.__documentPickerChanged=false; document.querySelector(${JSON.stringify(selector)}).addEventListener('change', () => { window.__documentPickerChanged=true; }, { once:true }); return true; })()`);
     const root = await send('DOM.getDocument', { depth: -1, pierce: true });

@@ -6,6 +6,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { encodeShare } from '../../src/share.js';
 import { deserialize } from '../../src/serialize.js';
+import { engineeringDialog } from './engineering-dialog.mjs';
 
 const SEEDED = new URL('../../docs/validation/study/seeded-review-board.schematica.json', import.meta.url);
 export const SEEDED_FINDINGS = [
@@ -19,8 +20,7 @@ export async function runStudyChecks({ js, key, check, sleep, send, origin, arti
   const { doc } = deserialize(readFileSync(SEEDED, 'utf8'));
   const timings = {};
   const timed = async (task, fn) => { const t0 = Date.now(); await fn(); timings[task] = Date.now() - t0; };
-  const open = (tab) => js(`document.getElementById('btn-engineering').click();(document.querySelector('[data-tab="${tab}"]')||(document.querySelector('.eng-advanced').click(),document.querySelector('[data-tab="${tab}"]'))).click();true`);
-  const submit = (values) => js(`(()=>{const f=document.querySelector('#engineering-body form');for(const [k,v] of Object.entries(${JSON.stringify(values)})){const el=f.elements.namedItem(k);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}f.requestSubmit();return true;})()`);
+  const { open, submit } = engineeringDialog(js);
   const closeEngineering = () => js(`document.querySelector('#engineering-dialog [data-action=close]').click();true`);
   const findings = async () => {
     await js(`document.getElementById('btn-check').click(); true`);

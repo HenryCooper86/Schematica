@@ -49,6 +49,16 @@ test('the upstream status and a streaming body pass through unchanged', async ()
   assert.equal(await r.text(), chunks.join(''));
 });
 
+test('an upstream content-length is not forwarded: the relayed body is already decoded', async () => {
+  const calls = [];
+  const r = await handle(req('/ollama.com/v1/models'), {}, fakeUpstream(calls, '{"models":[]}', 200, { 'content-type': 'application/json', 'content-length': '12', 'content-encoding': 'gzip', 'x-request-id': 'r1' }));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-length'), null);
+  assert.equal(r.headers.get('content-encoding'), null);
+  assert.equal(r.headers.get('x-request-id'), 'r1');
+  assert.equal(await r.text(), '{"models":[]}');
+});
+
 test('unknown upstreams, other methods, and the root are answered by the relay itself, with CORS', async () => {
   const calls = [];
   const bad = await handle(req('/evil.example/steal', { method: 'POST', body: '{}' }), {}, fakeUpstream(calls));

@@ -1,12 +1,6 @@
 // Regression coverage for startup recovery and real Engineering form lifecycles.
-export async function runReliabilityChecks({ js, check, send, origin, sleep, capture, expectDialog }) {
-  const wait = async expression => {
-    for (let i = 0; i < 80; i++) {
-      if (await js(expression).catch(() => false)) return;
-      await sleep(50);
-    }
-    throw Error('Reliability check timed out: ' + expression);
-  };
+export async function runReliabilityChecks({ js, check, send, origin, capture, expectDialog, waitFor }) {
+  const wait = expression => waitFor(expression, { tries: 80, interval: 50, label: 'Reliability check timed out:' });
   const navigate = async () => {
     await js(`window.__reliabilityNavigationPending=true;true`);
     await send('Page.navigate', { url: origin + '/' });

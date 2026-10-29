@@ -1,4 +1,5 @@
 import { createTeamService } from './team-api.js';
+import { readJsonBody } from './json-body.js';
 import { fetchPublicSource, WEB_TIMEOUT_MS } from './web.js';
 import { createServer } from 'node:http';
 import { readFile, realpath, stat } from 'node:fs/promises';
@@ -69,47 +70,14 @@ function targetFor(req, allowed) {
   return url.href;
 }
 
-function readBody(req, limit, signal) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let bytes = 0;
-    const cleanup = () => {
-      req.off('data', onData);
-      req.off('end', onEnd);
-      req.off('error', fail);
-      signal.removeEventListener('abort', onAbort);
-    };
-    const fail = (err) => {
-      cleanup();
-      // Drain without retaining bytes, leaving the response socket usable
-      // for a readable 413/504 and releasing the concurrency slot promptly.
-      req.resume();
-      reject(err);
-    };
-    const onAbort = () => fail(signal.reason || new Error('Request aborted'));
-    const onData = (chunk) => {
-      bytes += chunk.length;
-      if (bytes > limit) { fail(error(413, 'The assistant request is too large. Reduce the attached context.')); return; }
-      chunks.push(chunk);
-    };
-    const onEnd = () => {
-      cleanup();
-      const body = Buffer.concat(chunks);
-      try { JSON.parse(body.toString('utf8')); }
-      catch { reject(error(400, 'The assistant request must be valid JSON.')); return; }
-      resolve(body);
-    };
-    if (Number(req.headers['content-length']) > limit) {
-      fail(error(413, 'The assistant request is too large. Reduce the attached context.'));
-      return;
-    }
-    if (signal.aborted) { onAbort(); return; }
-    req.on('data', onData);
-    req.on('end', onEnd);
-    req.on('error', fail);
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
-}
+// The assistant routes read JSON bodies through the shared reader; the
+// messages are theirs, the limits are the caller's.
+const assistantBody = (req, limit, signal) => readJsonBody(req, {
+  limit, signal, errors: {
+    tooLarge: () => error(413, 'The assistant request is too large. Reduce the attached context.'),
+    invalid: () => error(400, 'The assistant request must be valid JSON.'),
+  },
+});
 
 // An operator's private CVE database: a URL template containing {id} and the
 // headers it needs (a token). The browser asks this server for a record by id
@@ -250,7 +218,7 @@ export function createAppServer({
         const disconnected = () => controller.abort();
         req.on('aborted', disconnected); res.on('close', disconnected);
         try {
-          const body = JSON.parse((await readBody(req, 8192, controller.signal)).toString('utf8'));
+          const { value: body } = await assistantBody(req, 8192, controller.signal);
           if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => k !== 'url')) throw error(400, 'A source request contains only a URL.');
           release = claim(req, res, 'The assistant server is busy. Try again shortly.');
           const source = await webFetch(body.url, { signal: controller.signal });
@@ -289,7 +257,8 @@ export function createAppServer({
         req.on('aborted', disconnected);
         res.on('close', disconnected);
         try {
-          const body = req.method === 'POST' ? await readBody(req, maxBodyBytes, controller.signal) : undefined;
+          // The provider receives the client's bytes untouched, not a re-serialisation.
+          const body = req.method === 'POST' ? (await assistantBody(req, maxBodyBytes, controller.signal)).raw : undefined;
           release = claim(req, res, 'The assistant server is busy. Try again shortly.');
           const headers = new Headers({ 'user-agent': 'Schematica' });
           for (const name of FORWARD_HEADERS) if (req.headers[name]) headers.set(name, req.headers[name]);
@@ -333,7 +302,7 @@ export function createAppServer({
       let pathname;
       try { pathname = decodeURIComponent(url.pathname); } catch { throw error(400, 'Invalid URL.'); }
       // resolve() would collapse an empty segment and let a doubled slash
-      // reach the committed runtime.js past the override above.
+      // reach the committed runtime.js past the override below.
       if (pathname.includes('//')) throw error(404, 'Not found.');
       let immutable = false;
       const versioned = releasePrefix ? pathname.match(RELEASE_PATH) : null;

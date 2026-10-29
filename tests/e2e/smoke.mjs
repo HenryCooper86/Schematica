@@ -60,12 +60,19 @@ function findChrome() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const waitFor = async (expr, tries = 60) => {
+// Polls an expression until it is truthy. A number is the number of tries at
+// 100 ms; an object sets tries, the interval, the timeout label, and settle,
+// which resolves with the last value on timeout instead of throwing.
+const waitFor = async (expr, options = {}) => {
+  const { tries = 60, interval = 100, label = 'timed out waiting for', settle = false } = typeof options === 'number' ? { tries: options } : options;
+  let value;
   for (let i = 0; i < tries; i++) {
-    if (await js(expr).catch(() => false)) return;
-    await sleep(100);
+    value = await js(expr).catch(() => false);
+    if (value) return value;
+    await sleep(interval);
   }
-  throw new Error(`timed out waiting for ${expr}`);
+  if (settle) return value;
+  throw new Error(`${label} ${expr}`);
 };
 
 // A scripted Anthropic look-alike so the assistant runs in CI without a key.
@@ -316,20 +323,29 @@ async function retainArtifacts() {
   writeFileSync(join(artifactDir, 'results.log'), [...results, ...problems].join('\n'));
   writeFileSync(join(artifactDir, 'chrome.log'), chromeErr);
   if (failed || problems.length) {
-    try {
-      const shot = await send('Page.captureScreenshot', { format: 'png' });
-      if (shot.result?.data) writeFileSync(join(artifactDir, 'failure.png'), Buffer.from(shot.result.data, 'base64'));
-    } catch (error) { writeFileSync(join(artifactDir, 'screenshot-error.log'), String(error)); }
+    try { await capturePng(join(artifactDir, 'failure.png')); }
+    catch (error) { writeFileSync(join(artifactDir, 'screenshot-error.log'), String(error)); }
   }
 }
 
-const teamTools={js,check,sleep,expectDialog:message=>expectedDialogs.push(message),navigate:url=>send('Page.navigate',{url}),resize:(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false}),restoreViewport:()=>send('Emulation.clearDeviceMetricsOverride'),capture:async name=>{const shot=await send('Page.captureScreenshot',{format:'png'});writeFileSync(join(artifactDir,name+'.png'),Buffer.from(shot.result.data,'base64'));}};
+// Every screenshot goes through one capture so CI's failure-evidence upload
+// (artifactDir) sees them all; capture names a file under it.
+async function capturePng(path) {
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  if (!shot.result?.data) throw new Error('Page.captureScreenshot returned no image');
+  writeFileSync(path, Buffer.from(shot.result.data, 'base64'));
+}
+const capture = (name) => capturePng(join(artifactDir, name + '.png'));
+// Points the assistant at the scripted provider above. The settings are read
+// at send time, so this can follow a board load that clears storage.
+const seedFake = () => js(`localStorage.setItem('schematica.ai.settings', JSON.stringify({ provider: 'anthropic', model: 'test-model', baseUrl: location.origin + '/fake', effort: 'low', remember: true, tools: true })); localStorage.setItem('schematica.ai.key.anthropic', 'sk-fake'); const preview=document.getElementById('ai-preview-enabled');preview.checked=false;preview.dispatchEvent(new Event('change')); true`);
+const teamTools={js,check,sleep,waitFor,capture,expectDialog:message=>expectedDialogs.push(message),navigate:url=>send('Page.navigate',{url}),resize:(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false}),restoreViewport:()=>send('Emulation.clearDeviceMetricsOverride')};
 
 try {
   if (process.env.E2E_FORCE_FAILURE === '1') throw new Error('Requested artifact verification failure');
   if (!process.env.WORKFLOW_E2E_ONLY) await js(`(()=>{const p=document.getElementById('ai-preview-enabled');p.checked=false;p.dispatchEvent(new Event('change'));return true;})()`);
   if (process.env.MEDIA_E2E_ONLY) {
-    await runMediaReliabilityChecks({ js, check, sleep, send, origin });
+    await runMediaReliabilityChecks({ js, check, sleep, send, origin, waitFor });
   } else if (process.env.RELIABILITY_E2E_ONLY) {
     await runReliabilityChecks({ ...teamTools, send, origin, sleep });
   } else if (process.env.GUIDE_E2E_ONLY) {
@@ -338,7 +354,7 @@ try {
     await runPanelMovementChecks({ js, check, send, key, drag, click, center, mouse, sleep, waitFor });
   } else if (process.env.HISTORY_E2E_ONLY) {
     await send('Page.navigate', { url: 'about:blank' });
-    await runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture: teamTools.capture, origin });
+    await runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture, origin, waitFor });
   } else if (process.env.FOCUS_E2E_ONLY) {
     await runAssistantFocusChecks({ js, check, sleep, request: true });
   } else if (process.env.TEAM_REVIEW_E2E_ONLY) {
@@ -350,29 +366,22 @@ try {
   } else if (process.env.PROJECTS_E2E_ONLY) {
     await runProjectChecks({ js, key, check, sleep, waitFor, ...teamTools });
   } else if (process.env.IMPORT_E2E_ONLY) {
-    await runImportChecks({ js, key, check, sleep, waitFor, capture: teamTools.capture });
+    await runImportChecks({ js, key, check, sleep, waitFor, capture });
   } else if (process.env.POLISH_E2E_ONLY) {
-    await runPolishChecks({ js, check, sleep, waitFor, capture: teamTools.capture });
+    await runPolishChecks({ js, check, sleep, waitFor, capture });
   } else if (process.env.STUDY_E2E_ONLY) {
-    await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture: teamTools.capture });
+    await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture });
   } else if (process.env.ENHANCEMENTS_E2E_ONLY) {
     await runEnhancementChecks({js,check});
   } else if (process.env.LAYOUT_E2E_ONLY) {
-    await runLayoutChecks({ js, send, check, sleep, screenshot: async path => {
-      const shot = await send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(path, Buffer.from(shot.result.data, 'base64'));
-    } });
+    await runLayoutChecks({ js, send, check, sleep, screenshot: capturePng });
   } else if (process.env.WEB_E2E_ONLY) {
     await runWebChecks({js,check,sleep,fakeSeen,webSeen});
   } else if (process.env.SKILLS_E2E_ONLY) {
     await runSkillChecks({js,check,sleep,fakeSeen});
-    const shot = await send('Page.captureScreenshot', {format:'png'});
-    writeFileSync('/tmp/schematica-skills.png', Buffer.from(shot.result.data,'base64'));
+    await capture('skills');
   } else if (process.env.WORKFLOW_E2E_ONLY) {
-    await runWorkflowChecks({js,check,sleep,origin,screenshot:async name=>{
-      const shot=await send('Page.captureScreenshot',{format:'png'});
-      writeFileSync(join(artifactDir,name+'.png'),Buffer.from(shot.result.data,'base64'));
-    }});
+    await runWorkflowChecks({js,check,sleep,origin,waitFor,screenshot:capture});
   } else if (process.env.BENCHMARK_ONLY) {
     const report = await runPerformance({ js });
     writeFileSync(process.env.BENCHMARK_OUTPUT || 'docs/benchmark-latest.json', JSON.stringify(report, null, 2));
@@ -388,14 +397,9 @@ try {
   } else if (process.env.EXPLORE_E2E_ONLY) {
     await runExploreChecks({ js, key, check, sleep });
   } else if (process.env.DOCUMENT_E2E_ONLY) {
-    const seedDocumentsFake = () => js(`localStorage.setItem('schematica.ai.settings', JSON.stringify({ provider: 'anthropic', model: 'test-model', baseUrl: location.origin + '/fake', effort: 'low', remember: true, tools: true })); localStorage.setItem('schematica.ai.key.anthropic', 'sk-fake'); const preview=document.getElementById('ai-preview-enabled');preview.checked=false;preview.dispatchEvent(new Event('change')); true`);
-    const captureDocuments = async (path) => {
-      const shot = await send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(path, Buffer.from(shot.result.data, 'base64'));
-    };
-    await seedDocumentsFake();
+    await seedFake();
     await js(`document.getElementById('btn-assistant').click(); true`);
-    await runDocumentChecks({ ROOT, origin, send, js, sleep, check, fakeSeen, seedFake: seedDocumentsFake, screenshot: captureDocuments });
+    await runDocumentChecks({ ROOT, origin, send, js, sleep, check, fakeSeen, seedFake, waitFor, screenshot: capturePng });
   } else {
   await runExploreChecks({ js, key, check, sleep });
   // Ports hidden at rest, revealed by CSS on hover without a DOM rebuild.
@@ -606,8 +610,7 @@ try {
   const guide = await js(`({ ...window.__guideDownload, revoked: window.__revoked.includes(window.__guideDownload?.url) })`);
   check('clicked setup guide downloads the drawn stereo topology, software targets and official sources', guide.filename?.endsWith('.md') && guide.revoked && guide.text.includes('n3.csi1 → n5.csi') && guide.text.includes('n3.csi2 → n5.csi&#45;right') && guide.text.includes('hobot&#95;dnn') && guide.text.includes('Runtime: not selected') && guide.text.includes('unconnected-power') && guide.text.includes('Battery') && guide.text.includes('GND pin is unconnected') && guide.text.includes('battery return') && guide.text.includes('https://d-robotics.github.io/'), JSON.stringify({ filename: guide.filename, revoked: guide.revoked, length: guide.text?.length }));
   await js(`document.getElementById('rdk-guide-download').scrollIntoView({ block: 'nearest' }); document.getElementById('zoom-out').click(); document.getElementById('zoom-out').click(); true`);
-  const rdkShot = await send('Page.captureScreenshot', { format: 'png' });
-  writeFileSync('/tmp/rdk-task4-board-details.png', Buffer.from(rdkShot.result.data, 'base64'));
+  await capture('rdk-task4-board-details');
   const stage = await center('#canvas g.node[data-id="s2"] .card');
   await click(stage.x, stage.y);
   const targetBefore = await js(`({ value: document.querySelector('#props select[data-field="target"]').value, options: [...document.querySelector('#props select[data-field="target"]').options].map(o => o.value), runtime: document.querySelector('#props [data-field="runtime"]').value })`);
@@ -620,8 +623,7 @@ try {
   const mapped = await js(`({ fields: JSON.parse(localStorage.getItem('schematica.autosave')).nodes.find(n => n.id === 's2').fields, findings: document.querySelectorAll('.rdk-finding').length })`);
   check('selecting X5 persists the software target and clears its finding', mapped.fields.target === 'n3' && mapped.findings === 0, JSON.stringify(mapped));
   await js(`document.querySelector('#props select[data-field="target"]').scrollIntoView({ block: 'center' }); true`);
-  const softwareShot = await send('Page.captureScreenshot', { format: 'png' });
-  writeFileSync('/tmp/rdk-task4-software-target.png', Buffer.from(softwareShot.result.data, 'base64'));
+  await capture('rdk-task4-software-target');
 
   // Threat metadata lives on the ADAS security board: schema fields, a
   // severity tag, and a disposition tag on the card.
@@ -886,7 +888,9 @@ try {
   // shows the quick actions as cards with a description each.
   const fresh = await js(`(() => ({ state: document.getElementById('ai-meta').dataset.state, mode: document.getElementById('ai-actions').classList.contains('cards'), acts: [...document.querySelectorAll('#ai-actions [data-act]')].map((b) => b.dataset.act), descs: document.querySelectorAll('#ai-actions [data-act] small').length }))()`);
   check('an untested provider shows a grey dot and the empty thread shows skill and editing action cards', fresh.state === 'untested' && fresh.mode && JSON.stringify(fresh.acts) === JSON.stringify(['blueprint', 'flow', 'presentation', 'simplify', 'review', 'build', 'fix', 'fill']) && fresh.descs === 8, JSON.stringify(fresh));
-  await runAssistantFocusChecks({ js, check });
+  // The scripted provider at /fake is always served, so the request-driven
+  // checks (Stop visible, conversation kept after stopping) run here too.
+  await runAssistantFocusChecks({ js, check, sleep, request: true });
   // The settings sheet scrolls inside the panel: Save is reachable however
   // long the provider's help text is (it used to overflow and clip).
   await js(`document.getElementById('ai-gear').click(); true`);
@@ -1111,14 +1115,9 @@ try {
   // An empty board through a share link (loadBoard clears storage, so the
   // settings are seeded afterwards; they are read at send time).
   const EMPTY = { schema: 1, title: 'Empty', nodes: [], wires: [], zones: [], notes: [], journey: [] };
-  const seedFake = () => js(`localStorage.setItem('schematica.ai.settings', JSON.stringify({ provider: 'anthropic', model: 'test-model', baseUrl: location.origin + '/fake', effort: 'low', remember: true, tools: true })); localStorage.setItem('schematica.ai.key.anthropic', 'sk-fake'); const preview=document.getElementById('ai-preview-enabled');preview.checked=false;preview.dispatchEvent(new Event('change')); true`);
   await loadBoard(EMPTY);
   await seedFake();
-  const screenshot = async (path) => {
-    const shot = await send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(path, Buffer.from(shot.result.data, 'base64'));
-  };
-  await runDocumentChecks({ ROOT, origin, send, js, sleep, check, fakeSeen, seedFake, screenshot });
+  await runDocumentChecks({ ROOT, origin, send, js, sleep, check, fakeSeen, seedFake, waitFor, screenshot: capturePng });
   await loadBoard(EMPTY);
   await seedFake();
   check('the board is empty before the build', (await js(`document.querySelectorAll('#canvas g.node').length`)) === 0);
@@ -1553,13 +1552,13 @@ try {
   await runProjectChecks({ js, key, check, sleep, waitFor, ...teamTools });
   await runImportChecks({ js, key, check, sleep, waitFor });
   await runPolishChecks({ js, check, sleep, waitFor });
-  await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture: teamTools.capture });
+  await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture });
   await runKiCadUpdateChecks({js,check,sleep});
   await runTeamReviewChecks(teamTools);
-  await runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture: teamTools.capture, origin });
+  await runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture, origin, waitFor });
   await runGuideChecks({ send, js, check, origin, sleep });
   await runPanelMovementChecks({ js, check, send, key, drag, click, center, mouse, sleep, waitFor });
-  await runMediaReliabilityChecks({ js, check, sleep, send, origin });
+  await runMediaReliabilityChecks({ js, check, sleep, send, origin, waitFor });
   await runReliabilityChecks({ ...teamTools, send, origin, sleep });
   }
 } catch (err) {

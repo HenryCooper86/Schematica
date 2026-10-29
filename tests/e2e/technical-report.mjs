@@ -2,11 +2,8 @@ import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export async function runTechnicalReportChecks({ js, check, sleep, send, origin, artifactDir, capture, resize, restoreViewport }) {
-  const wait = async expression => {
-    for (let i = 0; i < 100; i++) { if (await js(expression)) return; await sleep(50); }
-    throw new Error('Technical report did not become ready: ' + expression);
-  };
+export async function runTechnicalReportChecks({ js, check, sleep, send, origin, artifactDir, capture, resize, restoreViewport, waitFor }) {
+  const wait = expression => waitFor(expression, { tries: 100, interval: 50, label: 'Technical report did not become ready:' });
   await js(`(async()=>{const {Store,addNode,addWire}=await import('/src/state.js');const {normalizeEngineering}=await import('/src/engineering.js');const s=new Store();s.doc.title='Sensor gateway';const a=addNode(s,'mcu',0,0),b=addNode(s,'temp',400,0);addWire(s,'i2c',{node:a,port:'i2c'},{node:b,port:'i2c'});s.doc.engineering=normalizeEngineering({requirements:Array.from({length:45},(_,i)=>({id:'REQ-'+(i+1),text:'Record temperature and retain the sensor identity for review. '+(i===44?'END-OF-REQUIREMENTS':''),targets:[b],owner:'Integration team',method:'Bench test',evidence:'bench-results-'+(i+1)+'.pdf',status:'draft'})),decisions:[{id:'ADR-1',text:'Use I2C for the sensor connection.',rationale:'Shared controller interface.',targets:[a,b],owner:'Integration team',status:'accepted'}]});const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(s.doc)],'report-test.json'));const input=document.getElementById('file-input');input.files=dt.files;input.dispatchEvent(new Event('change'));})()`);
   await sleep(150);
   await js(`document.getElementById('btn-engineering').click();true`);
