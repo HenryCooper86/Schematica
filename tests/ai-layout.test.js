@@ -346,6 +346,28 @@ test('placeNew with `in` confines the card to the zone and grows a full zone', (
   noOverlaps(doc);
 });
 
+test('placeNew with `in` grows the zone past a member in its lower half rather than landing on it', () => {
+  for (const locked of [false, true]) {
+    const doc = newDoc('Z');
+    doc.nodes.push(node('a', 'mcu', { x: 600, y: 40 }), node('m', 'temp', { x: 120, y: 180 }));
+    doc.zones.push({ id: 'z1', x: 100, y: 100, w: 300, h: 150, label: 'Z', color: '#4a90d9', ...(locked ? { locked: true } : {}) });
+    const res = applyEdits(doc, [{ op: 'add_part', ref: 'n', kind: 'led', in: 'z1' }]);
+    assert.equal(res.ok, true, JSON.stringify(res));
+    placeNew(doc, res.layout);
+    const z = doc.zones[0];
+    const n = doc.nodes.find((x) => x.id === res.refs.n);
+    if (locked) {
+      assert.deepEqual([z.x, z.y, z.w, z.h], [100, 100, 300, 150], 'a locked zone keeps its frame');
+    } else {
+      assert.ok(!rectsIntersect(nodeRect(n), nodeRect(doc.nodes.find((x) => x.id === 'm'))), 'the new card is clear of the member');
+      assert.ok(contains(z, nodeRect(n)), 'the new card is inside the grown zone');
+      assert.ok(z.h > 150, 'the zone grew to make room');
+      assert.equal(z.h % 8, 0, 'the grown height stays on the grid');
+      noOverlaps(doc);
+    }
+  }
+});
+
 test('placeNew on an empty board runs the full layout and fits new zones', () => {
   const doc = newDoc('E');
   const res = applyEdits(doc, [

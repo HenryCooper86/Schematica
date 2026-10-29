@@ -498,6 +498,36 @@ test('update_zone changes label and colour, and members ask for a refit', () => 
   assert.match(res.errors[0].message, /changes nothing/);
 });
 
+test('update_zone refuses members on a locked zone unless the same op unlocks it', () => {
+  const doc = newDoc('T');
+  doc.nodes.push(node('m', 'mcu', 100, 100), node('t', 'temp', 400, 100));
+  doc.zones.push({ id: 'z1', x: 0, y: 0, w: 10, h: 10, label: 'Z', color: '#4a90d9', locked: true });
+  let res = applyEdits(doc, [{ op: 'update_zone', id: 'z1', members: ['t'] }]);
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0].message, /"z1" is locked/);
+  assert.match(res.errors[0].message, /update_zone/, 'the message says how to proceed');
+  res = applyEdits(doc, [{ op: 'update_zone', id: 'z1', locked: true, members: ['t'] }]);
+  assert.equal(res.ok, false, 'locking in the same op does not help');
+  res = applyEdits(doc, [{ op: 'update_zone', id: 'z1', locked: false, members: ['t'] }]);
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.equal('locked' in doc.zones[0], false);
+  assert.deepEqual(res.layout.refit, [{ id: 'z1', members: ['t'] }]);
+});
+
+test('connect accepts flow the way update_wire does', () => {
+  const doc = newDoc('T');
+  doc.nodes.push(node('m', 'mcu'), node('t', 'temp'));
+  let res = applyEdits(doc, [{ op: 'connect', from: { node: 'm' }, to: { node: 't' }, bus: 'i2c', flow: 'maybe' }]);
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0].message, /flow must be on, off, or null/);
+  assert.equal(doc.wires.length, 0);
+  res = applyEdits(doc, [{ op: 'connect', ref: 'w', from: { node: 'm' }, to: { node: 't' }, bus: 'i2c', flow: 'on' }]);
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.equal(doc.wires.find((w) => w.id === res.refs.w).flow, 'on');
+  res = applyEdits(doc, [{ op: 'update_wire', id: doc.wires[0].id, flow: 'maybe' }]);
+  assert.match(res.errors[0].message, /flow must be on, off, or null/);
+});
+
 test('names from Object.prototype are not ops, kinds, buses, or dispositions', () => {
   const doc = newDoc('T');
   doc.nodes.push(node('m', 'mcu'), node('t', 'temp'));

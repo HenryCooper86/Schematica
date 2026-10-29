@@ -316,6 +316,12 @@ function parseStyle(v) {
   return fail(`style must be one of ${WIRE_STYLES.join(', ')} or null`);
 }
 
+function parseFlow(v) {
+  if (v === null || v === undefined) return null;
+  if (v === 'on' || v === 'off') return v;
+  return fail('flow must be on, off, or null');
+}
+
 const HANDLERS = {};
 
 HANDLERS.add_part = (ctx, op) => {
@@ -494,7 +500,7 @@ HANDLERS.connect = (ctx, op) => {
     id: uid('w'), bus: pick.bus,
     from: { node: a.id, port: pick.from }, to: { node: b.id, port: pick.to },
     label: op.label !== undefined ? text(ctx, op.label, 'label') : '',
-    arrow: parseArrow(op.arrow), style: parseStyle(op.style), flow: null,
+    arrow: parseArrow(op.arrow), style: parseStyle(op.style), flow: parseFlow(op.flow),
   };
   ctx.work.wires.push(w);
   if (op.ref !== undefined) ctx.refs.set(op.ref, w.id);
@@ -523,11 +529,7 @@ HANDLERS.update_wire = (ctx, op) => {
   if (op.label !== undefined) { w.label = text(ctx, op.label, 'label'); changed.push('label'); }
   if (op.arrow !== undefined) { w.arrow = parseArrow(op.arrow); if (w.spec) w.spec.direction = ({ fwd: 'from-to', back: 'to-from', both: 'bidirectional' })[w.arrow] || ''; changed.push('arrow'); }
   if (op.style !== undefined) { w.style = parseStyle(op.style); changed.push('style'); }
-  if (op.flow !== undefined) {
-    if (![null, 'on', 'off'].includes(op.flow)) fail('flow must be on, off, or null');
-    w.flow = op.flow;
-    changed.push('flow');
-  }
+  if (op.flow !== undefined) { w.flow = parseFlow(op.flow); changed.push('flow'); }
   if (!changed.length) fail('update_wire changes nothing');
   ctx.touched.add(w.id);
   ctx.changes.push(`updated wire ${w.id} (${changed.join(', ')})`);
@@ -672,6 +674,9 @@ HANDLERS.update_zone = (ctx, op) => {
   if (op.locked !== undefined) { setLocked(zone, op.locked); changed.push('locked'); }
   if (op.members !== undefined) {
     if (zone.kind === 'swimlane') fail(`zone "${op.id}" is a swimlane; the assistant edits plain zones only`);
+    // A refit moves the zone's edges, which the lock forbids (fitZone skips
+    // locked zones), so say so rather than reporting members that did not change.
+    if (zone.locked) fail(`"${op.id}" is locked; set locked false with update_zone first, or leave its members in place`);
     ctx.layout.refit.push({ id: zone.id, members: zoneMemberIds(ctx, op.members) });
     changed.push('members');
   }

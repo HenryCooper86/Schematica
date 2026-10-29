@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createConversationStore, conversationContext, CONVERSATION_PREFIX, ACTIVE_CONVERSATION_KEY } from '../src/ai/conversations.js';
+import { createConversationStore, conversationContext, CONVERSATION_PREFIX, ACTIVE_CONVERSATION_KEY, MAX_VISIBLE, MAX_CONVERSATIONS } from '../src/ai/conversations.js';
 import { conversationListMarkup } from '../src/ui/assistant-history.js';
 const storage = () => { const data = new Map(); return { get length() { return data.size; }, key: i => [...data.keys()][i], getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) }; };
 const message = text => ({ role: 'user', text });
@@ -166,4 +166,31 @@ test('the archive keeps the 50 most recent conversations and evicts the oldest',
     assert.equal(disk.getItem(CONVERSATION_PREFIX + ids[6]), null, 'the next oldest goes instead');
     assert.equal(createConversationStore(disk).list().length, 50);
   } finally { Date.now = now; }
+});
+test('the archive holds exactly MAX_CONVERSATIONS; the next save evicts the oldest', () => {
+  const now = Date.now; let clock = 1_700_000_000_000;
+  Date.now = () => (clock += 1000);
+  try {
+    const disk = storage(); const sessions = createConversationStore(disk);
+    const ids = [];
+    for (let i = 0; i < MAX_CONVERSATIONS; i++) ids.push(sessions.save({ visible: [message(`Conversation ${i}`)] }).id);
+    assert.equal(sessions.list().length, MAX_CONVERSATIONS);
+    assert.ok(disk.getItem(CONVERSATION_PREFIX + ids[0]), 'the cap itself evicts nothing');
+    const extra = sessions.save({ visible: [message('One more')] }).id;
+    assert.equal(sessions.list().length, MAX_CONVERSATIONS);
+    assert.equal(disk.getItem(CONVERSATION_PREFIX + ids[0]), null, 'only the oldest went');
+    assert.ok(disk.getItem(CONVERSATION_PREFIX + ids[1]));
+    assert.ok(disk.getItem(CONVERSATION_PREFIX + extra));
+  } finally { Date.now = now; }
+});
+test('a conversation keeps exactly MAX_VISIBLE messages; the next one drops the oldest', () => {
+  const sessions = createConversationStore(storage());
+  const visible = Array.from({ length: MAX_VISIBLE }, (_, i) => message(String(i)));
+  const full = sessions.save({ visible });
+  assert.equal(full.visible.length, MAX_VISIBLE);
+  assert.equal(full.visible[0].text, '0');
+  const over = sessions.save({ id: full.id, visible: [...visible, message('last')] });
+  assert.equal(over.visible.length, MAX_VISIBLE);
+  assert.equal(over.visible[0].text, '1', 'the oldest entry is dropped');
+  assert.equal(over.visible.at(-1).text, 'last');
 });

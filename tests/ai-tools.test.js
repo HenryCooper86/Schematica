@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOOLS, createExecutor, statusLine } from '../src/ai/tools.js';
+import { TOOLS, createExecutor, statusLine, MAX_SILENT_REMOVALS } from '../src/ai/tools.js';
+import { OP_TYPES } from '../src/ai/ops.js';
+import { skillCatalogue } from '../src/ai/skills.js';
 import { newDoc, Store } from '../src/state.js';
 import { groupSubsystem } from '../src/subsystems.js';
 import { EXAMPLES } from '../src/examples.js';
@@ -176,6 +178,12 @@ test('tool descriptions mention custom parts where the model needs to know', () 
   assert.match(by.search_parts, /library templates/);
   assert.match(by.apply_edits, /kind custom/);
   assert.match(by.run_checks, /required ports/);
+});
+
+test('tool descriptions list the ops and skills from the data, not a copy', () => {
+  const by = Object.fromEntries(TOOLS.map((t) => [t.name, t.description]));
+  assert.ok(by.apply_edits.includes(`as one atomic batch: ${OP_TYPES.join(', ')}.`), by.apply_edits);
+  assert.ok(by.read_skill.includes(`Skills: ${skillCatalogue()}.`), by.read_skill);
 });
 
 test('tool status lines follow the interface language', () => {
@@ -367,4 +375,21 @@ test('a batch that removes more than ten items asks confirm and is refused witho
   const small = declined.run('apply_edits', { ops: [{ op: 'remove', ids: ids.slice(0, 3) }] });
   assert.equal(small.isError, false, small.text);
   assert.equal(asked.length, 1);
+});
+
+test('removals of exactly MAX_SILENT_REMOVALS pass without asking; one more asks', () => {
+  const doc = newDoc();
+  const ops = Array.from({ length: MAX_SILENT_REMOVALS + 1 }, (_, i) => ({ op: 'add_part', ref: `p${i}`, kind: 'mcu' }));
+  assert.equal(plain(doc).run('apply_edits', { ops }).isError, false);
+  const ids = doc.nodes.map(n => n.id);
+  const asked = [];
+  const ex = createExecutor({ getDoc: () => doc, commit: fn => fn(doc), confirm: (reason) => { asked.push(reason); return false; } });
+  const over = ex.run('apply_edits', { ops: [{ op: 'remove', ids }] });
+  assert.equal(over.isError, true);
+  assert.deepEqual(asked, ['apply_edits']);
+  assert.equal(doc.nodes.length, MAX_SILENT_REMOVALS + 1, 'declined: nothing removed');
+  const exact = ex.run('apply_edits', { ops: [{ op: 'remove', ids: ids.slice(0, MAX_SILENT_REMOVALS) }] });
+  assert.equal(exact.isError, false, exact.text);
+  assert.equal(asked.length, 1, 'the boundary batch did not ask');
+  assert.equal(doc.nodes.length, 1);
 });

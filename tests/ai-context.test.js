@@ -8,6 +8,9 @@ import { BUSES } from '../src/buses.js';
 import { stableSystem, perRequestSystem, ROLE_RULES, SINGLE_SHOT_RULES, LANGUAGE_RULES } from '../src/ai/prompt.js';
 import { initI18n, setLang } from '../src/i18n.js';
 import { newDoc } from '../src/state.js';
+import { OP_TYPES } from '../src/ai/ops.js';
+import { skillCatalogue } from '../src/ai/skills.js';
+import { BLUEPRINT_LIST_MAX, BLUEPRINT_TEXT_MAX } from '../src/blueprint.js';
 
 const example = (id) => structuredClone(EXAMPLES.find((e) => e.id === id).doc);
 
@@ -131,6 +134,12 @@ test('the rules cover custom parts and the single-shot schema names them', () =>
   assert.match(ROLE_RULES, /say in your reply that you made a custom part/);
   assert.match(ROLE_RULES, /custom-ports/);
   assert.match(SINGLE_SHOT_RULES, /kind custom/);
+});
+
+test('the rules name the ops, skills and Blueprint limits from the data, not a copy', () => {
+  assert.ok(SINGLE_SHOT_RULES.includes(`each has "op" (${OP_TYPES.join(', ')})`));
+  assert.ok(SINGLE_SHOT_RULES.includes(`at most ${BLUEPRINT_LIST_MAX} per list, ${BLUEPRINT_TEXT_MAX} characters per entry`));
+  assert.ok(ROLE_RULES.includes(`Available task skills: ${skillCatalogue()}.`));
 });
 
 test('the per-request block asks for Chinese only when the interface is Chinese', () => {

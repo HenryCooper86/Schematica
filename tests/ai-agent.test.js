@@ -198,6 +198,21 @@ test('single-shot reports rejected edits in the reply instead of failing', async
   assert.equal(store.doc.nodes.length, 0);
 });
 
+test('single-shot tells the user, not the model, when they decline a batch', async () => {
+  const store = new Store(newDoc('T'));
+  const seed = createExecutor({ getDoc: () => store.doc, commit: (fn) => store.mutate(fn) });
+  seed.run('apply_edits', { ops: Array.from({ length: 12 }, (_, i) => ({ op: 'add_part', ref: `p${i}`, kind: 'mcu' })) });
+  const ids = store.doc.nodes.map((n) => n.id);
+  const executor = createExecutor({ getDoc: () => store.doc, commit: (fn) => store.mutate(fn), confirm: () => false });
+  const provider = scripted([{ text: JSON.stringify({ summary: 'Cleared.', ops: [{ op: 'remove', ids }] }), stop: 'end' }]);
+  const res = await runSingleShot({ provider, executor, store, system: SYSTEM, history: [], userText: 'clear it', boardText: 'b' });
+  assert.equal(res.error, undefined);
+  assert.equal(res.applied, 0);
+  assert.equal(store.doc.nodes.length, 12);
+  assert.equal(res.text, 'Cleared.\n\nYou declined the edits; the board is unchanged.');
+  assert.doesNotMatch(res.text, /ask what they want/);
+});
+
 test('a refusal is reported with its explanation instead of passing as an empty reply', async () => {
   const { store, executor, provider } = setup([{ text: '', stop: 'refusal', stopDetails: { type: 'refusal', explanation: 'nope' } }]);
   const res = await runRequest({ provider, executor, store, system: SYSTEM, history: [], userText: 'x', boardText: 'b' });

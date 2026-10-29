@@ -14,3 +14,18 @@ test('assistant thread groups activity, escapes status text, and enables only th
   assert.match(markup, /data-undo="1"(?! disabled)/);
   assert.match(threadMarkup(visible, { busy: true, undoTop: snapshot }), /data-undo="1" disabled/);
 });
+
+test('the note under an unfinished reply says how it stopped once, and whether edits were kept', async () => {
+  const { replyNote } = await import('../src/ui/assistant-ui.js');
+  const res = (stop, applied) => ({ stop, applied, cutOff: stop !== 'end' });
+  assert.equal(replyNote(res('end', 1)), '');
+  assert.equal(replyNote(res('tool_use', 0)), '');
+  assert.equal(replyNote(res('aborted', 0)), '(Stopped.)');
+  assert.equal(replyNote(res('aborted', 1)), '(Stopped; edits made so far are kept.)');
+  assert.equal(replyNote(res('max_tokens', 2)), '(The reply hit the length limit; edits made so far are kept.)');
+  assert.equal(replyNote(res('max_tokens', 0)), '(The reply hit the length limit.)');
+  assert.equal(replyNote(res('rounds', 1)), '(Cut off; edits made so far are kept.)');
+  // With a preview the draft dialog decides what is kept, so the note never claims it.
+  assert.equal(replyNote(res('aborted', 1), { preview: true }), '(Stopped.)');
+  assert.equal(replyNote(res('max_tokens', 1), { preview: true }), '(The reply hit the length limit.)');
+});

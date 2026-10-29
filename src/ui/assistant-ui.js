@@ -28,6 +28,18 @@ import { escAttr, toast, onPress } from './press.js';
 import { initAssistantDocuments } from './assistant-documents.js';
 import { tr, trd, onLanguageChange, getLang, fmtNumber } from '../i18n.js';
 
+// The note under a reply that did not run to completion: one line keyed on
+// how it stopped, plus whether the edits it made stay. Without a preview
+// they are already on the board; with one the draft dialog decides.
+export function replyNote(res, { preview = false } = {}) {
+  let how;
+  if (res.stop === 'aborted') how = tr('Stopped');
+  else if (res.stop === 'max_tokens') how = tr('The reply hit the length limit');
+  else if (res.stop === 'rounds') how = tr('Cut off');
+  else return '';
+  return !preview && res.applied ? tr('({how}; edits made so far are kept.)', { how }) : tr('({how}.)', { how });
+}
+
 export function initAssistant({ store, tools, render, svg, library = null, settings: sharedSettings = null, importer = null }) {
   const panel = document.getElementById('assistant');
   const btn = document.getElementById('btn-assistant');
@@ -753,8 +765,8 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     if (store.generation !== gen) return;
     history = trimHistory(res.messages);
     reply.text = res.text || (res.error ? '' : tr('(no reply)'));
-    if (res.cutOff && !preview) reply.text += '\n\n' + tr('({how}; edits made so far are kept.)', { how: res.stop === 'aborted' ? tr('Stopped') : tr('Cut off') });
-    if (res.stop === 'max_tokens') reply.text += '\n\n' + tr('(The reply hit the length limit.)');
+    const note = replyNote(res, { preview: !!preview });
+    if (note) reply.text += '\n\n' + note;
     reply.touched = preview ? [] : [...res.touched];
     reply.undoSnap = (store.undoStack.length > undoLenBefore || store.undoStack.at(-1) !== undoTopBefore)
       ? store.undoStack.at(-1)

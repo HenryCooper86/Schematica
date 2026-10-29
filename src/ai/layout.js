@@ -328,18 +328,21 @@ function placeOne(doc, nodeId, hint = {}, skip = new Set(), newZoneIds = new Set
   x = snap(x);
   startY = snap(startY);
   const step = Math.max(8, snap(size.h + ROW_GAP));
-  const free = (y) => {
-    if (zone && y + size.h + ZONE_PAD > zone.y + zone.h) return false;
+  const clear = (y) => {
     const r = { x: x - SLOT_MARGIN, y: y - SLOT_MARGIN, w: size.w + 2 * SLOT_MARGIN, h: size.h + 2 * SLOT_MARGIN };
     return !obstacles.some((o) => rectsIntersect(r, o));
   };
+  const inside = (y) => !zone || y + size.h + ZONE_PAD <= zone.y + zone.h;
   const candidates = [];
   for (let k = 0; k <= 60; k++) candidates.push(startY + k * step);
   if (!zone) for (let k = 1; k <= 60; k++) candidates.push(startY - k * step);
-  let y = candidates.find(free);
+  let y = candidates.find((c) => clear(c) && inside(c));
+  // No slot inside the zone: an unlocked zone grows to the first clear slot
+  // below its members. A locked zone's frame is the user's, so the card
+  // takes the top slot even if that lands it on a member.
   if (y === undefined && zone && !zone.locked) {
-    zone.h += step;
-    y = candidates.find(free);
+    y = candidates.find(clear);
+    if (y !== undefined) zone.h = Math.max(zone.h, up(y + size.h + ZONE_PAD - zone.y));
   }
   if (y === undefined) y = startY;
   node.x = x;

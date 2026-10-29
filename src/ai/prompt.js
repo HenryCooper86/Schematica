@@ -3,6 +3,8 @@ import { skillInstructions, skillCatalogue } from './skills.js';
 // The system prompt. The stable block (rules + catalogue) is byte-identical
 // across requests so providers can cache it; the per-request block is small.
 import { catalogueText } from './context.js';
+import { OP_TYPES } from './ops.js';
+import { BLUEPRINT_LIST_MAX, BLUEPRINT_TEXT_MAX } from '../blueprint.js';
 
 export const ROLE_RULES = `You are Schematica's design assistant. Schematica draws embedded-system, vehicle, network, and security architecture boards: parts on a canvas wired with typed buses, grouped in zones, annotated with notes. You build and edit boards through tools; you never draw or place anything yourself.
 
@@ -29,7 +31,7 @@ Rules:
 
 export const SINGLE_SHOT_RULES = `This model cannot call tools. Reply with exactly one JSON object and nothing else:
 {"summary": "<one or two sentences for the user>", "ops": [ ...apply_edits operations... ]}
-The operations are the apply_edits schema: each has "op" (add_part, update_part, replace_part, remove, connect, update_wire, add_zone, update_zone, add_note, update_note, set_title, set_blueprint, set_presentation) and the fields that op needs. New items carry a "ref" you choose. Use only catalogue kinds and buses, or kind custom with a custom definition when no kind fits. set_blueprint uses blueprint:{goal,audience,components:[],relationships:[],constraints:[],assumptions:[],questions:[],outline:[]}; lists contain strings, at most 50 per list, 2000 characters per entry. set_presentation uses chapters:[{id?:existingChapterId,label,caption,stops:[{id?:existingStopId,node:nodeIdOrRef,caption}]}], replacing the whole presentation. Keep existing ids when revising; omit ids for new chapters/stops. At most 50 chapters and 100 stops per chapter; text at most 4000 characters. If the request needs no change, send an empty ops array.`;
+The operations are the apply_edits schema: each has "op" (${OP_TYPES.join(', ')}) and the fields that op needs. New items carry a "ref" you choose. Use only catalogue kinds and buses, or kind custom with a custom definition when no kind fits. set_blueprint uses blueprint:{goal,audience,components:[],relationships:[],constraints:[],assumptions:[],questions:[],outline:[]}; lists contain strings, at most ${BLUEPRINT_LIST_MAX} per list, ${BLUEPRINT_TEXT_MAX} characters per entry. set_presentation uses chapters:[{id?:existingChapterId,label,caption,stops:[{id?:existingStopId,node:nodeIdOrRef,caption}]}], replacing the whole presentation. Keep existing ids when revising; omit ids for new chapters/stops. At most 50 chapters and 100 stops per chapter; text at most 4000 characters. If the request needs no change, send an empty ops array.`;
 
 export const LANGUAGE_RULES = {
   zh: 'Reply in Simplified Chinese (简体中文). Keep ids, part kinds, bus names, tool names, and field values exactly as they are.',

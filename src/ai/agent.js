@@ -236,7 +236,8 @@ export async function runSingleShot({
         onStatus?.(statusLine('apply_edits', { ops: plan.ops }));
         guard.check();
         const r = executor.run('apply_edits', { ops: plan.ops });
-        if (r.isError) text += tr('\n\nThe edits were rejected:\n{list}', { list: r.text.replace(/^Batch rejected, nothing applied:\n/, '') });
+        if (r.declined) text += tr('\n\nYou declined the edits; the board is unchanged.');
+        else if (r.isError) text += tr('\n\nThe edits were rejected:\n{list}', { list: r.text.replace(/^Batch rejected, nothing applied:\n/, '') });
         else applied += 1;
       }
     }
