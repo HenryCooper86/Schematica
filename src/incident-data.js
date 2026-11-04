@@ -107,18 +107,23 @@ export function incidentSpan(incident) {
 // What an event leaves its target in. A log can say so outright with a
 // `condition` on the action; otherwise the words of the action, phase,
 // command and note are read for the usual incident vocabulary. The first
-// matching rule wins, so "dumps credentials" is a compromise, not a breach,
-// and an action the rules do not recognise sets nothing.
+// matching rule wins, so the order carries the meaning: an attempt or a
+// probe ("failed login", "brute-force", "port scan of the login page") is
+// only suspicious; taking credentials ("dumps credentials", "steals
+// engineering credentials") is a compromise, not a breach or an
+// exfiltration; encryption counts as infection only when it is done to the
+// victim's data. An action the rules do not recognise sets nothing.
 const CONDITION_RULES = [
-  ['infected', /ransom|encrypt|malware|infect|implant|backdoor|beacon|trojan|worm/],
+  ['infected', /ransom|malware|infect|implant|backdoor|beacon|trojan|worm|encrypt\w*\s+(?:the\s+|all\s+)?(?:files?|data|disks?|drives?|shares?|volumes?|hosts?|servers?)|(?:files?|data|disks?|drives?|shares?|volumes?)\s+(?:were\s+|are\s+)?encrypted/],
+  ['suspicious', /\bfail(?:ed|s|ure)?\b|\battempt(?:s|ed)?\b|brute|password spray|\brecon|\bscan|enumerat|\bprobe|\bsweep/],
+  ['compromised', /credential|password|phish|\blog(?:in|on|ged in)\b|session|token|lateral|pivot|compromis|takeover|hijack|(?:took|take|takes|gain\w*|seiz\w*)\s+control/],
   ['exfil', /exfil|export|steal|stole|leak|upload.*(data|telemetry|archive)/],
-  ['compromised', /credential|password|phish|login|logon|session|token|lateral|pivot|compromis|takeover|hijack|control/],
   ['breach', /breach|dump|database|records/],
   ['exploited', /\brce\b|exploit|cve-|code exec|shell|\broot\b|inject|overflow|deserial/],
   ['ddos', /ddos|\bdos\b|flood|amplif/],
   ['outage', /outage|offline|\bdown\b|crash|wipe|delet|destroy|halt|denied|unavailable/],
   ['vulnerable', /vuln|unpatched|exposed|misconfig|default password|open port/],
-  ['suspicious', /recon|scan|enumerat|probe|brute|discover|sweep|unusual|anomal/],
+  ['suspicious', /discover|unusual|anomal/],
 ];
 export function conditionFor(event) {
   if (event.condition && Object.hasOwn(CONDITIONS, event.condition)) return event.condition;
@@ -128,16 +133,28 @@ export function conditionFor(event) {
   return null;
 }
 
+// The part an event acts on. Its nodes are [actor, target] as drawn; when
+// one of them is no longer on the board only one id is left, and which one
+// cannot be told apart, so an event left with a single part marks nothing
+// unless the actor acted on itself. Marking the survivor would paint the
+// attacker with what it did to a part that has since been deleted.
+function targetNode(e) {
+  if (!e.target) return null;
+  if (e.nodes.length >= 2) return e.nodes.at(-1);
+  return e.nodes.length === 1 && e.actor === e.target ? e.nodes[0] : null;
+}
+
 // The condition each reached part is in after event i: the latest event
 // that targeted it decides. An actor-only event marks nothing; an action on
 // a target marks the target.
 export function replayConditions(events, i) {
   const out = new Map();
   for (const e of events.slice(0, i + 1)) {
-    if (!e.target || !e.nodes.length) continue;
+    const target = targetNode(e);
+    if (!target) continue;
     const condition = conditionFor(e);
     if (!condition) continue;
-    out.set(e.nodes.at(-1), condition);
+    out.set(target, condition);
   }
   return out;
 }
@@ -171,7 +188,7 @@ export function replayState(incident, i, { streamSize = 6 } = {}) {
     const p = perPhase.get(e.phase);
     p.count += e.count;
     p.first ??= e.ts;
-    p.last = e.last;
+    p.last = Math.max(p.last ?? e.last, e.last);
     for (const id of e.nodes) nodes.add(id);
     for (const id of e.wires) wires.add(id);
     perDay.get(dayStart(e.ts)).count += e.count;

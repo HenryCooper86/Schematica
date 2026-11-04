@@ -88,3 +88,15 @@ test('coverage summaries translate without changing status counts', () => {
   try { assert.match(coverageSummary(c), /4 条已检查/); }
   finally { setLang('en'); }
 });
+
+test('coverage rows name connections by their endpoints and ground needs no direction', () => {
+  const doc = reference();
+  const c = validationCoverage(doc);
+  assert.match(c.connections[0].label, /^.+\..+ → .+\..+/);
+  assert.ok(!c.connections[0].label.startsWith(doc.wires[0].id + ' '));
+  doc.wires = [doc.wires[0]];
+  doc.wires[0].bus = 'gnd'; doc.wires[0].arrow = null;
+  delete doc.wires[0].spec.direction; delete doc.wires[0].spec.rateBps; delete doc.wires[0].spec.protocol;
+  doc.nodes.forEach(n => Object.values(n.interfacePorts).forEach(cap => { delete cap.direction; delete cap.rateBps; delete cap.protocols; }));
+  assert.equal(validationCoverage(doc).checked, 1, 'a ground return is checked on voltage and source alone');
+});

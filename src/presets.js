@@ -51,7 +51,7 @@ export const PRESETS = {
     { name: 'Orbbec Gemini 2', sublabel: 'Gemini 2', rail: '', notes: 'Stereo depth and RGB over USB 3.' },
   ],
   servobus: [
-    { name: 'Feetech STS3215 serial servo', sublabel: 'STS3215', rail: '12V', notes: 'TTL/RS-485 serial bus servo, daisy-chainable.' },
+    { name: 'Feetech STS3215 serial servo', sublabel: 'STS3215', rail: '12V', notes: 'Half-duplex TTL serial bus servo (one-wire UART), daisy-chainable; the RS-485 variant is the SMS series.' },
     { name: 'Dynamixel XL430-W250', sublabel: 'XL430-W250', rail: '12V', notes: 'TTL serial bus servo, daisy-chainable.' },
   ],
   lidar: [

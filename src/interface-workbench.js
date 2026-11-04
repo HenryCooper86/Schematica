@@ -12,7 +12,8 @@ export function interfaceChecklist(doc, wire) {
     const missing = (key, label, explanation, present = hasValue(value[key])) => {
       if (!present) steps.push({ field: prefix + key, label, explanation, endpoint });
     };
-    missing('direction', tr('Direction'), tr('Declare the direction supported by this connection or endpoint.'));
+    // Ground is the shared 0 V return: no direction to declare (as in coverage).
+    if (wire.bus !== 'gnd') missing('direction', tr('Direction'), tr('Declare the direction supported by this connection or endpoint.'));
     missing('voltageMinV', tr('Minimum voltage (V)'), tr('Use a documented lower voltage limit; leave unknown values blank.'));
     missing('voltageMaxV', tr('Maximum voltage (V)'), tr('Use a documented upper voltage limit; do not substitute a nominal voltage.'));
     if (signal) {

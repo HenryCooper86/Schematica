@@ -1,6 +1,7 @@
 import { architectureScopes } from "./architecture-scopes.js";
 import { toCSV } from "./tabular.js";
-import { COSMETIC_FIELDS, canonical } from "./compare.js";
+import { tr } from "./i18n.js";
+import { designFields, canonical } from "./compare.js";
 const str = (v) => (typeof v === "string" ? v.slice(0, 20000) : "");
 const list = (v) => (Array.isArray(v) ? v : []);
 const unique = (rows) => [
@@ -54,7 +55,7 @@ export function requirementFingerprint(doc, record) {
   // The same cosmetic fields impact analysis ignores, so evidence is not
   // asked for again after a rename that impact says changed nothing.
   const meaningful = (item) => {
-    const value = Object.fromEntries(Object.entries(item).filter(([key]) => !COSMETIC_FIELDS.has(key)));
+    const value = designFields(item);
     if (item.subsystem) {
       const child = designValue(item.subsystem.doc);
       for (const kind of ['nodes','wires','notes','zones']) child[kind] = child[kind].map(meaningful);
@@ -229,9 +230,9 @@ export function importReviews(doc, text) {
     raw.version !== 1 ||
     !Array.isArray(raw.reviews)
   )
-    throw new Error("Not a Schematica review file");
+    throw new Error(tr("Not a Schematica review file"));
   if (raw.reviews.length > 1000)
-    throw new Error("Review file exceeds 1000 records");
+    throw new Error(tr("Review file exceeds {max} records", { max: 1000 }));
   const proposals = new Map();
   for (const value of raw.reviews) {
     const path = value?.scope || [];
@@ -240,11 +241,11 @@ export function importReviews(doc, text) {
       path.length > 8 ||
       path.some((id) => typeof id !== "string")
     )
-      throw new Error("Invalid review scope");
+      throw new Error(tr("Invalid review scope"));
     const target = scopeDoc(doc, path);
-    if (!target) throw new Error("Review refers to a missing subsystem");
+    if (!target) throw new Error(tr("Review refers to a missing subsystem"));
     const incoming = normalizeReviews([value])[0];
-    if (!incoming) throw new Error("Invalid review record");
+    if (!incoming) throw new Error(tr("Invalid review record"));
     const existing =
       proposals.get(target) ||
       structuredClone(target.engineering?.reviews || []);
@@ -257,7 +258,7 @@ export function importReviews(doc, text) {
         existing.push({ ...incoming, id });
     }
     if (existing.length > 100)
-      throw new Error("At most 100 review records are supported");
+      throw new Error(tr("At most {max} review records are supported", { max: 100 }));
   }
   for (const [target, reviews] of proposals) {
     target.engineering ||= {};

@@ -126,10 +126,10 @@ test('a line carries the typical current of all its copies and the table totals 
   const csv = bomCSV(rows).split('\n');
   assert.equal(csv[0].split(',')[6], 'Typ. current');
   assert.equal(csv.find((l) => l.startsWith('Servo,')).split(',')[6], '500 mA');
-  assert.equal(csv.at(-1), 'Board total,,,,,,590 mA,,,');
+  assert.equal(csv.at(-1), 'Sum of part currents,,,,,,590 mA,,,');
   const md = bomMarkdown(rows).split('\n');
   assert.equal(md[1], '|---|---|---|---|---|---|---|---|---|---|', 'ten columns of dashes');
-  assert.equal(md.at(-1), '| Board total |  |  |  |  |  | 590 mA |  |  |  |');
+  assert.equal(md.at(-1), '| Sum of part currents |  |  |  |  |  | 590 mA |  |  |  |');
 });
 
 test('the summary states the board total and the runtime of a cell that declares one', () => {
@@ -142,7 +142,7 @@ test('the summary states the board total and the runtime of a cell that declares
     wires: [{ id: 'w1', bus: 'power', from: { node: 'b', port: 'out' }, to: { node: 'm', port: 'vcc' }, label: '', arrow: null, style: null, flow: null }],
   };
   assert.deepEqual(bomSummary(doc), [
-    'Declared typical current: 150 mA.',
+    'Declared part currents add up to 150 mA, each at its own rail voltage; this is not a supply current.',
     'Pack at 3000 mAh: about 20 h at a continuous 150 mA, ignoring duty cycle and efficiency.',
   ]);
   assert.deepEqual(bomSummary({ ...doc, nodes: [node('t', 'temp', 'Temp', 'BME280')], wires: [] }), [],
@@ -198,7 +198,7 @@ test('two cells on one rail summarize as one runtime between them', () => {
     ],
   };
   assert.deepEqual(bomSummary(doc), [
-    'Declared typical current: 150 mA.',
+    'Declared part currents add up to 150 mA, each at its own rail voltage; this is not a supply current.',
     'Left and Right at 6000 mAh between them: about 40 h at a continuous 150 mA, ignoring duty cycle and efficiency.',
   ]);
 });
@@ -210,4 +210,16 @@ test('a missing part number does not break the BOM sort', () => {
   // treats a missing part number as an empty one.
   assert.deepEqual(rows.map((r) => r.sublabel ?? ''), ['', 'X1']);
   assert.equal(rows[0].qty, 2);
+});
+
+test('the bill of materials lists components, not threats, people, flow steps, figures or net hubs', async () => {
+  const { fromKiCadData } = await import('../src/kicad.js');
+  const doc = { schema: 4, title: 'T', wires: [], zones: [], notes: [], journey: [], nodes: [
+    node('a', 'threatactor', 'Attacker', ''), node('p', 'person', 'Analyst', ''), node('f', 'process', 'Step', ''),
+    node('h', 'httprequest', 'Request', ''), node('i', 'internet', 'Internet', ''), node('s', 'server', 'Web', 'R740'),
+  ] };
+  assert.deepEqual(buildBOM(doc).map((r) => r.sublabel), ['R740']);
+  const kicad = fromKiCadData({ source: 'x.kicad_sch', components: [{ ref: 'U1', value: 'STM32F103', footprint: 'LQFP48' }, { ref: 'R1', value: '4k7', footprint: '0603' }],
+    nets: [{ name: '/SDA', nodes: [{ ref: 'U1', pin: '42' }, { ref: 'R1', pin: '1' }] }] });
+  assert.deepEqual(buildBOM(kicad).map((r) => r.refs.join(',')).sort(), ['R1', 'U1']);
 });

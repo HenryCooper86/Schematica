@@ -497,3 +497,58 @@ test('a board with subsystems still lists errors before warnings and infos', () 
   const order = { error: 0, warning: 1, info: 2 };
   assert.deepEqual(levels, [...levels].sort((a, b) => order[a] - order[b]));
 });
+
+test('a supply whose declared voltage differs from a consumer rail is a warning', () => {
+  const findings = (supplyRail, loadRail) => checkDoc(doc(
+    [node('j', 'jack', { rail: supplyRail }), node('t', 'temp', { rail: loadRail })],
+    [wire('w1', 'power', 'j', 'out', 't', 'vcc'), wire('w2', 'gnd', 'j', 'gnd', 't', 'gnd')],
+  )).filter((f) => f.rule === 'rail-voltage');
+  const [f] = findings('12V', '3.3V');
+  assert.ok(f && f.level === 'warning');
+  assert.deepEqual(f.ids.sort(), ['j', 't']);
+  assert.deepEqual(findings('3V3', '3.3V'), [], '3V3 is 3.3 V');
+  assert.deepEqual(findings('12V', '9-36V'), [], 'a supply inside the accepted range');
+  assert.deepEqual(findings('', '3.3V'), [], 'an undeclared supply says nothing');
+  assert.deepEqual(findings('12V', ''), [], 'an undeclared consumer says nothing');
+});
+
+test('a regulator supplies its declared output voltage; its own rail field is not judged', () => {
+  const d = doc(
+    [node('j', 'jack', { rail: '12V' }), node('r', 'regulator', { rail: '12V', budget: { inputV: 12, outputV: 3.3, efficiency: 90 } }),
+      node('m', 'mcu', { rail: '5V' })],
+    [wire('w1', 'power', 'j', 'out', 'r', 'in'), wire('w2', 'power', 'r', 'out', 'm', 'vcc')],
+  );
+  const rail = checkDoc(d).filter((f) => f.rule === 'rail-voltage');
+  assert.equal(rail.length, 1);
+  assert.deepEqual(rail[0].ids.sort(), ['m', 'r']);
+});
+
+test('ports of two different buses are a mismatch whichever bus the wire names', () => {
+  const rules = (bus, a, ap, b, bp) => checkDoc(doc([node('m', a), node('t', b)], [wire('w1', bus, 'm', ap, 't', bp)]))
+    .filter((f) => f.rule === 'bus-mismatch').length;
+  assert.equal(rules('uart', 'mcu', 'uart', 'temp', 'i2c'), 1);
+  assert.equal(rules('power', 'jack', 'out', 'temp', 'i2c'), 1);
+  assert.equal(rules('power', 'solar', 'out', 'charger', 'in'), 0, 'a supply into a USB input is VBUS');
+  assert.equal(rules('pwm', 'mcu', 'gpio1', 'servo', 'pwm'), 0, 'a GPIO pin can drive PWM');
+  assert.equal(rules('can', 'vgateway', 'can', 'radar', 'canfd'), 0, 'CAN FD controllers talk classic CAN');
+  assert.equal(rules('link', 'threatactor', 'e', 'server', 'net'), 0, 'relationship links connect anything');
+});
+
+test('a point-to-point port carrying two wires is a warning', () => {
+  const d = doc([node('m', 'mcu'), node('g', 'gps'), node('l', 'lidar'), node('t', 'temp'), node('e', 'eeprom')],
+    [wire('w1', 'uart', 'm', 'uart', 'g', 'uart'), wire('w2', 'uart', 'm', 'uart', 'l', 'uart'),
+      wire('w3', 'i2c', 'm', 'i2c', 't', 'i2c'), wire('w4', 'i2c', 'm', 'i2c', 'e', 'i2c')]);
+  const over = checkDoc(d).filter((f) => f.rule === 'port-overloaded');
+  assert.equal(over.length, 1, 'I2C is a shared bus; UART is not');
+  assert.ok(over[0].ids.includes('m') && over[0].ids.includes('w1') && over[0].ids.includes('w2'));
+});
+
+test('two unconnected hosts with the same IP address are a warning', () => {
+  const host = (id, kind, ip) => node(id, kind, { fields: { ip } });
+  const ips = (nodes, wires = []) => checkDoc(doc(nodes, wires)).filter((f) => f.rule === 'duplicate-ip');
+  assert.equal(ips([host('a', 'server', '10.0.0.5'), host('b', 'workstation', ' 10.0.0.5 ')]).length, 1);
+  assert.deepEqual(ips([host('a', 'server', ''), host('b', 'workstation', '')]), [], 'blank is not an address');
+  assert.deepEqual(ips([host('a', 'laptop', '10.0.0.5'), host('b', 'windows', '10.0.0.5')], [wire('w1', 'eth', 'a', 'e', 'b', 'w')]), [],
+    'a host and the OS card wired to it are one machine');
+  assert.deepEqual(ips([host('a', 'server', '10.0.0.5'), host('b', 'ipaddress', '10.0.0.5')]), [], 'an IP Address card names the address');
+});

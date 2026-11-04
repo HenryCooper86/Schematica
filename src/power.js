@@ -49,6 +49,20 @@ export function parseCapacityMah(text) {
   return quantity(text, 'ah');
 }
 
+// A voltage rail as written on a card, as [min, max] volts: "5V", "3.3 V",
+// "3V3", "12-20V", "9 to 36 V", "5V/5A", "12V DC". A unit is required (a bare
+// "5" is not a declared voltage); null means there is nothing to compare.
+const RAIL = /^(\d+(?:\.\d+)?)\s*(v)?(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*v)?(?:\s*[/,@]\s*\d+(?:\.\d+)?\s*[mk]?a)?(?:\s*dc)?$/;
+export function parseVoltageRange(text) {
+  const s = String(text ?? '').trim().toLowerCase();
+  const short = /^(\d+)v(\d+)$/.exec(s);
+  if (short) { const v = Number(`${short[1]}.${short[2]}`); return [v, v]; }
+  const m = RAIL.exec(s);
+  if (!m || (!m[2] && m[3] === undefined)) return null;
+  const a = Number(m[1]), b = Number(m[3] ?? m[1]);
+  return a <= b ? [a, b] : null;
+}
+
 // Two decimals is as far as any of these figures is meaningful, and trailing
 // zeros only make a rail total harder to read.
 const trim = (v) => String(Math.round(v * 100) / 100);
@@ -135,6 +149,16 @@ export function railVertex(part, nodeId, portId) {
   return `${nodeId}${SEP}${portId}`;
 }
 
+// A rail label (a part marked `net`) is no pin of its own: every label with
+// the same name is one vertex, so two "3V3" labels join their rails the way a
+// net label does on a schematic. The vertex has no node id in front of the
+// separator, so it lands in neither the supplies nor the loads. An unnamed
+// label joins nothing but what is wired to it.
+export function netVertex(node) {
+  const name = String(node?.label ?? '').trim().toLowerCase();
+  return name ? `${SEP}net${SEP}${name}` : `${SEP}net${SEP}${SEP}${node?.id}`;
+}
+
 const fieldOf = (node, id) => node.fields?.[id];
 
 // What one part says about itself: what it draws, what it can deliver, what it
@@ -152,6 +176,10 @@ export function partCurrents(node, mode = 'active') {
     const peaks = [b.activePeakMa ?? b.activeMa, b.sleepPeakMa ?? b.sleepMa].filter(v => v != null);
     peak = peaks.length ? Math.max(...peaks) : undefined;
   }
+  // Without the mode's typical figure there is no draw to sum: a peak alone
+  // would otherwise stand in for it (an active current counted as the duty
+  // average), so the part stays unknown and its rail incomplete.
+  if (b && mode !== 'active' && typical == null) peak = undefined;
   // Sleep and average figures come only from the budget record: the catalogue
   // "typical current" field is an active-mode figure, so a part without a
   // record is unknown in the other modes rather than counted at full draw.
@@ -226,6 +254,7 @@ export function powerRails(doc) {
   const partOfId = new Map(doc.nodes.map((n) => [n.id, nodePart(n)]));
   const vertexOf = (ref) => {
     const part = partOfId.get(ref.node);
+    if (part?.net) return netVertex(byId.get(ref.node));
     return part ? railVertex(part, ref.node, ref.port) : null;
   };
 
@@ -334,6 +363,10 @@ export function sharedCapacityMah(cells) {
 // Labels are the user's own text; formatting and translation belong to the
 // caller. `ids` is the whole rail, so a row can select itself on the board.
 export function powerSummary(doc) {
+  // Whether operating or conversion assumptions shape the sums, so a reader
+  // is not told a duty-cycle average is a "continuous" draw.
+  const flat = analysisDoc(doc);
+  const assumed = !!(flat.engineering?.budget || flat.nodes.some((n) => n.budget || n.analysisBudget));
   return powerRails(doc).map((rail) => {
     const byId = new Map(rail.draws.map((e) => [e.node.id, e]));
     return {
@@ -352,6 +385,7 @@ export function powerSummary(doc) {
       summed: rail.known,
       undeclared: rail.unknownIds.map((id) => byId.get(id).node.label),
       runtimes: railRuntimes(rail),
+      assumed,
       ids: [...rail.sources, ...rail.passes, ...rail.draws].map((e) => e.node.selectionId || e.node.id),
     };
   });

@@ -1,18 +1,17 @@
 import { partChangePatch } from './part-change.js';
+import { tr } from './i18n.js';
 import { architectureScopes, scopedId } from './architecture-scopes.js';
 import { checkDoc } from './drc.js';
 import { powerSummary } from './power.js';
 import { verificationRows } from './workflows.js';
-import { COSMETIC_FIELDS, equal } from './compare.js';
+import { designFields, equal } from './compare.js';
 function indexed(doc) {
   const items = new Map(),
     records = { requirements: [], decisions: [] };
   for (const scope of architectureScopes(doc)) {
     for (const collection of ['nodes', 'wires'])
       for (const item of scope.doc[collection]) {
-        const payload = Object.fromEntries(
-          Object.entries(item).filter(([key]) => !COSMETIC_FIELDS.has(key)),
-        );
+        const payload = designFields(item);
         if (item.subsystem) payload.subsystem = { exposed: item.subsystem.exposed };
         items.set(scopedId(scope.path, item.id), {
           key: scopedId(scope.path, item.id),
@@ -157,7 +156,7 @@ export function impactAnalysis(before, after) {
 export function proposePartChange(doc, { id, partNumber, rail }) {
   const proposal = structuredClone(doc),
     node = proposal.nodes.find((n) => n.id === id);
-  if (!node || node.locked) throw new Error('Choose an unlocked part');
+  if (!node || node.locked) throw new Error(tr('Choose an unlocked part'));
   const patch = partChangePatch(node, {
     sublabel: String(partNumber).slice(0, 20000),
     rail: String(rail).slice(0, 20000),

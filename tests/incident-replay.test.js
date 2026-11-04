@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIncidentLog, reconstructIncident, CLUSTER_WINDOW_MS } from '../src/incident-replay.js';
+import { parseIncidentLog, reconstructIncident, parseTimestamp } from '../src/incident-replay.js';
 import { deserialize, serialize } from '../src/serialize.js';
 import { replayState } from '../src/incident-data.js';
 
@@ -162,4 +162,13 @@ test('timestamps: Unix seconds, zone-less strings as UTC, and no year means no t
   }
   assert.equal(parseIncidentLog(JSON.stringify([{ ts: '2026-03-11T17:40:00+08:00', actor: 'a', action: 'x' }])).actions[0].ts, ms, 'an explicit zone is honoured');
   assert.throws(() => parseIncidentLog(JSON.stringify([{ ts: 'Mar 11 09:40:00', actor: 'a', action: 'x' }])), /no valid timestamp/);
+});
+
+test('a timestamp without a zone is UTC in every shape, and ambiguous dates are refused', () => {
+  const iso = (v) => { const t = parseTimestamp(v); return Number.isFinite(t) ? new Date(t).toISOString() : t; };
+  assert.equal(iso('2026/03/11 09:40:00'), '2026-03-11T09:40:00.000Z');
+  assert.equal(iso('Mar 11 2026 09:40:00'), '2026-03-11T09:40:00.000Z');
+  assert.equal(iso('2026-03-11 09:40:00 +0800'), '2026-03-11T01:40:00.000Z');
+  assert.equal(iso('1710150000'), '2024-03-11T09:40:00.000Z', 'epoch seconds as text');
+  assert.ok(Number.isNaN(parseTimestamp('11/03/2026 09:40')), 'day and month cannot be told apart');
 });

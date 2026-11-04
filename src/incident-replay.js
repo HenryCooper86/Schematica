@@ -7,12 +7,13 @@
 // whose chapters are phases and whose stops are the chronological steps. The
 // existing presentation player then replays it like the incident reference.
 import { newDoc, uid } from './state.js';
-import { applyEdits, MAX_OPS } from './ai/ops.js';
+import { applyEdits, MAX_OPS, facePorts } from './ai/ops.js';
 import { placeNew } from './ai/layout.js';
 import { resolveStep } from './journey.js';
 import { getPart } from './palette.js';
 import { buildIncident, utcShort, validTime, MAX_SPAN_DAYS } from './incident-data.js';
 import { nodeRect, noteHeight } from './geometry.js';
+import { tr } from './i18n.js';
 
 // Consecutive near-identical actions within this window collapse into one step.
 export const CLUSTER_WINDOW_MS = 5 * 60 * 1000;
@@ -22,19 +23,26 @@ const DISCLAIMER = 'Reconstructed from a log. Steps are what the log recorded, n
 
 function text(value) { return String(value ?? '').trim(); }
 
-// A log's timestamp. A number is epoch milliseconds, or epoch seconds when
-// it is below 1e11 (as milliseconds that would be a date before 1973, which
-// no log means). A string is anything Date.parse reads, with one correction:
-// a date-time that names no zone is read as UTC, because every label on the
-// replay says UTC, where Date.parse would use the browser's zone. A string
-// with no four-digit year is refused: Date.parse would invent one ("Mar 11
-// 09:40:00" becomes 2001).
+// A log's timestamp. A number - or a string of digits - is epoch
+// milliseconds, or epoch seconds when it is below 1e11 (as milliseconds that
+// would be a date before 1973, which no log means). Any other string is
+// anything Date.parse reads, with one correction: a date-time that names no
+// zone is read as UTC, because every label on the replay says UTC, where
+// Date.parse would use the browser's zone. That holds for every shape, not
+// only ISO ("2026/03/11 09:40", "Mar 11 2026 09:40:00" are UTC too). Refused:
+// a string with no four-digit year (Date.parse would invent one, "Mar 11
+// 09:40:00" becomes 2001) and an all-numeric day/month date such as
+// "11/03/2026", which is March in one country and November in another.
 const ZONELESS = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+const HAS_ZONE = /\d[zZ]\b|[+-]\d{2}:?\d{2}\b|\b(?:UTC|GMT|utc|gmt)\b|\b[A-Z]{1,4}[SD]T\b/;
+const AMBIGUOUS_DATE = /(?:^|\D)\d{1,2}[/.-]\d{1,2}[/.-]\d{4}(?:\D|$)/;
 export function parseTimestamp(raw) {
   if (typeof raw === 'number') return Math.abs(raw) < 1e11 ? raw * 1000 : raw;
   const value = text(raw);
-  if (!/\d{4}/.test(value)) return NaN;
-  return Date.parse(ZONELESS.test(value) ? `${value.replace(' ', 'T')}Z` : value);
+  if (/^-?\d+(\.\d+)?$/.test(value)) return parseTimestamp(Number(value));
+  if (!/\d{4}/.test(value) || AMBIGUOUS_DATE.test(value)) return NaN;
+  if (ZONELESS.test(value)) return Date.parse(`${value.replace(' ', 'T')}Z`);
+  return Date.parse(HAS_ZONE.test(value) ? value : `${value} UTC`);
 }
 
 // Lay a reconstructed board out for reading: columns by how many hops a
@@ -137,18 +145,18 @@ export function parseIncidentLog(input) {
   try {
     data = typeof input === 'string' ? JSON.parse(input) : input;
   } catch {
-    throw Error('The incident log is not valid JSON.');
+    throw Error(tr('The incident log is not valid JSON.'));
   }
   const rawActions = Array.isArray(data) ? data : (data && data.actions);
   if (!Array.isArray(rawActions) || !rawActions.length) {
-    throw Error('The incident log has no actions. Expect {"actions": [{"ts", "actor", "action", ...}]}.');
+    throw Error(tr('The incident log has no actions. Expect {format}.', { format: '{"actions": [{"ts", "actor", "action", ...}]}' }));
   }
   const actions = rawActions.map((entry, i) => {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw Error(`Action ${i + 1} is not an object.`);
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw Error(tr('Action {n} is not an object.', { n: i + 1 }));
     // A board stores epoch milliseconds; see parseTimestamp for what a log
     // may give instead.
     const ts = parseTimestamp(entry.ts ?? entry.time ?? entry.timestamp);
-    if (!validTime(ts)) throw Error(`Action ${i + 1} has no valid timestamp.`);
+    if (!validTime(ts)) throw Error(tr('Action {n} has no valid timestamp.', { n: i + 1 }));
     const actor = text(entry.actor || entry.from) || 'actor';
     const action = text(entry.action || entry.event || entry.type) || 'action';
     return {
@@ -171,7 +179,7 @@ export function parseIncidentLog(input) {
   // The replay walks the span day by day, so it is bounded like the board's
   // own timeline is on load.
   if (actions.at(-1).ts - actions[0].ts > MAX_SPAN_DAYS * 86400000) {
-    throw Error(`The incident log spans more than ${MAX_SPAN_DAYS} days.`);
+    throw Error(tr('The incident log spans more than {days} days.', { days: MAX_SPAN_DAYS }));
   }
   const incident = text(data && !Array.isArray(data) ? (data.incident || data.title) : '');
   const boundaries = (data && !Array.isArray(data) && Array.isArray(data.trustBoundaries))
@@ -308,7 +316,7 @@ export function reconstructIncident(parsed) {
       const batch = ops.slice(i, i + MAX_OPS).map(translate);
       const result = applyEdits(doc, batch);
       if (!result.ok) {
-        throw Error(`Incident reconstruction rejected: ${result.errors.map((e) => `#${e.index}: ${e.message}`).join('; ')}`);
+        throw Error(tr('Incident reconstruction rejected: {errors}', { errors: result.errors.map((e) => `#${e.index}: ${e.message}`).join('; ') }));
       }
       Object.assign(refToId, result.refs);
       placeNew(doc, result.layout);
@@ -330,6 +338,9 @@ export function reconstructIncident(parsed) {
     id: refToId[`z${b.id}`],
     members: [...new Set((zoneMembers.get(b.id) || []).map((ref) => refToId[ref]).filter(Boolean))],
   })).filter((z) => z.id));
+  // Every reconstructed wire had its ports picked by the engine before this
+  // layout; aim each end at the card it now runs to.
+  facePorts(doc, doc.wires.map((w) => w.id));
 
   // Build the journey: a chapter per phase, stops in chronological order.
   const stopCaption = (step) => {

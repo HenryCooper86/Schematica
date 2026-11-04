@@ -55,15 +55,42 @@ export function securityChecks(doc) {
         ids: [n.id],
       });
     }
-    // Reports rank threats by severity; one without it sorts last.
+    // The severity is the tag a reader judges a threat by on the board and
+    // in every export; without it the card says nothing about how bad it is.
     if (part.threat && part.fields?.some((f) => f.id === 'severity') && !String(n.fields?.severity ?? '').trim()) {
       findings.push({
         level: 'info',
         rule: 'threat-no-severity',
-        message: tr('{label} has no severity, so reports cannot rank it.', { label: n.label }),
+        message: tr('{label} has no severity, so readers cannot tell how serious it is.', { label: n.label }),
         ids: [n.id],
       });
     }
+  }
+  // Two hosts holding one IP address. Only exact, non-blank addresses count;
+  // an IP Address card names an address rather than holding one, and cards
+  // wired straight to each other with the same address (a laptop and the OS
+  // card that runs on it) describe one machine.
+  const byIp = new Map();
+  for (const n of doc.nodes) {
+    const ip = String(n.fields?.ip ?? '').trim().toLowerCase();
+    if (!ip || n.kind === 'ipaddress' || nodePart(n).threat) continue;
+    if (!byIp.has(ip)) byIp.set(ip, []);
+    byIp.get(ip).push(n);
+  }
+  for (const nodes of byIp.values()) {
+    if (nodes.length < 2) continue;
+    const members = new Set(nodes.map((n) => n.id));
+    const parent = new Map(nodes.map((n) => [n.id, n.id]));
+    const find = (a) => (parent.get(a) === a ? a : find(parent.get(a)));
+    for (const w of doc.wires)
+      if (members.has(w.from.node) && members.has(w.to.node)) parent.set(find(w.from.node), find(w.to.node));
+    if (new Set(nodes.map((n) => find(n.id))).size < 2) continue;
+    findings.push({
+      level: 'warning',
+      rule: 'duplicate-ip',
+      message: tr('IP address {ip} is used by {names}.', { ip: String(nodes[0].fields.ip).trim(), names: nodes.map((n) => n.label).join(tr(' and ')) }),
+      ids: nodes.map((n) => n.id),
+    });
   }
   return findings;
 }

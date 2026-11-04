@@ -47,3 +47,22 @@ test('an edited incident timeline is a board-level change', () => {
   delete b.incident;
   assert.equal(compareBoards(a, b).changes[0].fields[0].field, 'incident');
 });
+
+test('resizing a lane is a move and locking is not a design change for impact or evidence', async () => {
+  const { impactAnalysis } = await import('../src/impact.js');
+  const a = fixture(); a.zones = [{ id: 'z', x: 0, y: 0, w: 400, h: 300, label: 'Lanes', color: '#000', lanes: ['A', 'B'] }];
+  const b = structuredClone(a); b.zones[0].laneSizes = [2, 1]; b.nodes[0].locked = true;
+  const moved = compareBoards(a, b).changes.find((c) => c.id === 'z');
+  assert.equal(moved.type, 'moved');
+  assert.deepEqual(impactAnalysis(a, b).changed.map((c) => c.id), []);
+});
+
+test('a review exception fingerprint sees an endpoint declaration on a port named w', async () => {
+  const { reviewFindings } = await import('../src/review.js');
+  const node = (id, kind, extra = {}) => ({ id, kind, x: 0, y: 0, label: id, sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [], ...extra });
+  const board = (maxV) => ({ schema: 4, title: 'T', zones: [], notes: [], journey: [],
+    nodes: [node('r', 'router', { interfacePorts: { w: { direction: 'bidirectional', voltageMinV: 0, voltageMaxV: maxV, protocols: ['1000BASE-T'], source: 'ds' } } }), node('s', 'switch', { x: 400 })],
+    wires: [{ id: 'w1', bus: 'eth', from: { node: 'r', port: 'w' }, to: { node: 's', port: 'e' }, label: '', arrow: 'both', style: null, flow: null }] });
+  const fp = (d) => reviewFindings(d).find((f) => f.rule === 'interface-unknown').fingerprint;
+  assert.notEqual(fp(board(5)), fp(board(2.5)));
+});

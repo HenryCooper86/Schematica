@@ -158,3 +158,27 @@ test('loading rejects timestamps outside the Date range and a timeline longer th
   const span = incidentSpan(normalizeIncident({ events: [one(0).events[0], one(5 * DAY).events[0]] }, doc, []));
   assert.equal(span.days.length, 6);
 });
+
+test('attempts are suspicious, credential theft is a compromise, and a deleted target marks nobody', () => {
+  assert.equal(conditionFor({ action: 'Brute-force SSH login attempts' }), 'suspicious');
+  assert.equal(conditionFor({ action: 'Failed login from new IP' }), 'suspicious');
+  assert.equal(conditionFor({ action: 'Port scan of login page' }), 'suspicious');
+  assert.equal(conditionFor({ action: 'steals engineering credentials' }), 'compromised');
+  assert.equal(conditionFor({ action: 'Access control review' }), null);
+  assert.equal(conditionFor({ action: 'TLS-encrypted session to C2' }) === 'infected', false);
+  assert.equal(conditionFor({ action: 'encrypts file shares' }), 'infected');
+  const doc = { nodes: [{ id: 'atk' }, { id: 'web' }], wires: [] };
+  const inc = normalizeIncident({ phases: [], events: [
+    { ts: 0, last: 0, phase: 'Recon', actor: 'attacker', target: 'web', action: 'Port scan', nodes: ['atk', 'web'] },
+    { ts: 1000, last: 1000, phase: 'Exfil', actor: 'attacker', target: 'db', action: 'Dump database records', nodes: ['atk', 'db'] },
+  ] }, doc);
+  assert.deepEqual([...replayConditions(inc.events, 1)], [['web', 'suspicious']]);
+});
+
+test('a phase ends at the latest end among its events, not at its last-starting one', () => {
+  const doc = { nodes: [], wires: [] };
+  const inc = normalizeIncident({ phases: [{ name: 'P' }], events: [
+    { ts: 0, last: 5000, phase: 'P', actor: 'a', action: 'x', nodes: [] },
+    { ts: 1000, last: 1000, phase: 'P', actor: 'a', action: 'y', nodes: [] }] }, doc);
+  assert.equal(replayState(inc, 1).perPhase[0].last, 5000);
+});

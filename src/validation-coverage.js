@@ -4,15 +4,32 @@ import { analysisDoc } from './analysis-doc.js';
 import { checkDoc } from './drc.js';
 import { interfaceCompatibility, missingInterfaceDeclarations } from './interface-checks.js';
 import { tr } from './i18n.js';
+import { nodePart } from './rdk/profiles.js';
+
+// A connection named the way the Interfaces tab names it, by its two
+// endpoints ("MCU.I2C → Temp sensor.I2C"), with the wire's own label after
+// it; the bare wire id only when an endpoint is missing.
+function connectionLabel(doc, byId, wire) {
+  const end = (ref) => {
+    const node = byId.get(ref.node);
+    if (!node) return null;
+    const port = nodePart(node).ports.find((p) => p.id === ref.port);
+    return `${node.label || node.id}.${port?.name || ref.port}`;
+  };
+  const from = end(wire.from), to = end(wire.to);
+  const name = from && to ? `${from} → ${to}` : wire.id;
+  return wire.label ? `${name} (${wire.label})` : name;
+}
 
 export function validationCoverage(source) {
   const doc = analysisDoc(source);
   const errors = new Set(interfaceCompatibility(doc).filter(f => f.level === 'error').map(f => f.ids[0]));
+  const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const connections = doc.wires.map(wire => {
     const applicable = !['flow', 'link'].includes(wire.bus);
     const missing = applicable ? missingInterfaceDeclarations(doc, wire) : [];
     const status = !applicable ? 'excluded' : errors.has(wire.id) ? 'failed' : missing.length ? 'unassessed' : 'checked';
-    return { id: wire.id, label: wire.label ? `${wire.id} (${wire.label})` : wire.id, bus: wire.bus, status, missing,
+    return { id: wire.id, label: connectionLabel(doc, byId, wire), bus: wire.bus, status, missing,
       ids: [wire.selectionId || wire.id] };
   });
   const count = status => connections.filter(c => c.status === status).length;

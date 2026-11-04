@@ -82,3 +82,15 @@ test('failed tool batches do not clear ratings, and kind replacement resets endp
   assert.equal(store.doc.nodes[0].budget, undefined);
   assert.equal(store.doc.nodes[0].interfacePorts, undefined);
 });
+
+test('a part replacement keeps identity fields and drops a chip address', async () => {
+  const { partChangePatch } = await import('../src/part-change.js');
+  const server = { id: 'h', kind: 'server', sublabel: 'R740', fields: { ip: '10.0.0.5', dns: 'web01' } };
+  assert.deepEqual(partChangePatch(server, { sublabel: 'R750' }).fields, { ip: '10.0.0.5', dns: 'web01' });
+  const sensor = { id: 't', kind: 'temp', sublabel: 'BME280', addr: '0x76', fields: { ityp: '3.6uA' } };
+  const patch = partChangePatch(sensor, { sublabel: 'SHT31' });
+  assert.equal(patch.addr, '');
+  assert.equal(patch.fields, undefined);
+  const ecu = { id: 'e', kind: 'mcu', sublabel: 'STM32F1', addr: 'CAN ID 0x2A0' };
+  assert.equal(Object.hasOwn(partChangePatch(ecu, { sublabel: 'STM32F4' }), 'addr'), false, 'an assigned CAN ID is the design, not the chip');
+});

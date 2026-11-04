@@ -6,9 +6,10 @@ import { securityChecks } from './security-checks.js';
 // written in the interface language.
 // Findings: { level: 'error'|'warning'|'info', rule, message, ids: [nodeOrWireIds] }.
 
-import { nodePart } from './rdk/profiles.js';
+import { nodePart, profileFor } from './rdk/profiles.js';
 import { checkRdk } from './rdk/checks.js';
-import { busComponents, powerRails, railCells, railRuntimes, formatCurrent, formatCapacity, formatHours } from './power.js';
+import { busComponents, powerRails, railCells, railRuntimes, formatCurrent, formatCapacity, formatHours, parseVoltageRange } from './power.js';
+import { EXCLUSIVE_BUSES, UNTYPED_BUSES } from './buses.js';
 import { tr } from './i18n.js';
 
 // The comparison form of an I2C address: surrounding whitespace and the case
@@ -22,6 +23,14 @@ export function i2cAddrKey(addr) {
 // part. No automatic Fix is offered for these; deleting the item would only
 // hide the finding.
 export const NEEDS_AUTHOR = new Set(['floating-node', 'threat-unlinked', 'victim-no-threat', 'threat-no-severity', 'lifecycle']);
+
+// Port pairs of different buses that one wire may still join: a supply into
+// a USB input is VBUS, and a CAN FD controller talks classic CAN.
+const COMPATIBLE_PORTS = new Set(['power|usb', 'can|canfd']);
+function portsCompatible(a, b, bus) {
+  if (a === b || UNTYPED_BUSES.has(bus) || UNTYPED_BUSES.has(a) || UNTYPED_BUSES.has(b) || a === 'gpio' || b === 'gpio') return true;
+  return COMPATIBLE_PORTS.has([a, b].sort().join('|'));
+}
 
 // Errors first, then warnings, then information, whichever path produced them.
 const LEVEL_ORDER = { error: 0, warning: 1, info: 2 };
@@ -127,20 +136,77 @@ export function checkDoc(doc) {
     });
   }
 
-  // 4. Wire bus matches neither endpoint's port bus.
+  // 4. Bus mismatches: the wire's bus matches neither port, or the two ports
+  //    are different buses that cannot share a wire (a UART pin on an I2C
+  //    pin is wrong whichever bus the wire names). GPIO is a bare pin and
+  //    relationship links connect anything, so neither is judged.
+  const busOf = (ref) => {
+    const n = byId.get(ref.node);
+    return n ? nodePart(n).ports.find((p) => p.id === ref.port)?.bus : undefined;
+  };
   for (const w of doc.wires) {
-    const busOf = (ref) => {
-      const n = byId.get(ref.node);
-      return n ? nodePart(n).ports.find((p) => p.id === ref.port)?.bus : undefined;
-    };
     const ends = [busOf(w.from), busOf(w.to)];
-    if (ends[0] !== undefined && ends[1] !== undefined && !ends.includes(w.bus)) {
+    if (ends[0] !== undefined && ends[1] !== undefined && (!ends.includes(w.bus) || !portsCompatible(...ends, w.bus))) {
       findings.push({
         level: 'warning',
         rule: 'bus-mismatch',
         message: tr('A {bus} wire connects ports that are {a} and {b}.', { bus: w.bus.toUpperCase(), a: String(ends[0]).toUpperCase(), b: String(ends[1]).toUpperCase() }),
         ids: [w.id],
       });
+    }
+  }
+
+  // 4b. A second wire on a port whose physical link has exactly two ends.
+  const onPort = new Map();
+  for (const w of doc.wires) {
+    for (const ref of [w.from, w.to]) {
+      if (!EXCLUSIVE_BUSES.has(busOf(ref))) continue;
+      const key = JSON.stringify([ref.node, ref.port]);
+      if (!onPort.has(key)) onPort.set(key, new Set());
+      onPort.get(key).add(w.id);
+    }
+  }
+  for (const [key, wires] of onPort) {
+    if (wires.size < 2) continue;
+    const [id, portId] = JSON.parse(key);
+    const n = byId.get(id);
+    const port = nodePart(n).ports.find((p) => p.id === portId);
+    findings.push({
+      level: 'warning',
+      rule: 'port-overloaded',
+      message: tr('{label}\'s {port} port carries {n} wires, but a {bus} link has only two ends.', { label: n.label, port: port.name, n: wires.size, bus: port.bus.toUpperCase() }),
+      ids: [id, ...wires],
+    });
+  }
+
+  // 4c. Supply voltage against what each consumer on the rail says it runs
+  //     on. A plain supply (battery, jack, USB) is read from its rail field;
+  //     a regulator's rail field may describe its input, so only a declared
+  //     output voltage counts for it, and a regulator is never judged as a
+  //     consumer. RDK boards have their own documented-range rule.
+  for (const rail of powerRails(doc)) {
+    const supplies = rail.sources.map(({ node: s }) => {
+      const part = nodePart(s);
+      const converts = part.ports.some((p) => p.bus === 'power' && !(part.feeds || []).includes(p.id) && !(part.passes || []).includes(p.id));
+      if (converts) return s.budget?.outputV > 0 ? { node: s, v: [s.budget.outputV, s.budget.outputV], text: `${s.budget.outputV} V` } : null;
+      const v = parseVoltageRange(s.rail);
+      return v ? { node: s, v, text: s.rail.trim() } : null;
+    }).filter(Boolean);
+    if (!supplies.length) continue;
+    for (const { node: n } of rail.draws) {
+      const part = nodePart(n);
+      if ((part.feeds || []).length || profileFor(n)?.power) continue;
+      const want = parseVoltageRange(n.rail);
+      if (!want) continue;
+      for (const s of supplies) {
+        if (s.v[0] >= want[0] - 1e-9 && s.v[1] <= want[1] + 1e-9) continue;
+        findings.push({
+          level: 'warning',
+          rule: 'rail-voltage',
+          message: tr('{label} is marked {rail}, but {supply} supplies {voltage} on its rail.', { label: n.label, rail: n.rail.trim(), supply: s.node.label, voltage: s.text }),
+          ids: [n.id, s.node.id],
+        });
+      }
     }
   }
 

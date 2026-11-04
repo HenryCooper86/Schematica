@@ -12,7 +12,7 @@ import { renderReviewHTML } from "./review-html.js";
 import { toCSV } from "./tabular.js";
 import { checkDoc } from "./drc.js";
 import { checkLayout } from "./layout-checks.js";
-import { compareBoards, COSMETIC_FIELDS, canonical } from "./compare.js";
+import { compareBoards, designFields, canonical } from "./compare.js";
 import { interfaceRows, interfaceCSV } from "./engineering.js";
 import { buildBOM, bomCSV } from "./bom.js";
 import { powerSummary } from "./power.js";
@@ -96,7 +96,7 @@ export function reviewFindings(doc) {
       ].map((i) => [i.id, i]),
     );
     const fingerprint = hash([
-      ids.map((id) => canonical(byId.get(id), COSMETIC_FIELDS)),
+      ids.map((id) => canonical(designFields(byId.get(id)))),
       scope.doc.engineering?.requirements,
       scope.doc.engineering?.budget,
       finding.rule.startsWith("layout") ? ids.map((id) => byId.get(id)) : null,

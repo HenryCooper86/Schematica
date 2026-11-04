@@ -180,11 +180,14 @@ export function missingInterfaceDeclarations(doc, wire) {
   const b = resolveInterfaceEndpoint(doc, wire.to).capability;
   const direction = interfaceDirection(wire);
   const signal = !['power', 'gnd'].includes(wire.bus);
+  // A ground return has no direction to declare: it is the shared 0 V
+  // reference, so only its voltage and source are asked for.
+  const directed = wire.bus !== 'gnd';
   const missing = [];
-  if (!direction) missing.push(tr('connection direction'));
+  if (directed && !direction) missing.push(tr('connection direction'));
   for (const [i, c] of [a, b].entries()) {
     if (
-      !c?.direction ||
+      (directed && !c?.direction) ||
       !range(c) ||
       (signal && c?.rateBps === undefined) ||
       (signal && !c?.protocols?.length) ||

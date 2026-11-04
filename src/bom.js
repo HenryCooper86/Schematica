@@ -14,11 +14,24 @@ export const bomHeaders = () => [tr('Part'), tr('Part number'), tr('Qty'), tr('R
 // export always matches the table it was taken from.
 const partName = (row) => (row.kind === 'custom' ? row.part : trd(row.part));
 
+// What a bill of materials lists: things that are bought and built. Threats,
+// people, flowchart steps, security-scene figures, rail and net labels,
+// places and the abstract network (the Internet, an AS, an address) are on
+// the board to explain it, not to be ordered.
+const NOT_COMPONENTS = new Set(['threats', 'people', 'flow']);
+const ABSTRACT_KINDS = new Set(['internet', 'asn', 'ipaddress', 'cloud', 'organisation', 'city', 'location', 'poi', 'building', 'datacenter', 'factory', 'warehouse']);
+export function isComponent(node, part = partOf(node)) {
+  if (part.threat || part.figure || part.shape || part.net || NOT_COMPONENTS.has(part.category) || ABSTRACT_KINDS.has(node.kind)) return false;
+  // A KiCad net hub is a junction drawn for the net, not a part on the board.
+  return !(node.kind === 'custom' && String(node.id).startsWith('kn_'));
+}
+
 export function buildBOM(doc) {
   doc = analysisDoc(doc);
   const groups = new Map();
   for (const node of doc.nodes) {
     const part = partOf(node);
+    if (!isComponent(node, part)) continue;
     // Copies of one library template are one line; a one-off groups by name.
     const key = JSON.stringify([node.kind, part.custom ? part.lib || part.name : null, node.sublabel]);
     let g = groups.get(key);
@@ -75,7 +88,7 @@ export function bomTotalMa(rows) {
 function totalCells(rows) {
   const total = bomTotalMa(rows);
   if (total == null) return null;
-  return [tr('Board total'), '', '', '', '', '', formatCurrent(total), '', '', ''];
+  return [tr('Sum of part currents'), '', '', '', '', '', formatCurrent(total), '', '', ''];
 }
 
 export function bomCSV(rows) {
@@ -117,7 +130,9 @@ export function bomSummary(doc, rows = buildBOM(doc)) {
   doc = analysisDoc(doc);
   const lines = [];
   const total = bomTotalMa(rows);
-  if (total != null) lines.push(tr('Declared typical current: {total}.', { total: formatCurrent(total) }));
+  // A sum over parts, each at its own rail voltage: behind a converter it is
+  // not what any supply delivers, which the power tree states per rail.
+  if (total != null) lines.push(tr('Declared part currents add up to {total}, each at its own rail voltage; this is not a supply current.', { total: formatCurrent(total) }));
   const assumed = doc.engineering?.budget || doc.nodes.some(n => n.budget);
   for (const rail of powerRails(doc)) {
     // Several cells on one rail: one line for the pack, capacities added.

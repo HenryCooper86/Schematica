@@ -470,3 +470,26 @@ test('two cells on one rail report one runtime between them, with their capaciti
     [wire('w', 'power', 'b', 'out', 'm', 'vcc')]))[0];
   assert.deepEqual(single.runtimes, [{ label: 'b', capacityMah: 2000, hours: 20 }]);
 });
+
+test('an H-bridge feeds its motor: the motor current reaches the supply and the bridge counts once', () => {
+  const d = doc(
+    [node('j', 'jack', { imax: '2A' }), node('h', 'hbridge', { ityp: '10mA' }), node('m', 'motor', { ityp: '1500mA' })],
+    [wire('w1', 'power', 'j', 'out', 'h', 'vcc'), wire('w2', 'power', 'h', 'out', 'm', 'vcc')],
+  );
+  const rails = powerRails(d);
+  assert.equal(rail(rails, 'j').typicalMa, 1510, 'the jack carries the bridge and the motor behind it');
+  assert.equal(rail(rails, 'h').typicalMa, 1500, 'the bridge output rail holds only the motor');
+  assert.ok(!rails.some((r) => !r.sources.length), 'the motor rail has the bridge as its supply');
+});
+
+test('average mode without a sleep current leaves the part unknown rather than counting its active draw', () => {
+  const d = doc(
+    [node('b', 'battery', { capacity: '1000mAh' }), { ...node('m', 'mcu'), budget: { activeMa: 100, dutyPercent: 10 } }],
+    [wire('w1', 'power', 'b', 'out', 'm', 'vcc')],
+  );
+  d.engineering = { budget: { mode: 'average', peaks: 'simultaneous' } };
+  const [r] = powerRails(d);
+  assert.deepEqual(r.unknownIds, ['m']);
+  assert.equal(r.typicalMa, 0);
+  assert.deepEqual(powerSummary(d)[0].runtimes, [], 'no runtime from an incomplete load');
+});

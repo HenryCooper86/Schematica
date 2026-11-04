@@ -2,6 +2,7 @@
 import { profileFor } from './profiles.js';
 import { PARTS } from '../palette.js';
 import { tr, trd } from '../i18n.js';
+import { parseVoltageRange as voltage } from '../power.js';
 
 const refs = (w) => [
   [w.from, w.to],
@@ -28,17 +29,6 @@ const SUPPLY_KINDS = new Set(
 );
 const isBoard = (n) => n?.kind === 'aisbc';
 const isCamera = (n) => ['mipicam', 'depthcam'].includes(n?.kind);
-const voltage = (value) => {
-  const m = String(value || '')
-    .trim()
-    .match(/^(\d+(?:\.\d+)?)\s*V?(?:\s*[-–]\s*(\d+(?:\.\d+)?)\s*V)?$/i);
-  // Require a voltage unit; bare numbers are not declared voltages.
-  if (!m || !/v/i.test(value)) return null;
-  const a = Number(m[1]),
-    b = Number(m[2] || m[1]);
-  return a <= b ? [a, b] : null;
-};
-
 // cameraOccupancy(doc, node) -> [{port, endpoints:[{node,port}], wireIds}].
 // Only documented board CSI ports count; duplicate edges share an endpoint.
 export function cameraOccupancy(doc, node) {
