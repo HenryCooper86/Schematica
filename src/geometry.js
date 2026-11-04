@@ -1392,6 +1392,15 @@ export function curveIntersectsRect(geo, rect) {
     const d = mid(a, b), e = mid(b, c), f = mid(d, e);
     return hit([p[0], a, d, f], depth + 1) || hit([f, e, c, p[3]], depth + 1);
   }
+  // The curve and its leads stay inside the box of their own points, so a
+  // card outside that box is rejected before any subdivision.
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const v of [geo.p1, geo.s1, geo.c1, geo.c2, geo.s2, geo.p2]) {
+    if (!v) continue;
+    if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+    if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+  }
+  if (maxX <= rect.x || minX >= rect.x + rect.w || maxY <= rect.y || minY >= rect.y + rect.h) return false;
   const p1 = geo.s1 || geo.p1, p2 = geo.s2 || geo.p2;
   if (hit([p1, geo.c1, geo.c2, p2], 0)) return true;
   // A pinned wire's leads are straight runs: a degenerate cubic each.
