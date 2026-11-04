@@ -262,7 +262,7 @@
       </div>
       <div class="group push-right">
         <div class="more-wrap">
-          <button id="btn-present" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="present-menu" title="Present" aria-label="Present" data-i18n-attrs="off">
+          <button id="btn-present" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="present-menu" title="Present and export" aria-label="Present and export" data-i18n-attrs="off">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg><span class="rec-dot" aria-hidden="true"></span><span id="present-timer" data-i18n="off"></span>
           </button>
           <div id="present-menu" hidden>
@@ -274,13 +274,14 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
             <div class="more-sep"></div>
             <button id="btn-rec" title="Record the canvas"><span class="rec-dot"></span>Rec</button>
+            <button id="btn-export" title="Export PNG, SVG, PDF, interactive HTML or a loop GIF">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19 3 3v-5.5"/><path d="m17 22 3-3"/><circle cx="9" cy="9" r="2"/></svg></button>
           </div>
         </div>
-        <button id="btn-export" title="Export PNG, SVG, PDF, or a seamless loop GIF">Export</button>
         <button id="btn-save" title="Save (download .schematica.json)" aria-label="Save (download .schematica.json)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
         <button id="btn-open" title="Open a .schematica.json file">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></button>
         <button id="btn-examples" aria-haspopup="true" aria-expanded="false" aria-controls="examples-menu" title="Load an example board">Examples</button>
         <button id="btn-check" data-i18n-attrs="off" title="Check (run design rule checks)" aria-label="Check (run design rule checks)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg></button>

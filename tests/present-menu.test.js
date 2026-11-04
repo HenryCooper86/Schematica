@@ -66,10 +66,10 @@ function fakeDom(t) {
   button.append(timer);
   const menu = new El('present-menu', 'DIV');
   menu.hidden = true;
-  const rows = ['present-story', 'btn-journey', 'present-replay', 'sep', 'btn-rec'].map((id) => (id === 'sep' ? new El('', 'DIV') : new El(id)));
+  const rows = ['present-story', 'btn-journey', 'present-replay', 'sep', 'btn-rec', 'btn-export'].map((id) => (id === 'sep' ? new El('', 'DIV') : new El(id)));
   menu.append(...rows);
   wrap.append(button, menu);
-  const exportBtn = new El('btn-export');
+  const exportBtn = rows.at(-1);
   const loopGif = new El('export-gifloop-go');
   const win = { listeners: {}, addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }, removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn); } };
   install(t, 'document', doc);
@@ -101,13 +101,13 @@ function setup(t, { steps = 0, incident = false } = {}) {
 
 test('the Present button names itself and every row reads its label in the interface language', (t) => {
   const { button, get } = setup(t);
-  assert.equal(button.title, 'Present');
-  assert.equal(button.getAttribute('aria-label'), 'Present');
-  const labels = () => ['present-story', 'btn-journey', 'present-replay', 'btn-rec'].map((id) => get(id).getAttribute('data-menu-label'));
-  assert.deepEqual(labels(), ['Present story', 'Edit story steps', 'Replay incident', 'Record video']);
+  assert.equal(button.title, 'Present and export');
+  assert.equal(button.getAttribute('aria-label'), 'Present and export');
+  const labels = () => ['present-story', 'btn-journey', 'present-replay', 'btn-rec', 'btn-export'].map((id) => get(id).getAttribute('data-menu-label'));
+  assert.deepEqual(labels(), ['Present story', 'Edit story steps', 'Replay incident', 'Record video', 'Export…']);
   setLang('zh');
-  assert.deepEqual(labels(), ['演示导览', '编辑导览步骤', '回放事件', '录制视频']);
-  assert.equal(button.getAttribute('aria-label'), '演示');
+  assert.deepEqual(labels(), ['演示导览', '编辑导览步骤', '回放事件', '录制视频', '导出…']);
+  assert.equal(button.getAttribute('aria-label'), '演示与导出');
 });
 
 test('the menu opens and closes like More: arrow keys, Escape and an outside press', async (t) => {
@@ -159,7 +159,7 @@ test('Present story starts the story; with no steps yet it opens the steps inste
 
 test('while recording, Present shows the live timer and the menu leads with Stop recording', (t) => {
   const { api, button, timer, get, ids, menu, doc } = setup(t);
-  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec']);
+  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec', 'btn-export']);
   api.recording({ recording: true, encoding: false, starting: false, elapsed: 75, clock: '1:15' });
   assert.ok(button.classList.contains('recording'));
   assert.equal(timer.textContent, '1:15');
@@ -175,12 +175,13 @@ test('while recording, Present shows the live timer and the menu leads with Stop
   assert.equal(timer.textContent, 'Encoding…');
   api.recording({ recording: false, encoding: false, starting: false, elapsed: 0, clock: '0:00' });
   assert.equal(timer.textContent, '');
-  assert.equal(button.title, 'Present');
+  assert.equal(button.title, 'Present and export');
   assert.equal(get('btn-rec').getAttribute('data-menu-label'), 'Record video');
-  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec'], 'Record video goes back to its place');
+  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec', 'btn-export'], 'Record video goes back to its place');
 });
 
-test('the Present menu has no export row: files stay under Export', (t) => {
+test('Export is a row of the Present menu, after Record video', (t) => {
   const { ids } = setup(t);
+  assert.deepEqual(ids().slice(-2), ['btn-rec', 'btn-export']);
   assert.ok(!ids().includes('present-export'));
 });

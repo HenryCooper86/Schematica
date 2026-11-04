@@ -94,12 +94,13 @@ export function initPresentMenu({ store, story, replay, toast = showToast }) {
   let rec = { recording: false, encoding: false, clock: '0:00' };
 
   function label() {
-    const name = rec.recording ? tr('Present (recording {time})', { time: rec.clock }) : tr('Present');
+    const name = rec.recording ? tr('Present (recording {time})', { time: rec.clock }) : tr('Present and export');
     button.title = name;
     button.setAttribute('aria-label', name);
     row('present-story')?.setAttribute('data-menu-label', tr('Present story'));
     row('btn-journey')?.setAttribute('data-menu-label', tr('Edit story steps'));
     row('present-replay')?.setAttribute('data-menu-label', tr('Replay incident'));
+    row('btn-export')?.setAttribute('data-menu-label', tr('Export…'));
     if (recBtn) {
       const text = rec.recording ? tr('Stop recording ({time})', { time: rec.clock })
         : rec.encoding ? tr('Encoding…') : tr('Record video');

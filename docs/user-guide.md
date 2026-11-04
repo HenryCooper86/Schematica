@@ -275,7 +275,8 @@ file and follow [saving and recovery troubleshooting](troubleshooting.md#saving-
 
 ## Share and export
 
-Choose the format for the recipient's task:
+Choose the format for the recipient's task. **Export** is the last row of the
+toolbar's **Present** menu.
 
 | Recipient needs to… | Use | Result |
 | --- | --- | --- |
@@ -538,10 +539,11 @@ resizing and collapsing keep a draggable part of the header reachable.
 links to a chapter or stop; for an offline file, send the HTML file along with
 its moment fragment. A recording captures the presented camera and captions.
 
-The toolbar's **Present** menu holds every way of showing a board: **Present
-story**, **Edit story steps**, **Replay incident** (on a board rebuilt from a
-log) and **Record video**. Files you take away, including the Loop GIF and
-Interactive HTML, stay under **Export**. While a recording runs, the **Present** button turns red
+The toolbar's **Present** menu holds every way of showing or handing over a
+board: **Present story**, **Edit story steps**, **Replay incident** (on a board
+rebuilt from a log), **Record video** and **Export…**, which opens the Export
+dialog (PNG, SVG, PDF, Interactive HTML and Loop GIF). While a recording runs,
+the **Present** button turns red
 and shows the running time, and **Stop recording** is the first row of its menu.
 See [presentation behavior](presentation-stories.md) for details.
 
