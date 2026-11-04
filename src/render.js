@@ -178,14 +178,32 @@ function figureMarkup(part, W, H, acc, selected, labelLines, metaLines) {
   return s;
 }
 
-function portsMarkup(node, part, acc, W, H) {
+function endpointName(index, ref) {
+  const node = index.byId.get(ref.node);
+  if (!node) return `${ref.node} · ${ref.port}`;
+  const part = displayPart(node, index.incident.get(node.id));
+  const port = part.ports.find(p => p.id === ref.port);
+  const name = port?.name && port.name !== ref.port ? `${port.name} (${ref.port})` : ref.port;
+  return `${node.label || part.name || node.id} · ${name}`;
+}
+
+function portsMarkup(node, part, acc, W, H, index) {
   const local = { x: 0, y: 0, w: W, h: H };
   let s = '<g class="ports">';
   for (const port of part.ports) {
     const pos = portPosition(local, port);
     const bus = BUSES[port.bus];
     const name = port.unsupported ? tr('Unsupported: {name}', { name: port.name }) : port.name;
+    const ref = { node: node.id, port: port.id };
+    const peers = (index.incident.get(node.id) || []).flatMap(wire => {
+      const endpoints = [];
+      if (wire.from.node === node.id && wire.from.port === port.id) endpoints.push(wire.to);
+      if (wire.to.node === node.id && wire.to.port === port.id) endpoints.push(wire.from);
+      return endpoints.map(peer => `↔ ${endpointName(index, peer)}`);
+    });
+    const title = [endpointName(index, ref), ...new Set(peers)].join('\n');
     s += `<g class="portg${port.unsupported ? ' unsupported' : ''}"${port.unsupported ? ' data-unsupported="true" aria-disabled="true"' : ''} data-node="${esc(node.id)}" data-port="${esc(port.id)}">`
+      + `<title>${esc(title)}</title>`
       + `<circle class="port" cx="${pos.x}" cy="${pos.y}" r="5" fill="${CHIP_BG}" stroke="${port.unsupported ? '#f87171' : esc(acc)}" stroke-width="1.6"/>`
       + `<text class="port-name" x="${pos.x}" y="${pos.y - 11}" text-anchor="middle" font-size="9.5" font-weight="600"`
       + ` font-family="${MONO}" fill="#7dd3fc" paint-order="stroke" stroke="${CANVAS_BG}" stroke-width="3"`
@@ -337,8 +355,8 @@ function haloMarkup(node, W, H, animating, now) {
     + ` fill="none" stroke="${color}" stroke-width="2.2" stroke-opacity="${opacity}"/>`;
 }
 
-function nodeMarkup(node, selected, ui, animating, now, wires) {
-  const part = displayPart(node, wires);
+function nodeMarkup(node, selected, ui, animating, now, index) {
+  const part = displayPart(node, index.incident.get(node.id));
   const acc = node.color || part.accent || CATEGORY_COLORS[part.category] || ACCENT;
   const { w: W, h: H, labelLines, metaLines } = nodeSize(node);
   let s = `<g class="node" data-id="${esc(node.id)}" data-type="node" transform="translate(${node.x} ${node.y})">`;
@@ -393,7 +411,7 @@ function nodeMarkup(node, selected, ui, animating, now, wires) {
   s += tagsMarkup(tags, animating, now);
   s += flagBadgesMarkup(flags, W, tagRowEnd(tags));
   if (node.locked) s += lockMarkup(W - 16, H - 16);
-  if (ui.ports !== false) s += portsMarkup(node, part, acc, W, H);
+  if (ui.ports !== false) s += portsMarkup(node, part, acc, W, H, index);
   s += '</g>';
   return s;
 }
@@ -423,6 +441,7 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
   let s = `<g class="wire${invalid ? ' invalid' : ''}${selected ? ' sel' : ''}" data-id="${esc(wire.id)}" data-type="wire"`
     + ` data-from="${esc(wire.from.node)}:${esc(wire.from.port)}" data-to="${esc(wire.to.node)}:${esc(wire.to.port)}"`
     + `${sneak ? ` data-g="${geoData(geo)}"` : ''}>`;
+  s += `<title>${esc(endpointName(index, wire.from))} ↔ ${esc(endpointName(index, wire.to))}</title>`;
   s += `<path d="${geo.d}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
   s += `<path class="vis${flowing ? ' anim' : ''}" d="${geo.d}" fill="none" stroke="${stroke}"`
     + ` stroke-width="${width}" stroke-linecap="round"`
@@ -623,7 +642,7 @@ function itemMarkup(kind, item, index, ui) {
   const now = Number.isFinite(ui.now) ? ui.now : null;
   if (kind === 'zones') return zoneMarkup(item, selected);
   if (kind === 'wires') return wireMarkup(index, item, selected, ui, animating, now);
-  if (kind === 'nodes') return nodeMarkup(item, selected, ui, animating, now, index.incident.get(item.id));
+  if (kind === 'nodes') return nodeMarkup(item, selected, ui, animating, now, index);
   return noteMarkup(item, selected);
 }
 

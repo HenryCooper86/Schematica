@@ -797,3 +797,36 @@ test('a selected, unlocked swimlane grows a grab line on every divider; locked o
   const vertical = diagramMarkup(doc, { selection: new Set(['z9']) });
   assert.ok(vertical.includes('cursor="col-resize"'), 'vertical lanes resize sideways');
 });
+
+// Hover details must follow exact endpoints, including incoming connections.
+const portTitle = (markup, nodeId, portId) => markup.match(new RegExp(
+  `class="portg[^" ]*"[^>]*data-node="${nodeId}" data-port="${portId}"><title>([^<]*)</title>`,
+))?.[1];
+
+test('wire and pin hover details identify both assets and exact pins', () => {
+  const doc = sampleDoc();
+  doc.nodes[0].label = 'Controller <A>';
+  doc.nodes[1].label = 'Temperature sensor';
+  const markup = diagramMarkup(doc);
+  const title = wireGroup(markup, 'w1').match(/<title>([^<]*)<\/title>/)?.[1];
+  assert.ok(title?.includes('Controller &lt;A&gt;') && title.includes('Temperature sensor'));
+  assert.ok(title.includes('i2c'));
+  assert.ok(portTitle(markup, 'a', 'i2c')?.includes('Temperature sensor'));
+  assert.ok(portTitle(markup, 'b', 'i2c')?.includes('Controller &lt;A&gt;'));
+  assert.ok(!portTitle(markup, 'a', 'gnd')?.includes('i2c'));
+});
+
+test('shared pin hover lists every peer and refreshes after rewiring or removing wires', () => {
+  const doc = sampleDoc();
+  doc.nodes.push(node('c', 'temp', 400, 200, { label: 'Second sensor' }));
+  doc.wires.push({ ...doc.wires[0], id: 'w3', to: { node: 'c', port: 'i2c' } });
+  assert.ok(portTitle(diagramMarkup(doc), 'a', 'i2c')?.includes('Second sensor'));
+  doc.nodes[2].label = 'Renamed sensor';
+  doc.wires[2].from.port = 'gpio1';
+  let markup = diagramMarkup(doc);
+  assert.ok(!portTitle(markup, 'a', 'i2c').includes('sensor'));
+  assert.ok(portTitle(markup, 'a', 'gpio1').includes('Renamed sensor'));
+  doc.wires = [];
+  markup = diagramMarkup(doc);
+  assert.ok(!portTitle(markup, 'a', 'gpio1').includes('Renamed sensor'));
+});
