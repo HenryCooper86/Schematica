@@ -24,7 +24,7 @@ function setup(t, { confirmClear = true, rootDoc = null } = {}) {
   replace('confirm', () => confirmClear);
   replace('document', {
     getElementById: get, dispatchEvent: event => events.push(event),
-    querySelectorAll: selector => selector === '[data-check-mode]' ? ['design', 'readiness', 'layout', 'power'].map(mode => {
+    querySelectorAll: selector => selector === '[data-check-mode]' ? ['design', 'layout', 'power'].map(mode => {
       const button = get(`mode-${mode}`); button.dataset.checkMode = mode; return button;
     }) : [],
     createElement: tag => tag === 'canvas' ? { getContext: () => context, toBlob: fn => fn(new Blob(['pixels'])) }

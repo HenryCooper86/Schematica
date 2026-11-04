@@ -5,7 +5,7 @@
 This reference explains storage, interface rules and engineering records. For a
 walkthrough with expected results, start with [Getting started](getting-started.md).
 
-Open **Engineering** in the toolbar. The editor remains local-first and requires
+Open **Review** in the toolbar. The editor remains local-first and requires
 no account for these workflows. New board files use schema 4; schema 1, 2, and 3
 files migrate automatically. Older application builds cannot preserve the new
 engineering metadata: use this version when editing these files.
@@ -156,7 +156,7 @@ editable nested view, not simultaneous inline expansion of every child.
 
 ## Client technical reports
 
-Open **Engineering → Technical report**, or choose **Create technical report**
+Open **Review → Technical report**, or choose **Create technical report**
 from the review package. Reports cover the root project and its embedded
 subsystems; opening the report returns from an expanded subsystem to the root.
 
@@ -183,7 +183,7 @@ supports page margin boxes. Disable the browser's own headers and footers if the
 duplicate the report footer.
 
 To include a comparison, first choose **Use as baseline** on a saved revision in
-**Engineering → Revisions**, then open the technical report. Report presentation
+**Review → Revisions**, then open the technical report. Report presentation
 changes are excluded from the design comparison. Missing declarations and stale
 requirement evidence remain explicit. A document marked **Issued** describes the
 deliverable's status; it does not establish engineering approval or hardware
@@ -318,7 +318,7 @@ preview option to use the existing direct-edit behavior for that session.
 ## Saved views
 
 Set Explore filters, select items, choose the reading detail and camera, then
-open **Engineering → Advanced → Saved views → Save current view**. A view records the current
+open **Review → Advanced → Saved views → Save current view**. A view records the current
 subsystem path and returns to the root to save it. Open a view to return to that
 scope and restore its filters, selection, detail and camera. Missing subsystems
 are reported rather than substituted. Views travel in board JSON and share links;

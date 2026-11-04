@@ -26,7 +26,7 @@ need an operator-configured server.
 2. Choose **Start UART review walkthrough** to learn how to find and repair an
    interface mismatch, or **Load sensor starter** to explore a larger board.
 3. Follow the guide, then use **Save** (the download icon in the toolbar) to download your editable board and
-   **Engineering → Review package** to produce a review for a colleague.
+   **Review → Review package** to produce a review for a colleague.
 
 The [first-use tutorial](docs/getting-started.md) explains every step, including
 what you should see and how to recover your previous board.

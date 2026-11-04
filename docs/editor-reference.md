@@ -24,8 +24,8 @@ start with [Getting started](getting-started.md).
 | Reading detail | In Explore, choose Overview, Normal, Detailed, or Automatic with zoom. Overview hides secondary card text and wire labels; Normal keeps part numbers and wire labels; Detailed shows everything. Selection and highlighted connections reveal their details at every zoom. Geometry, ports, status tags, and warning badges stay in place. Reset exploration restores the full view. |
 | Nudge | Arrow keys move the selection 1px; `Shift` + arrow moves a grid step. Holding an arrow key down is one undo step for the whole move |
 | Align / distribute | Select two or more items — the Align group in the properties panel lines up their left, horizontal-centre, right, top, vertical-middle, or bottom edges. Three or more can be spread to equal gaps across or down. Tidy spacing packs the selection to one gap you choose along the axis it already runs on |
-| Fold a panel | The ▾ in the properties or journey panel header folds it to a bar; remembered across reloads |
-| Hide the panels | `P` or the panels button hides the properties and journey panels entirely; press again (or open Journey) to bring them back; remembered across reloads |
+| Fold a panel | The ▾ in the properties or story panel header folds it to a bar; remembered across reloads |
+| Hide the panels | `P` or the panels button hides the properties and story panels entirely; press again (or open **Present → Edit story steps**) to bring them back; remembered across reloads |
 | Hide the palette | `B` or the palette button hides the parts palette so the canvas takes the full width; press again to bring it back; remembered across reloads |
 | Sticky note | `N`, click |
 | Rename anything | Double-click its text, or use the properties panel |
@@ -41,8 +41,9 @@ start with [Getting started](getting-started.md).
 | Projects | Folder button beside the title — the boards kept in this browser, each with its own autosave slot and revision history; switch, create or remove a project (the editor reloads on the chosen one); shows when each was last saved to a file and whether it changed since |
 | Save / open | Toolbar — downloads/reads `*.schematica.json` |
 | Export | Export button — PNG at any pixel size, SVG, single-page PDF, or a seamless loop GIF, cropped to content |
-| Record | Rec button — WebM/MP4 video (optional mic or music audio) or animated GIF |
-| Journey | Save chapters and ordered part stops with captions; Present has chapter navigation, play/pause, speed, restart, show all, and exact moment links (arrow keys, Space, Esc) |
+| Present | Present button — one menu for **Present story**, **Edit story steps**, **Replay incident** (only on a board rebuilt from a log), **Record video** and **Export animation** (opens Export at Loop GIF and Interactive HTML) |
+| Record | **Present → Record video** — WebM/MP4 video (optional mic or music audio) or animated GIF; while recording, the Present button turns red with the running time and **Stop recording** leads its menu |
+| Story | **Present → Edit story steps** — save chapters and ordered part stops with captions; **Present → Present story** (or Present in the panel) has chapter navigation, play/pause, speed, restart, show all, and exact moment links (arrow keys, Space, Esc) |
 | Examples | Examples menu — built-in boards from sensor nodes to edge-to-cloud, including D-Robotics RDK X3, X5 and S100 robots and perception nodes, Horizon Mono 2, Journey 6 and SuperDrive HSD 600 ADAS stacks, a sensor starter for general design checks, vehicle OTA and ADAS security boards that mix threat actors, controls, and response flowcharts with the hardware, an EV battery management system, and a secure boot chain, journeys included. The menu groups them as Embedded, Vehicle, Network and Security; Network holds the Three-Tier Web App with a DMZ, the Cloud VPC and the OT plant network segmented by Purdue level on a swimlane. Additional boards cover signed AI model delivery, robot command trust boundaries, RDK X3 USB vision, RDK X5 visual inspection, Horizon Journey 6 sensor replay and diagnostic access, plus four declared-interface teaching references (UART, Power, I2C and CAN) whose illustrative assumptions are labelled on the board. The Security group also holds four CVE explainers (Log4Shell CVE-2021-44228, Heartbleed CVE-2014-0160, Spring4Shell CVE-2022-22965, Follina CVE-2022-30190), three incident replays rebuilt from fictional logs (Robot Fleet, Cloud Data Breach, Plant Intrusion) and the Enterprise Network: Phishing to Ransomware board; see [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident) |
 | Language | 中文 / EN button in the toolbar — switches the interface, palette, checker messages, the copilot's replies, and the built-in example boards between English and Simplified Chinese; English by default; remembered on this device; your own boards' text is never translated |
 | Presets | Part number field — on AI SBCs, automotive SoCs, ADAS controllers, cameras, depth cameras, LiDARs, and serial servos, pick a vendor part (D-Robotics RDK boards and camera modules, Horizon Journey chips and Mono / SuperDrive tiers, and more) to fill the rail and a spec note |
@@ -55,7 +56,8 @@ start with [Getting started](getting-started.md).
 | BOM | BOM button — bill of materials grouped by part number (qty, refs, addresses, rails, typical current, status, flags), with a **Sum of part currents** foot row; CSV download or Markdown copy. Only physical components are listed: threats, people, flowchart steps, figures, rail and ground labels, places and abstract network items (the Internet, an AS, an IP address, a cloud) are left out. The button is disabled, and its tooltip says why, while the board has no physical parts |
 | Power budget | Give consumers a Typical and Peak current, supplies and regulators an Output current limit, fuses a Current rating, and batteries a Capacity. Check adds them up per power rail and lists every rail under its Power tab; the BOM totals them. Written as `250mA`, `0.25 A`, `3.6uA`, `2 Ah`, or a bare number meaning milliamps |
 | Share | Share button — the whole board compressed into a copyable URL; opening the link loads it, no backend. Opened over a board you were working on, the link loads at once, keeps your board as a backup, and the notice offers to restore it |
-| Check | Check button — design rule checks (listed under [Design rule checks](#design-rule-checks)), plus Layout quality, Review readiness and a read-only Power tab listing every rail. It reopens on the tab you used last, except that a board with an error or warning always opens on Design rules |
+| Check | Check button — design rule checks (listed under [Design rule checks](#design-rule-checks)), plus Layout quality and a read-only Power tab listing every rail. It reopens on the tab you used last, except that a board with an error or warning always opens on Design rules. The interface coverage line links to **Review → Readiness** |
+| Review | Review button beside BOM — one place for review work. Sections: **Readiness** (ready / not ready for interface review, blocking design findings, connections still missing declarations; opens here the first time), **Review package**, **Technical report**, **Interfaces**, **Revisions** and **Import and export**; requirements, decisions, change impact, budgets, subsystems, saved views, review comments and the verification matrix sit under **Advanced** |
 | Assistant | `A` or the sparkle button — describe a board and it builds it, ask for a change and it edits the board, press Fix on a check finding or "Fix checks" and it resolves them, "Fill in details" fills part numbers from presets. Add files, a folder, or drop individual files to use local documents as sources; review, select, preview, or remove them before Send. Bring your own key: Anthropic (Claude) by default, OpenRouter, any OpenAI-compatible endpoint, and presets for the GLM family (Z.AI and BigModel, API and Coding Plan), Kimi (Moonshot and Kimi Code), DeepSeek, MiniMax (API and Token Plan / M Plan), Qwen (DashScope), Google Gemini, Groq and Mistral AI; every preset and its base URL is listed in [Assistant providers](assistant-providers.md). With `npm start`, your own backend calls the official provider URLs and streams replies, including Ollama Cloud via `https://ollama.com/v1`. The static edition still supports the optional worker in `relay/`. Each reply is one undo step and what it touched glows until your next click. Swimlanes are yours: the assistant does not create, edit, move or remove them, and says so when a request would need it to. The key is forwarded to your configured provider, saved in this browser only if you tick remember, and never included in the board, autosave, or share links |
 | Explain an attack | Ask the Assistant — it draws a vulnerability, attack or incident with threat parts, zones and labelled wires and adds a step-by-step presentation; attach a JSON incident log to rebuild it as a board with one chapter per phase. See [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident). |
 | Build from a source | In the Assistant's **Options & sources** — build a board with no provider configured: an incident log (JSON) becomes a replayable board; a CVE id fetches the record from CVE.org and NVD, or from a private record source, and draws attacker, boundary, affected system, flaw, impact and fix with a five-chapter story; a write-up or proof-of-concept document is read for the CVE it names and the steps it describes, quoted as stops. Nothing is run or tested. The empty-canvas card offers the CVE build too, as **Explain a CVE (no API key)**. See [Build a board from a log, a CVE or a write-up](user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up). |
@@ -152,7 +154,7 @@ ends in the selection, and the definition of any custom part a copied card
 uses, so the paste draws correctly where that part has never been seen. What
 does not: a wire with one end outside the selection, because its other end
 would have nothing to land on; the cards a selected zone happens to contain but
-you did not select, exactly as with Duplicate; and the board's title, journey,
+you did not select, exactly as with Duplicate; and the board's title, story,
 and view. A paste mints new ids, remaps the copied wires onto them, is one undo
 step, and leaves precisely the pasted items selected. It lands 16px down and
 right when the originals are still on this board, and at the coordinates it was
@@ -186,8 +188,8 @@ mentions, fails the build.
 Exploration is temporary view state: search, filters, and reading detail do not
 change the board, create undo steps, or enter saved files and share links.
 Exports retain full detail. **Export → Interactive HTML** creates one offline
-file with search, bus filters, connection highlighting, pan/zoom, journeys, and
-a board JSON download. It needs no server or external assets; journey links
+file with search, bus filters, connection highlighting, pan/zoom, stories, and
+a board JSON download. It needs no server or external assets; story links
 use a `#step=` fragment within that same file. Connection highlighting follows the wires drawn
 on the board in either direction; it does not simulate signal flow or prove
 hardware compatibility. Opening another board clears the search and connection
@@ -242,7 +244,7 @@ Enter **Typical current** and **Peak current** for loads, **Output current limit
 for supplies, **Current rating** for fuses and **Capacity** for batteries. Units
 such as `250mA`, `0.25 A` and `2 Ah` are accepted; bare current numbers mean mA.
 
-Use **Engineering → Advanced → Budget assumptions** for active/sleep currents, duty cycle,
+Use **Review → Advanced → Budget assumptions** for active/sleep currents, duty cycle,
 converter voltage/efficiency and peak scenarios. A regulator's upstream draw
 uses these declarations; without conversion assumptions, downstream current is
 carried across without a voltage/efficiency conversion. Do not treat that default
@@ -301,9 +303,9 @@ partial and shows what will be included. PDF and DOCX extraction uses the
 bundled, lazy-loaded PDF.js and Mammoth distributions; document bytes and
 parsing stay local until selected extracted text is sent with your message.
 
-## Journeys and recordings
+## Stories and recordings
 
-Journeys are saved inside the `.schematica.json` document. Select parts or wires
+Stories are saved inside the `.schematica.json` document (as `journey`). Select parts or wires
 and use **Link selection** on a step to make its camera follow those items.
 **Go** and Present highlight the linked items and frame their current positions.
 **Camera only** removes the link. Missing targets are reported, and a step with
@@ -312,7 +314,7 @@ Present captures the animated tour with captions burned into the frames. Each
 frame retains the caption and counter captured with its camera image, even when
 image decoding finishes after the presentation advances.
 
-**Rec → Start** stays disabled while microphone permission or music loading is
+**Record video → Start** stays disabled while microphone permission or music loading is
 pending. Cancel, Escape, or dismissing the recording dialog cancels that startup;
 any microphone stream granted afterward is stopped rather than starting capture.
 Cancelling cannot dismiss the browser's permission prompt: respond to that prompt

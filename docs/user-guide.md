@@ -75,7 +75,7 @@ that the endpoints are electrically compatible.
 
 Select the wire to edit its bus, label, arrowheads, line style or traffic flow
 in Properties. To reconnect an endpoint, drag its selected end handle to another
-port. Use **Engineering → Interfaces** for the connection's requirements and the
+port. Use **Review → Interfaces** for the connection's requirements and the
 capabilities of both endpoints.
 
 ### Organize the drawing
@@ -112,7 +112,7 @@ illustrates declared flow; it is not a simulation.
 For a larger board, **Explore** or **/** searches placed parts. Filter by bus or
 choose a reading-detail level to focus the view. These filters do not remove
 parts. **Reset exploration** restores the view. Save a useful viewpoint through
-**Engineering → Advanced → Saved views → Save current view**.
+**Review → Advanced → Saved views → Save current view**.
 
 For a reusable component, choose **+ New** under **My parts**, define its ports
 and save it. Custom definitions travel with a saved board. Export the My parts
@@ -126,7 +126,8 @@ custom-part and subsystem-related controls.
 
 Choose **Check** (the check-mark icon) in the toolbar. Inspect its findings, then select an affected
 item to locate it. **Layout quality** concerns readability; **Power** lists rail
-estimates; **Review readiness** shows the coverage of applicable connections.
+estimates. Whether the board is ready for an interface review lives in
+**Review → Readiness**; the coverage line under **Design rules** links there.
 The badge on **Check** counts errors and warnings on the current board, and
 when there are any, Check opens on **Design rules** whatever tab you used last.
 
@@ -151,7 +152,7 @@ of wires, and (as information) a threat with no severity.
 | Unassessed | Information needed for assessment is missing | Add the missing declarations, leaving genuinely unknown values blank |
 | Not applicable | This connection is excluded from interface assessment, such as a flow link | Review its intended meaning separately |
 
-Open **Engineering → Interfaces** and select a connection. Record direction,
+Open **Review → Interfaces** and select a connection. Record direction,
 voltage, protocol, bandwidth and source references as applicable. The form
 separates **Connection limits** from **From endpoint capabilities** and
 **To endpoint capabilities**. Numeric voltage fields use volts; numeric bandwidth
@@ -169,7 +170,7 @@ See [engineering rules and limits](engineering-workflows.md#structured-interface
 
 ### Add requirements and evidence
 
-Select the relevant parts or wires, then open **Engineering → Advanced → Requirements**.
+Select the relevant parts or wires, then open **Review → Advanced → Requirements**.
 Give the requirement an ID, description and owner, and allocate it to the items
 it concerns. Record the verification method and evidence when available.
 
@@ -184,7 +185,7 @@ change, save a named revision so you have a meaningful comparison baseline.
 ### Estimate power
 
 Enter known current, capacity and supply-limit fields in Properties. Use
-**Engineering → Advanced → Budget assumptions** for duty cycles, active/sleep loads and
+**Review → Advanced → Budget assumptions** for duty cycles, active/sleep loads and
 converter assumptions. Inspect the **Power** tab in Check.
 
 A missing load is not zero. Incomplete downstream loads prevent a complete
@@ -207,7 +208,7 @@ change in one tab to a different project is not a conflict for this one.
 - **More → Clear board…** clears the current project after confirmation and
   keeps its name. Download a file copy first if you need to keep the board.
 - Choose a project to switch. The editor saves what you were doing, then
-  reloads on that project's board. Unsaved Engineering drafts are confirmed
+  reloads on that project's board. Unsaved drafts in Review are confirmed
   first. If autosave fails or detects a conflicting board, the current project
   stays open; resolve the storage or conflict problem before trying again.
 - **Remove this project from the browser…** deletes the open project's board
@@ -239,14 +240,14 @@ replace the folder's project-count badge with **!** until resolved.
 | --- | --- | --- |
 | Browser autosave | The working board for this site in this browser | Continue after a normal reload |
 | **Save** in the toolbar, **Download backup** in the projects menu, or **Ctrl/Cmd+S** | An editable `.schematica.json` download | Keep a portable backup or move to another computer |
-| **Engineering → Revisions → Save revision** | A named snapshot in this browser's recovery storage | Mark a milestone before experimenting |
+| **Review → Revisions → Save revision** | A named snapshot in this browser's recovery storage | Mark a milestone before experimenting |
 | Revision **Export** | A file copy of that snapshot | Retain an important milestone outside browser storage |
 
 Use **Open** to load a board file. Opening a board replaces the current canvas;
 save current work first. Autosave is not an account or a cloud-sync service.
 Each website address and localhost have separate browser storage.
 
-In **Engineering → Revisions**, enter a revision name, choose **Save revision**
+In **Review → Revisions**, enter a revision name, choose **Save revision**
 and wait for **Saved on this device**. Use **Restore** to return to that snapshot.
 The store retains up to 30 recent revisions with a bounded storage budget, so
 export milestones you need to keep indefinitely.
@@ -259,7 +260,7 @@ clears the notice and keeps the copy. If the original cannot be preserved,
 autosave pauses; export the current board and original data, then try
 **Retry preserving original data** after resolving the storage problem.
 
-Engineering forms retain unsaved field edits when you change sections or records,
+Review forms retain unsaved field edits when you change sections or records,
 close and reopen the dialog, or change language. The **Unsaved draft** notice
 and **Discard draft** action belong to that form. Use its Save action to commit
 the edits to the board; committed edits remain undoable. Report details are
@@ -281,12 +282,12 @@ Choose the format for the recipient's task:
 | Continue editing | **Save** | `.schematica.json` board file |
 | Open a copy quickly | **Share** | A URL containing the board; later edits are not synchronized |
 | Read the diagram interactively offline | **Export → Interactive HTML** | One HTML file with exploration and presentation controls |
-| Give a client or manager a technical deliverable | **Engineering → Technical report** | Branded report with project context, diagrams, selected engineering sections, and HTML or PDF export |
-| Review findings, interfaces, requirements and changes | **Engineering → Review package → Download review package** | An HTML report with embedded design data and downloads |
+| Give a client or manager a technical deliverable | **Review → Technical report** | Branded report with project context, diagrams, selected engineering sections, and HTML or PDF export |
+| Review findings, interfaces, requirements and changes | **Review → Review package → Download review package** | An HTML report with embedded design data and downloads |
 | Insert a picture into a document | **Export → PNG**, **Copy PNG** or **SVG** | Raster or vector artwork |
 | Print a static diagram | **Export → PDF** | A single-page PDF |
 | Inspect the parts list | **BOM** | Grouped bill of materials with CSV/Markdown options |
-| Watch a tour | **Rec**, or **Export → Loop GIF** for a short animation | A recording or animated image |
+| Watch a tour | **Present → Record video**, or **Present → Export animation** for a Loop GIF | A recording or animated image |
 
 For a client report, enter the project context and document details, choose the
 sections, and use **Save and preview report**. HTML opens independently offline.
@@ -323,7 +324,7 @@ fields. Comparison covers the whole architecture even when a subsystem is open.
 It distinguishes layout movement from configuration changes; previewing it does
 not edit your board.
 
-For a proposed part-number or rail change, use **Engineering → Advanced → Change impact**.
+For a proposed part-number or rail change, use **Review → Advanced → Change impact**.
 Review affected interfaces and records before choosing **Apply previewed change**.
 A changed board invalidates an old preview. Replacing a part clears the previous
 part's electrical declarations; supply supported values for the replacement.
@@ -332,7 +333,7 @@ part's electrical declarations; supply supported values for the replacement.
 
 1. Save the current board.
 2. Export an XML netlist from KiCad.
-3. Choose **Engineering → Import and export → Import KiCad XML netlist** and select it.
+3. Choose **Review → Import and export → Import KiCad XML netlist** and select it.
 4. Review the imported architecture and save it as a Schematica board file.
 5. For a later netlist from the same source, open that saved board and choose
    **Preview KiCad update**. Inspect the proposed differences before applying.
@@ -392,7 +393,7 @@ Ask the **Assistant** to explain a vulnerability, attack or incident and it
 draws it on the board: the attacker or entry point as a threat part, the
 affected system as ordinary parts, trust boundaries as zones, and the attack
 path as labelled wires. It then adds a short presentation with one stop per
-step, which you play with **Present**. The **Explain an attack or incident**
+step, which you play with **Present → Present story**. The **Explain an attack or incident**
 skill is chosen automatically when you mention a CVE, exploit, attack or
 incident, or you can pick it in the **Skill** selector.
 
@@ -457,7 +458,7 @@ payload and the affected versions under `affected_versions.ranges`.
 ### Replay an incident
 
 A board rebuilt from a log shows **Replay incident** at the top left of the
-canvas. The replay plays the log on a clock, in UTC: parts and links start dim
+canvas and under **Present**. The replay plays the log on a clock, in UTC: parts and links start dim
 and light up as the attacker reaches them. The dock below the board shows the
 actions replayed so far, the active phase and stage, how many parts have been
 reached (and the blast radius when the log names one), activity per phase,
@@ -488,7 +489,7 @@ The timeline is saved with the board, so a downloaded file or share link
 replays the same way. Steps are what the log recorded, not independent proof
 of execution.
 - To see the result before trying it, open one of the Security boards in the
-  **Examples** menu. Choose **Present** to step through any of them, or
+  **Examples** menu. Choose **Present → Present story** to step through any of them, or
   **Replay incident** on a board rebuilt from a log to play it on a clock.
 
   | Example | What it shows |
@@ -523,17 +524,25 @@ resizing and collapsing keep a draggable part of the header reachable.
 
 ## Present your board
 
-1. Open **Journey** in the toolbar and frame the area you want to show.
+1. Open **Present → Edit story steps** in the toolbar and frame the area you
+   want to show. The **Story** panel opens; the × in its header closes it.
 2. Choose **+ Add step from current view**. A step acts as a chapter.
 3. Select parts and choose **Link selection** to keep the chapter linked to them.
 4. Choose **Add selected parts as stops** for an ordered tour. Edit captions and
    use the up/down controls to set the order.
-5. Choose **Present**. Use arrow keys to navigate, Space to play/pause and Escape
-   to exit. **Show all** returns to an overview.
+5. Choose **Present** in the panel, or **Present → Present story** in the
+   toolbar. Use arrow keys to navigate, Space to play/pause and Escape to exit.
+   **Show all** returns to an overview.
 
 **Export → Interactive HTML** keeps the tour in an offline file. **Copy moment**
 links to a chapter or stop; for an offline file, send the HTML file along with
 its moment fragment. A recording captures the presented camera and captions.
+
+The toolbar's **Present** menu holds every way of showing a board: **Present
+story**, **Edit story steps**, **Replay incident** (on a board rebuilt from a
+log), **Record video** and **Export animation**, which opens Export at Loop GIF
+and Interactive HTML. While a recording runs, the **Present** button turns red
+and shows the running time, and **Stop recording** is the first row of its menu.
 See [presentation behavior](presentation-stories.md) for details.
 
 ## Review with a team
@@ -542,7 +551,7 @@ There are two distinct workflows:
 
 | Workflow | Location | Identity and storage |
 | --- | --- | --- |
-| Portable local review | **Engineering → Advanced → Review comments** | Names are entered locally; board/review files are exchanged manually |
+| Portable local review | **Review → Advanced → Review comments** | Names are entered locally; board/review files are exchanged manually |
 | Server-backed team review | **Team reviews** in the palette (shown only when the server enables it) | An operator issues credentials and configures private server storage |
 
 For local review, start a revision review, add comments and resolve them before

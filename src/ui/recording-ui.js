@@ -1,9 +1,15 @@
-// The Rec button and the recording dialog (video formats plus animated GIF).
+// The Rec button (the Present menu's Record video row) and the recording
+// dialog (video formats plus animated GIF).
 import { createRecorder } from '../recorder.js';
 import { toast, escAttr, openModal } from './press.js';
 import { tr, onLanguageChange } from '../i18n.js';
 
-export function initRecording({ svg, store }) {
+// Elapsed recording seconds as m:ss.
+export const recordingClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+// onStatus hears every state the button shows, with the clock formatted, so
+// the Present button can carry the same live timer.
+export function initRecording({ svg, store, onStatus = () => {} }) {
   const recorder = createRecorder(svg, { notify: toast });
   const recDialog = document.getElementById('rec-dialog');
   const recBtn = document.getElementById('btn-rec');
@@ -26,6 +32,10 @@ export function initRecording({ svg, store }) {
   }
 
   function onState(s) {
+    showState(s);
+    onStatus({ ...s, clock: recordingClock(s.elapsed || 0) });
+  }
+  function showState(s) {
     startBtn.disabled = s.starting || s.recording || s.encoding;
     if (s.encoding) {
       recBtn.textContent = tr('Encoding…');
@@ -35,9 +45,7 @@ export function initRecording({ svg, store }) {
     }
     recBtn.disabled = s.starting;
     if (s.recording) {
-      const m = Math.floor(s.elapsed / 60);
-      const sec = String(s.elapsed % 60).padStart(2, '0');
-      recBtn.innerHTML = `<span class="rec-dot"></span>${m}:${sec} ${escAttr(tr('Stop'))}`;
+      recBtn.innerHTML = `<span class="rec-dot"></span>${recordingClock(s.elapsed)} ${escAttr(tr('Stop'))}`;
       recBtn.classList.add('recording');
     } else {
       recBtn.innerHTML = `<span class="rec-dot"></span>${escAttr(tr('Rec'))}`;

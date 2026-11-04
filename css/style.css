@@ -134,34 +134,44 @@ html[data-theme="light"] #projects-menu .project-save-status[data-state=error] {
   flex: none;
 }
 #toolbar a { gap: 6px; text-decoration: none; }
+/* Review is the one toolbar destination named in words: the icon alone said nothing. */
+#toolbar #btn-engineering { gap: 6px; }
 #toolbar :is(button, a) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #toolbar :is(button, a):hover:not(:disabled) { color: var(--text); background: var(--bg3); }
 #toolbar button:disabled { opacity: 0.35; cursor: default; }
 #toolbar button.active { background: var(--accent-dim); color: var(--accent-strong); }
-/* ---- More menu ---- */
+/* ---- More and Present menus ---- */
 .more-wrap { position: relative; display: flex; }
-#more-menu {
+:is(#more-menu, #present-menu) {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 240px;
   display: flex; flex-direction: column; gap: 1px; padding: 6px;
   background: var(--bg1); border: 1px solid var(--line2); border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
 }
-#more-menu[hidden] { display: none; }
-#toolbar #more-menu :is(button, a) {
+:is(#more-menu, #present-menu)[hidden] { display: none; }
+#toolbar :is(#more-menu, #present-menu) :is(button, a) {
   position: relative; width: 100%; justify-content: flex-start; gap: 0;
   padding: 7px 30px 7px 9px; border-radius: 6px; font-size: 0; text-align: left;
 }
-#toolbar #more-menu :is(button, a) > svg { margin-right: 10px; flex: none; }
-#toolbar #more-menu :is(button, a)::after { content: attr(data-menu-label); font-size: 12.5px; white-space: nowrap; }
-#toolbar #more-menu .rec-dot { margin: 0 4px; }
-#toolbar #more-menu [aria-pressed=true]::before {
+#toolbar :is(#more-menu, #present-menu) :is(button, a) > svg { margin-right: 10px; flex: none; }
+#toolbar :is(#more-menu, #present-menu) :is(button, a)::after { content: attr(data-menu-label); font-size: 12.5px; white-space: nowrap; }
+#toolbar :is(#more-menu, #present-menu) .rec-dot { margin: 0 14px 0 4px; }
+#toolbar :is(#more-menu, #present-menu) :is([aria-pressed=true], [aria-expanded=true])::before {
   content: '✓'; position: absolute; right: 10px; font-size: 12px; color: var(--accent);
 }
-#toolbar #more-menu button.active { background: transparent; color: var(--text); }
-#toolbar #more-menu :is(button, a):hover:not(:disabled) { background: var(--bg3); color: var(--text); }
-#toolbar #more-menu :is(button, a):disabled { opacity: .45; }
+#toolbar :is(#more-menu, #present-menu) button.active { background: transparent; color: var(--text); }
+#toolbar :is(#more-menu, #present-menu) :is(button, a):hover:not(:disabled) { background: var(--bg3); color: var(--text); }
+#toolbar :is(#more-menu, #present-menu) :is(button, a):disabled { opacity: .45; }
 .more-sep { height: 1px; margin: 4px 6px; background: var(--line); }
-html[data-theme="light"] #more-menu { background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, .14); }
+html[data-theme="light"] :is(#more-menu, #present-menu) { background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, .14); }
+/* Present carries the recording timer: a blinking dot and m:ss in place of
+   its icon while recording, "Encoding…" beside it while the file is made. */
+#btn-present { gap: 6px; }
+#btn-present .rec-dot { display: none; margin: 0; }
+#btn-present.recording .rec-dot { display: inline-block; }
+#btn-present.recording > svg { display: none; }
+#present-timer { font-variant-numeric: tabular-nums; }
+#present-timer:empty { display: none; }
 #btn-check { position: relative; }
 #btn-check .check-count {
   position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px;
@@ -442,6 +452,10 @@ g.node:hover .ports,
    The header stays; the ▾ folds everything under it away and the panel hugs
    the header (remembered per panel across reloads). */
 #props h3, #journey-panel h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* The story panel's fold and close buttons sit together at the right. */
+#journey-panel h3 { gap: 6px; }
+#journey-panel h3 .panel-toggle:first-of-type { margin-left: auto; }
+#journey-panel h3 #journey-close { font-size: 15px; }
 .panel-toggle {
   flex: none;
   width: 24px;
@@ -1286,9 +1300,11 @@ g.node:hover .ports,
   margin-right: 6px;
 }
 #btn-rec.recording { color: var(--danger); background: var(--danger-bg); }
-#btn-rec.recording .rec-dot { animation: rec-blink 1.2s infinite; }
+#btn-present.recording { color: var(--danger); background: var(--danger-bg); }
+#btn-present.encoding { color: var(--text); }
+:is(#btn-rec, #btn-present).recording .rec-dot { animation: rec-blink 1.2s infinite; }
 @keyframes rec-blink { 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { #btn-rec.recording .rec-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(#btn-rec, #btn-present).recording .rec-dot { animation: none; } }
 
 /* Native <dialog>s opened with showModal(): Escape, focus trapping, and
    focus restore come from the browser. The element itself fills the viewport
@@ -1480,6 +1496,7 @@ g.node:hover .ports,
 
 .validation-coverage > p { margin: 0 0 10px; }
 .validation-coverage > .drc-row { margin-bottom: 8px; }
+#engineering-body .readiness-status { font-size: 13.5px; color: var(--text); }
 .drc-incomplete { color: var(--muted); }
 #drc-list { max-height: 320px; overflow: auto; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .drc-row {
@@ -2100,6 +2117,7 @@ html[data-theme="light"] .badge[style*="--c"] b { color: color-mix(in oklab, var
 
 .link-btn { background: none; border: none; padding: 0; margin-left: 6px; color: var(--accent); font: inherit; cursor: pointer; }
 .link-btn:hover { text-decoration: underline; }
+#engineering-dialog .link-btn, #engineering-dialog .link-btn:hover:not(:disabled) { background: none; border: none; padding: 0; margin-left: 6px; color: var(--accent); }
 html[data-theme="light"] .drc-level.warning { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
 html[data-theme="light"] .drc-level.info { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
 

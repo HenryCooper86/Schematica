@@ -57,7 +57,7 @@ export function compareBoards(before, after) {
   // Step order is semantic even when the steps themselves are unchanged.
   const shared = new Set((before.journey || []).filter(s => (after.journey || []).some(t => t.id === s.id)).map(s => s.id));
   const order = doc => (doc.journey || []).filter(s => shared.has(s.id)).map(s => s.id);
-  if (!equal(order(before), order(after))) changes.push({ type: 'changed', collection: 'journey', id: '', label: tr('Journey'),
+  if (!equal(order(before), order(after))) changes.push({ type: 'changed', collection: 'journey', id: '', label: tr('Story'),
     fields: [{ field: 'order', before: order(before), after: order(after) }] });
   return { version: 1, beforeTitle: before.title, afterTitle: after.title, changes,
     counts: Object.fromEntries(['added', 'removed', 'changed', 'rewired', 'moved'].map(type => [type, changes.filter(c => c.type === type).length])) };

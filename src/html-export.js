@@ -262,7 +262,7 @@ body{height:100dvh;display:flex;flex-direction:column}main{flex:1;min-height:180
 <label>${esc(tr('Bus filter'))}<select id="bus">${option('', tr('All buses'))}${BUS_ORDER.map(id => option(id, BUSES[id].short + ' — ' + trd(BUSES[id].name))).join('')}</select></label>
 <label>${esc(tr('Connections'))}<select id="connections">${option('all', tr('All parts'))}${option('neighbors', tr('Immediate neighbors'))}${option('network', tr('Connected network'))}</select></label>
 <button id="fit">${esc(tr('Fit diagram'))}</button><button id="reset">${esc(tr('Reset exploration'))}</button><button id="download">${esc(tr('Download board'))}</button>
-<label class="story-control">${esc(tr('Journey'))}<select id="chapters">${option('', tr('Choose a journey step'))}${data.steps.map(s => option(s.id, s.label)).join('')}</select></label><button id="present" aria-pressed="false">${esc(tr('Present'))}</button></header>
+<label class="story-control">${esc(tr('Story'))}<select id="chapters">${option('', tr('Choose a story step'))}${data.steps.map(s => option(s.id, s.label)).join('')}</select></label><button id="present" aria-pressed="false">${esc(tr('Present'))}</button></header>
 <main>${buildExportSVG(doc, options)}</main>
 <section id="story-controls"${data.steps.length ? '' : ' hidden'}>
 <nav id="chapter-rail" aria-label="${esc(tr('Story chapters'))}"></nav><nav id="stop-rail" aria-label="${esc(tr('Story stops'))}"></nav>

@@ -64,7 +64,7 @@ export async function runReliabilityChecks({ js, check, send, origin, capture, e
   await js(`window.confirm=window.reliabilityConfirm;delete window.reliabilityConfirm;document.getElementById('btn-engineering').click();true`);
   check('cancelling a board replacement preserves the board and its drafts', await js(`document.getElementById('title').value==='Declared UART Interface Reference'&&document.querySelector('[name=id]').value==='REQ-DRAFT'`));
   await capture?.('engineering-drafts');
-  expectDialog('Discard unsaved Engineering drafts and open another board?');
+  expectDialog('Discard unsaved drafts in Review and open another board?');
   await js(`document.querySelector('#engineering-dialog [data-action=close]').click();true`);
   await js(`(async()=>{const {newDoc}=await import('/src/state.js');const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(newDoc('Accepted replacement'))],'replace.json'));const input=document.getElementById('file-input');input.files=dt.files;input.dispatchEvent(new Event('change'));})()`);
   await wait(`document.getElementById('title').value==='Accepted replacement'`);

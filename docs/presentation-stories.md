@@ -2,15 +2,16 @@
 
 [Documentation home](README.md) · [Make a presentation](user-guide.md#present-your-board)
 
-Use Journey to turn a board into chapters and ordered stops. This reference
+Use **Present → Edit story steps** to turn a board into chapters and ordered
+stops. This reference
 explains how playback, connection highlighting and offline sharing behave.
 
 ## Authoring and playback
 
-Each existing journey step is a chapter. Optional `stops` contains up to 100
+Each existing story step is a chapter. Optional `stops` contains up to 100
 `{ id, node, caption }` records; IDs are stable within a chapter. Stops may revisit
 a part, and their order is authored rather than inferred from wiring. Add the
-selected parts, edit captions, and reorder or remove stops through the Journey
+selected parts, edit captions, and reorder or remove stops through the Story
 panel. These edits participate in the existing undo stack.
 
 A chapter's linked targets define its overview when present; otherwise its stops

@@ -13,14 +13,14 @@ new location. My parts templates have a separate library export/import.
 
 ### I opened the wrong example or board
 
-Open **Engineering → Revisions** and look for the previous board's title. Restore
+Open **Review → Revisions** and look for the previous board's title. Restore
 the appropriate revision, or open a board file you previously downloaded. A
 shared-link notice may also offer to restore the previous board. Save important
 work to a file before switching designs.
 
 ### I see “Not saved” or a storage error
 
-Download the current board with **Save** first. In **Engineering → Revisions**,
+Download the current board with **Save** first. In **Review → Revisions**,
 choose **Retry saving revisions** and check for **Saved on this device**. Browser
 storage restrictions or a full quota can prevent persistence. Do not clear site
 data or close the only copy of the board before saving a file. A snapshot held
@@ -28,14 +28,14 @@ only in memory will not survive closing the page.
 
 ### Another tab changed the board
 
-Preserve the version you want to keep as a file. Open **Engineering → Revisions**
+Preserve the version you want to keep as a file. Open **Review → Revisions**
 and choose **Keep this version** or **Open other version** after comparing the
 available snapshots. Close extra editing tabs once resolved. Schematica detects
 conflicts; it does not automatically merge their changes.
 
 ### Startup says “Recovery needs review”
 
-Open **Engineering → Revisions → Original autosave recovery**. Read the reported
+Open **Review → Revisions → Original autosave recovery**. Read the reported
 errors or repairs and use **Export original data** to keep an untouched copy.
 An unreadable original is not automatically repaired by exporting it; restore a
 valid revision or open a known good board file to resume that design. A repaired
@@ -48,11 +48,11 @@ page, resolve the browser storage problem, and choose **Retry preserving origina
 data**. Recovery copies remain in this browser and site; clearing site data deletes
 them along with other local saves.
 
-### Engineering says “Unsaved draft” while the board says it is saved
+### Review says “Unsaved draft” while the board says it is saved
 
 The board indicator describes committed board data. The form notice describes
 edits you have not submitted yet. Use the form's Save action before downloading
-the board or closing the page. Switching sections and closing Engineering retain
+the board or closing the page. Switching sections and closing Review retain
 the draft within this tab; **Discard draft** resets only that form. Drafts are not
 included in board files, revisions, or a normal reload.
 
@@ -73,7 +73,7 @@ a delayed load from replacing newer work.
 | A part is absent from Connect ports | Check that it has supported ports and is unlocked; unlock it with **K** or Properties |
 | A part will not move or delete | Check its lock state; locked items are kept in mixed selections |
 | A shortcut types a letter instead | Finish the text edit and move focus out of the input |
-| The drawing has no errors but is not review-ready | Look for **Unassessed** interfaces; use **Engineering → Interfaces** to complete declarations |
+| The drawing has no errors but is not review-ready | Look for **Unassessed** interfaces; use **Review → Interfaces** to complete declarations |
 | Voltage or bandwidth still appears unknown | Fill the numeric limit/capability fields; free-text notes do not populate them |
 | Verified evidence needs review again | Inspect changes to allocated parts and interfaces, then re-verify the requirement against the updated design |
 | An old preview will not apply | Generate a new preview from the current board; the old one no longer matches |

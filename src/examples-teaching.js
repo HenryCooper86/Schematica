@@ -40,7 +40,7 @@ function teachingExample(c) {
     notes: [{ id: 't1', x: 60, y: 550, text: c.scope }],
     journey: [
       { id: 'j1', label: 'Read the assumptions', view: { cx: 630, cy: 280, zoom: 0.7 }, caption: c.scope },
-      { id: 'j2', label: 'Inspect declarations', view: { cx: 320, cy: 240, zoom: 1 }, caption: 'Open Engineering → Interfaces to compare the connection limits with both endpoints and read their illustrative source.' },
+      { id: 'j2', label: 'Inspect declarations', view: { cx: 320, cy: 240, zoom: 1 }, caption: 'Open Review → Interfaces to compare the connection limits with both endpoints and read their illustrative source.' },
       { id: 'j3', label: 'Check and challenge', view: { cx: 850, cy: 240, zoom: 0.8 }, caption: power ? 'Run checks, then lower a load voltage maximum below the required range. The declared voltage conflict blocks readiness. Current capacity remains outside these checks.' : 'Run checks, then lower an endpoint rate below the required connection rate. The real bandwidth finding blocks readiness; restore the declaration to recover.' },
     ] } };
 }

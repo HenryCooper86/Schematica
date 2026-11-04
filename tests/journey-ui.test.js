@@ -41,7 +41,7 @@ function setup(t, { reducedMotion = true } = {}) {
   const api = initJourney({ svg: { getBoundingClientRect: () => ({ width: 800, height: 600 }), addEventListener() {} },
     store, tools, render() {}, recorder: { setOverlay: (...args) => overlays.push(args) }, propsPanel: { render() {} } });
   api.openMoment(new URLSearchParams({ step, present: '1' }));
-  return { store, tools, get, frames, overlays, copied };
+  return { store, tools, get, frames, overlays, copied, api };
 }
 
 test('changing language keeps the all-board presentation instead of returning to a chapter', t => {
@@ -136,4 +136,25 @@ test('a selection change while a step field is focused commits the field and ref
   assert.doesNotMatch(panel.innerHTML, /data-jact="stops" disabled/);
   assert.match(panel.innerHTML, /data-jact="stops" title="[^"]+">/, 'enabled, with its tooltip');
   assert.equal(caption.focused, 1, 'focus returns to the same field after the rebuild');
+});
+
+// The Present menu's "Present story" row takes the same path as the panel's
+// Present button: from the first chapter, with the overlay up.
+test('present() starts the story from its first chapter, as the panel button does', t => {
+  const h = setup(t);
+  h.get('present-exit').click();
+  assert.equal(h.get('present-overlay').hidden, true);
+  h.api.present();
+  assert.equal(h.get('present-overlay').hidden, false);
+  assert.equal(h.tools.ui.presenting, true);
+});
+
+test('the story steps panel is headed Story and can be closed from its own header', t => {
+  const h = setup(t);
+  const panel = h.get('journey-panel');
+  panel.hidden = false;
+  h.store.apply(doc => { doc.journey[0].label = 'Again'; });
+  assert.match(panel.innerHTML, /<h3>Story<button class="panel-toggle"/);
+  assert.doesNotMatch(panel.innerHTML, /Journey/);
+  assert.match(panel.innerHTML, /<button id="journey-close" class="panel-toggle" type="button" aria-label="Close story steps" title="Close story steps">&times;<\/button><\/h3>/);
 });

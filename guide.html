@@ -117,7 +117,7 @@
             <div><dt>Left palette</dt><dd>Search for parts, from embedded hardware to network, security, people and process-flow symbols, and create custom parts under My parts.</dd></div>
             <div><dt>Canvas</dt><dd>Arrange cards and connections. Scroll to zoom; hold Space and drag to pan. F fits the whole drawing.</dd></div>
             <div><dt>Properties</dt><dd>Select something on the canvas to edit its details. Select several items to reveal alignment and spacing controls.</dd></div>
-            <div><dt>Engineering</dt><dd>The connected-boxes icon beside BOM opens interfaces, requirements, revisions, saved views and review packages.</dd></div>
+            <div><dt>Review</dt><dd>The Review button beside BOM opens interface readiness, the review package, the technical report, interfaces, revisions and saved views.</dd></div>
           </dl>
           <p>Press B to show or hide the parts palette, and P to show or hide the right panels. Click outside a text field before using editor shortcuts.</p>
           <p>The Assistant is a movable panel. Drag its title bar anywhere on the page, or focus the title bar and use the arrow keys (Shift for larger moves). It remembers its position on this device; resizing or collapsing keeps a drag grip reachable.</p>
@@ -169,14 +169,15 @@
         <section id="review">
           <h2>Review the design</h2>
           <p>Check examines the information you have declared, including bus mismatches, address conflicts, missing connections and power estimates. Select a finding to locate the affected items.</p>
-          <p>Open Engineering → Interfaces to record a connection's limits and both endpoints' capabilities. Enter known direction, voltage, protocol, bandwidth and source references. Leave unknown values blank, and save the interface before moving on.</p>
+          <p>Open Review → Interfaces to record a connection's limits and both endpoints' capabilities. Enter known direction, voltage, protocol, bandwidth and source references. Leave unknown values blank, and save the interface before moving on.</p>
+          <p>Review → Readiness says whether the board is ready for an interface review: every applicable connection checked and no blocking design findings. Check → Design rules links to it from the coverage line.</p>
           <dl class="guide-statuses">
             <div><dt>Checked</dt><dd>The supplied declarations pass the applicable comparisons.</dd></div>
             <div><dt>Failed</dt><dd>The supplied declarations conflict. Inspect the finding and resolve it.</dd></div>
             <div><dt>Unassessed</dt><dd>Information needed for assessment is missing.</dd></div>
             <div><dt>Not applicable</dt><dd>The connection is excluded from interface assessment, such as a flow link.</dd></div>
           </dl>
-          <p>Use Engineering → Requirements to allocate requirements and record verification methods and evidence. Save a named revision before a major change so you have a useful comparison baseline.</p>
+          <p>Use Review → Advanced → Requirements to allocate requirements and record verification methods and evidence. Save a named revision before a major change so you have a useful comparison baseline.</p>
           <aside class="guide-tip"><p>A connected drawing is an architecture sketch. Checks compare declared information; they do not simulate a circuit, inspect your evidence or certify hardware.</p></aside>
         </section>
 
@@ -191,20 +192,20 @@
               <tr><td>Save</td><td>An editable .schematica.json board. Use Open to continue editing a saved file.</td></tr>
               <tr><td>Export → PNG, SVG or PDF</td><td>A picture for a document, slide or printout.</td></tr>
               <tr><td>Export → Interactive HTML</td><td>An offline diagram with exploration and presentation controls.</td></tr>
-              <tr><td>Engineering → Review package</td><td>An HTML report containing the diagram, findings, interfaces, requirements and design data.</td></tr>
+              <tr><td>Review → Review package</td><td>An HTML report containing the diagram, findings, interfaces, requirements and design data.</td></tr>
               <tr><td>BOM</td><td>A grouped parts list with CSV and Markdown options.</td></tr>
               <tr><td>Share</td><td>A URL carrying a copy of the board. Later edits are not synchronized.</td></tr>
             </tbody>
           </table></div>
-          <p>Engineering → Revisions saves and restores named snapshots on this device. Export important revisions to keep them outside browser storage. Save current work before loading a different board.</p>
+          <p>Review → Revisions saves and restores named snapshots on this device. Export important revisions to keep them outside browser storage. Save current work before loading a different board.</p>
           <p>A share link contains the board's content. Give it only to people who should see that content. For a team discussion, use Team reviews in the palette; it appears when your server has that service enabled.</p>
         </section>
 
         <section id="present">
           <h2>Present and record</h2>
-          <p>Open Journey from the toolbar, frame an area and choose + Add step from current view. Select parts and use Link selection to keep the chapter linked to them. Add captions and reorder the steps.</p>
-          <p>Choose Present to start the tour. Arrow keys navigate, Space plays or pauses, and Escape exits. Interactive HTML exports keep the tour available offline.</p>
-          <p>Use Rec to record the canvas as video or GIF. Export → Loop GIF creates a short, seamless animation of the current board.</p>
+          <p>Open Present → Edit story steps, frame an area and choose + Add step from current view. Select parts and use Link selection to keep the chapter linked to them. Add captions and reorder the steps.</p>
+          <p>Choose Present → Present story to start the tour. Arrow keys navigate, Space plays or pauses, and Escape exits. Interactive HTML exports keep the tour available offline.</p>
+          <p>Use Present → Record video to record the canvas as video or GIF; while it records, the Present button shows the running time and its menu starts with Stop recording. Present → Export animation opens Export, where Loop GIF creates a short, seamless animation of the current board.</p>
         </section>
 
         <section id="guide-assistant">
@@ -221,11 +222,11 @@
           <ol class="guide-steps">
             <li><h3>Describe the attack</h3><p>Open Assistant (A) and describe the vulnerability or attack, or paste a link to an advisory. The assistant reads only the links you give it. Give it a CVE id and it draws the published record, using the CVE database configured on the server when there is one and otherwise CVE.org and NVD, and tells you the source.</p></li>
             <li><h3>Rebuild an incident from a log</h3><p>Attach a JSON log of timestamped actions (ts, actor, action, and optionally target and phase) and ask the assistant to show what happened. Each phase becomes a presentation chapter, with one stop per step in time order.</p></li>
-            <li><h3>Review, edit and present</h3><p>Review the preview, then choose Apply changes. Edit the result like any other board, and choose Present to walk through the steps.</p></li>
+            <li><h3>Review, edit and present</h3><p>Review the preview, then choose Apply changes. Edit the result like any other board, and choose Present → Present story to walk through the steps.</p></li>
           </ol>
           <blockquote>Draw how CVE-2021-44228 lets an attacker reach our logging server, then make a short presentation of the steps.</blockquote>
           <h3>Replay an incident and mark conditions</h3>
-          <p>A board rebuilt from a log shows Replay incident at the top left of the canvas. The replay plays the log on a clock: parts light up as the attacker reaches them, and each part takes on the condition its step leaves it in, such as suspicious, exploited, infected or exfiltrating, as a tag and a halo. Leaving the replay restores the board's own marks.</p>
+          <p>A board rebuilt from a log shows Replay incident at the top left of the canvas and under Present. The replay plays the log on a clock: parts light up as the attacker reaches them, and each part takes on the condition its step leaves it in, such as suspicious, exploited, infected or exfiltrating, as a tag and a halo. Leaving the replay restores the board's own marks.</p>
           <p>To record what happened to a part on any board, select it and choose a Condition in Properties. Examples → Enterprise Network: Phishing to Ransomware shows an office network drawn with the Endpoints, Network, Security & Edge, Facilities and People parts, with each host marked by its condition.</p>
           <p>Examples → Security holds ready-made boards to start from: CVE explainers, incident replays rebuilt from fictional logs, and clean network topologies.</p>
           <aside class="guide-tip">
@@ -265,7 +266,7 @@
           <details open><summary>I cannot see the whole board or a panel.</summary><p>Press F to fit the board, B to show the palette, or P to show the right panels. If parts are filtered out, use Explore → Reset exploration.</p></details>
           <details><summary>My board does not move or delete.</summary><p>Select the item and press K to unlock it. Press V to return to Select. Click outside a text field before using a shortcut.</p></details>
           <details><summary>How do I keep my work safe?</summary><p>Use Save to download the editable board. If you see a storage failure, download a copy immediately. Revisions can recover earlier snapshots; Open can restore a saved board file.</p></details>
-          <details><summary>Why is an interface Unassessed?</summary><p>The check needs declarations that are still missing. Open Engineering → Interfaces and use Guided interface completion to find them. Unknown information is not treated as a passing result.</p></details>
+          <details><summary>Why is an interface Unassessed?</summary><p>The check needs declarations that are still missing. Open Review → Interfaces and use Guided interface completion to find them. Unknown information is not treated as a passing result.</p></details>
           <details><summary>The assistant cannot connect.</summary><p>Check the provider, model, Base URL and key, then use Test connection. The static edition depends on provider CORS support or a configured relay. Public URL reading needs the Node-backed edition.</p></details>
         </section>
 

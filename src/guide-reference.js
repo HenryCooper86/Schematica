@@ -12,7 +12,7 @@ import { TOOLBAR_HELP, TOOLBAR_GROUPS, PALETTE_HELP, PANEL_HELP, ASSISTANT_HELP,
 const text = (en, zh) => getLang() === 'zh' ? zh : en;
 const svg = (body, box = 18) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
 const symbol = key => {
-  if (key === 'btn-rec') return '<span class="guide-record-dot"></span>Rec';
+  if (key === 'btn-rec') return '<span class="guide-record-dot"></span>';
   if (key === 'btn-lang') return getLang() === 'zh' ? 'EN' : '中文';
   if (key === 'btn-examples') return esc(trd('Examples'));
   const markup = GUIDE_ICONS[key];
@@ -63,10 +63,11 @@ export function panelReference() {
     eol: ['Marks an end-of-life or obsolescence concern.', '标记停产或过时风险。'],
   };
   const engineering = [
-    ['Revisions','修订','Save named snapshots, compare a baseline or restore an earlier board. Export important snapshots; local retention is limited.','保存命名快照、比较基线或恢复早期板图。重要快照应导出，本地保留数量有限。'],
-    ['Interfaces','接口','Select a wire, complete endpoint and connection declarations, save them, then inspect Checked, Failed or Unassessed results.','选择连线，填写端点与连接声明，保存后查看已检查、失败或未评估结果。'],
+    ['Readiness','就绪状态','Opens first. Says whether the board is ready for interface review, how many design findings block it, and which connections still miss declarations; Select shows one on the board.','首先打开。说明板图是否可进行接口评审、有多少设计问题阻止就绪，以及哪些连接仍缺少声明；“选择”可在板图上显示该连接。'],
     ['Review package','评审包','Download an HTML handoff with diagram, findings and engineering data; choose a revision baseline to include a comparison.','下载包含图纸、检查结果和工程数据的 HTML 交接包；选择修订基线可包含比较。'],
     ['Technical report','技术报告','Create a client deliverable with document details, project context, numbered diagrams and selected engineering sections. Save and preview before exporting standalone HTML or using the browser print dialog to save a PDF. Preview again after edits.','填写文档信息和项目说明，选择工程章节，生成含编号图纸的客户交付报告。保存并预览后，可导出独立 HTML 或通过浏览器打印对话框另存为 PDF。修改后请重新预览。'],
+    ['Interfaces','接口','Select a wire, complete endpoint and connection declarations, save them, then inspect Checked, Failed or Unassessed results.','选择连线，填写端点与连接声明，保存后查看已检查、失败或未评估结果。'],
+    ['Revisions','修订','Save named snapshots, compare a baseline or restore an earlier board. Export important snapshots; local retention is limited.','保存命名快照、比较基线或恢复早期板图。重要快照应导出，本地保留数量有限。'],
     ['Import and export','导入与导出','Import or export supported engineering formats. Preview imports and review identity matching before applying external data.','导入或导出支持的工程格式。应用外部数据前预览导入，并核对标识匹配。'],
     ['Requirements','需求','Under Advanced. Record requirements, allocate them to items and capture verification methods and evidence.','位于“高级”中。记录需求，分配到项目，并填写验证方法与证据。'],
     ['Decisions','决策','Under Advanced. Record design choices and their rationale so later reviewers can understand why the architecture changed.','位于“高级”中。记录设计选择与理由，便于评审者理解架构变化。'],
@@ -90,6 +91,6 @@ export function panelReference() {
     + heading('Empty-conversation starter actions', '空对话快捷操作')
     + '<div class="guide-control-list">' + actionCards().map(action => entry([action.act, action.title, action.title, ...STARTER_HELP[action.act]], icon(action.icon))).join('') + '</div>'
     + paragraph('The starter grid is shown only while both the conversation and message draft are empty. During a conversation, type a request or expand Options & sources to choose a skill. Preview changes before applying lets you Apply changes or Discard draft after review.', '只有对话和消息草稿都为空时，才显示快捷操作。对话过程中可输入请求，或展开选项与来源选择技能。启用应用前预览更改后，可在评审后应用更改或丢弃草稿。')
-    + heading('Inside Engineering', '工程工作区内部')
+    + heading('Inside Review', '评审工作区内部')
     + '<dl class="guide-engineering">' + engineering.map(([en, zh, detail, detailZh]) => `<div><dt>${esc(text(en, zh))}</dt><dd>${esc(text(detail, detailZh))}</dd></div>`).join('') + '</dl>';
 }

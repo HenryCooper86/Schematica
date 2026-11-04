@@ -1,11 +1,14 @@
-// The toolbar's "More" menu: occasional view switches and board actions
-// live in a dropdown so the everyday tools stand out. The menu and its
-// buttons ship in index.html, inside the dropdown, so the first paint already
-// shows the finished toolbar while the module graph is still loading; this
-// script only wires the markup. Buttons keep their ids, handlers, states
-// (aria-pressed) and translated titles; each row reads its label from
-// data-menu-label, set here in the interface language.
+// The toolbar's two dropdowns. "More" holds occasional view switches and
+// board actions so the everyday tools stand out; "Present" gathers every way
+// of showing a board: present its story, edit the story steps, replay an
+// incident, record a video, export an animation. Each menu and its buttons
+// ship in index.html, inside the dropdown, so the first paint already shows
+// the finished toolbar while the module graph is still loading; this script
+// only wires the markup. Buttons keep their ids, handlers, states
+// (aria-pressed / aria-expanded) and translated titles; each row reads its
+// label from data-menu-label, set here in the interface language.
 import { tr, onLanguageChange } from '../i18n.js';
+import { toast as showToast } from './press.js';
 
 // Menu rows name the setting, not the next action: a toggle's tooltip says
 // "Hide the parts palette", which beside a check mark would read backwards.
@@ -18,19 +21,12 @@ const LABELS = {
   'btn-clear': () => tr('Clear board…'),
 };
 
-export function initToolbarMore() {
-  const button = document.getElementById('btn-more');
-  const menu = document.getElementById('more-menu');
-  if (!button || !menu) return;
+// One dropdown's behaviour: the button toggles it, ArrowDown opens it on the
+// first row, arrows move between visible rows, Escape and a press outside
+// close it. onOpen runs before the menu shows, to refresh rows that depend on
+// the board.
+export function bindMenu(button, menu, { onOpen } = {}) {
   const wrap = button.parentElement;
-
-  const label = () => {
-    const t = tr('More'); button.title = t; button.setAttribute('aria-label', t);
-    for (const [id, text] of Object.entries(LABELS)) document.getElementById(id)?.setAttribute('data-menu-label', text());
-  };
-  label();
-  onLanguageChange(label);
-
   let dismiss = null;
   function close({ focus = false } = {}) {
     if (menu.hidden) return;
@@ -41,6 +37,7 @@ export function initToolbarMore() {
     if (focus) button.focus();
   }
   function open() {
+    onOpen?.();
     menu.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     button.classList.add('active');
@@ -52,7 +49,7 @@ export function initToolbarMore() {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (menu.hidden) open(); menu.querySelector('button:not([hidden])')?.focus(); }
   });
   // A chosen item runs its own handler first, then the menu closes. A
-  // keyboard activation (detail 0) hands focus back to the More button, or it
+  // keyboard activation (detail 0) hands focus back to the menu button, or it
   // would stay on a button inside the hidden menu; a pointer leaves it be.
   menu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => close({ focus: !e.detail }), 0); });
   menu.addEventListener('keydown', (e) => {
@@ -63,4 +60,95 @@ export function initToolbarMore() {
     else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
   });
   return { open, close };
+}
+
+export function initToolbarMore() {
+  const button = document.getElementById('btn-more');
+  const menu = document.getElementById('more-menu');
+  if (!button || !menu) return;
+
+  const label = () => {
+    const t = tr('More'); button.title = t; button.setAttribute('aria-label', t);
+    for (const [id, text] of Object.entries(LABELS)) document.getElementById(id)?.setAttribute('data-menu-label', text());
+  };
+  label();
+  onLanguageChange(label);
+  return bindMenu(button, menu);
+}
+
+// The Present menu. Its rows are the story panel's toggle (#btn-journey) and
+// the recorder's button (#btn-rec), moved here from the toolbar, plus three
+// rows that call what already exists: the story panel's Present, the incident
+// Replay chip, and the Export dialog. The recorder's button used to turn into
+// a live timer in the toolbar; now Present carries that timer, and while a
+// recording runs the recorder's button leads the menu as "Stop recording".
+export function initPresentMenu({ store, story, replay, toast = showToast }) {
+  const button = document.getElementById('btn-present');
+  const menu = document.getElementById('present-menu');
+  if (!button || !menu) return null;
+  const row = (id) => document.getElementById(id);
+  const timer = row('present-timer');
+  const recBtn = row('btn-rec');
+  // Where Record video sits when nothing is recording.
+  const recHome = recBtn?.nextElementSibling || null;
+  let rec = { recording: false, encoding: false, clock: '0:00' };
+
+  function label() {
+    const name = rec.recording ? tr('Present (recording {time})', { time: rec.clock }) : tr('Present');
+    button.title = name;
+    button.setAttribute('aria-label', name);
+    row('present-story')?.setAttribute('data-menu-label', tr('Present story'));
+    row('btn-journey')?.setAttribute('data-menu-label', tr('Edit story steps'));
+    row('present-replay')?.setAttribute('data-menu-label', tr('Replay incident'));
+    row('present-export')?.setAttribute('data-menu-label', tr('Export animation'));
+    if (recBtn) {
+      const text = rec.recording ? tr('Stop recording ({time})', { time: rec.clock })
+        : rec.encoding ? tr('Encoding…') : tr('Record video');
+      recBtn.setAttribute('data-menu-label', text);
+      recBtn.setAttribute('aria-label', text);
+    }
+    if (timer) timer.textContent = rec.recording ? rec.clock : rec.encoding ? tr('Encoding…') : '';
+  }
+
+  // A recording moves Stop to the top of the menu; afterwards it goes home.
+  function placeRecorder() {
+    if (!recBtn) return;
+    if (rec.recording) { if (menu.children[0] !== recBtn) menu.prepend(recBtn); }
+    else if (recHome && recBtn.nextElementSibling !== recHome) recHome.before(recBtn);
+  }
+
+  const syncReplay = () => {
+    const replayRow = row('present-replay');
+    if (replayRow) replayRow.hidden = !store.doc.incident?.events?.length;
+  };
+
+  const menuApi = bindMenu(button, menu, { onOpen: syncReplay });
+  syncReplay();
+  label();
+  onLanguageChange(label);
+
+  row('present-story')?.addEventListener('click', () => {
+    if ((store.doc.journey || []).length) { story.present(); return; }
+    // Nothing to present yet: open the steps, where the first one is added.
+    const steps = row('btn-journey');
+    if (steps && steps.getAttribute('aria-expanded') !== 'true') steps.click();
+    toast(tr('Add a story step first: frame the view and choose + Add step from current view.'));
+  });
+  row('present-replay')?.addEventListener('click', () => replay.enter());
+  row('present-export')?.addEventListener('click', () => {
+    row('btn-export')?.click();
+    row('export-gifloop-go')?.focus();
+  });
+
+  return {
+    ...menuApi,
+    // The recorder's state, as recording-ui reports it: clock is "m:ss".
+    recording(state) {
+      rec = { recording: !!state.recording, encoding: !!state.encoding, clock: state.clock || '0:00' };
+      button.classList.toggle('recording', rec.recording);
+      button.classList.toggle('encoding', rec.encoding);
+      placeRecorder();
+      label();
+    },
+  };
 }

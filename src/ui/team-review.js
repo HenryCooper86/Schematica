@@ -36,7 +36,7 @@ export function initTeamReview({navigation}){
  function paint(){
   const generation=++viewGeneration;button.textContent=tr('Team reviews');dialog.querySelector('#team-heading').textContent=tr('Team reviews');dialog.querySelector('#team-close').textContent=tr('Close');
   if(!user){
-   body.innerHTML=enabled===false?`<p>${esc(tr('Shared reviews require an enabled Schematica server. Local review packages remain available in Engineering.'))}</p>`:
+   body.innerHTML=enabled===false?`<p>${esc(tr('Shared reviews require an enabled Schematica server. Local review packages remain available in Review.'))}</p>`:
     `<p>${esc(tr('Connect with the access token issued by your team operator. Closing this dialog disconnects; the token is never saved in this browser.'))}</p><form id="team-login">${field('token',tr('Team access token'),'','password')}<button>${esc(tr('Connect'))}</button></form>`;
    const form=body.querySelector('form');if(form){form.querySelector('input').autocomplete='off';form.onsubmit=run(async e=>{const input=e.currentTarget.elements.token;const token=input.value;input.value='';client.setToken(token);({user}=await client.request('/me'));await list();paint();});}
    return;

@@ -18,7 +18,7 @@ export async function runSkillChecks({ js, check, sleep, fakeSeen }) {
   check('draft parts are absent before apply',await js(`![...document.querySelectorAll('#canvas .node')].some(n=>n.textContent.includes('Story controller'))`));
   await js(`document.getElementById('ai-preview-apply').click();document.getElementById('btn-journey').click();true`);
   await sleep(100);
-  check('applied presentation is visible in Journey',await js(`[...document.querySelectorAll('#journey-panel input')].some(n=>n.value==='Sensor overview')`));
+  check('applied presentation is visible in the Story panel',await js(`[...document.querySelectorAll('#journey-panel input')].some(n=>n.value==='Sensor overview')`));
   await js(`document.getElementById('journey-present').click();document.querySelector('#present-stops button').click();true`);
   check('generated story plays linked captions',await js(`document.getElementById('present-caption').textContent==='Process measurements' && !!document.querySelector('#canvas .node.story-match')`));
   await js(`document.getElementById('present-exit').click();document.getElementById('undo').click();document.getElementById('ai-blueprint').click();true`);

@@ -25,8 +25,8 @@ export const REFERENCE_EXAMPLE = {
       {"id": "t1", "x": 60, "y": 390, "text": "All four UART connections declare direction, voltage limits, rate, protocol and sources at both ends. Readiness means this interface contract is complete and consistent, not that hardware was tested."},
     ],
     journey: [
-      {"id": "j1", "label": "Inspect the contract", "view": {"cx": 290, "cy": 200, "zoom": 1}, "caption": "Each connection and both endpoints reference the same illustrative UART contract. Open Engineering → Interfaces to inspect the declared limits."},
-      {"id": "j2", "label": "Check coverage", "view": {"cx": 620, "cy": 200, "zoom": 0.85}, "caption": "Check → Review readiness reports four checked connections. Supplies and internal module design are outside this interface-only example."},
+      {"id": "j1", "label": "Inspect the contract", "view": {"cx": 290, "cy": 200, "zoom": 1}, "caption": "Each connection and both endpoints reference the same illustrative UART contract. Open Review → Interfaces to inspect the declared limits."},
+      {"id": "j2", "label": "Check coverage", "view": {"cx": 620, "cy": 200, "zoom": 0.85}, "caption": "Review → Readiness reports four checked connections. Supplies and internal module design are outside this interface-only example."},
       {"id": "j3", "label": "Try a mismatch", "view": {"cx": 1000, "cy": 200, "zoom": 1}, "caption": "Lower an endpoint rate to 9600 bit/s: the required 115200 bit/s connection fails. Remove endpoint declarations instead and its coverage becomes unassessed."},
     ],
   },

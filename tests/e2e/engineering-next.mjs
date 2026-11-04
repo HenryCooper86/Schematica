@@ -8,10 +8,12 @@ export async function runEngineeringNextChecks({ js, key, check, sleep }) {
     `(async()=>{const {Store,addNode,addWire}=await import('/src/state.js');const s=new Store();s.doc.title='Interface review';const a=addNode(s,'mcu',0,0),b=addNode(s,'temp',400,0);addWire(s,'i2c',{node:a,port:'i2c'},{node:b,port:'i2c'});const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(s.doc)],'review.json'));const f=document.getElementById('file-input');f.files=dt.files;f.dispatchEvent(new Event('change'));})()`,
   );
   await sleep(200);
-  await js(`document.getElementById('btn-check').click();document.querySelector('[data-check-mode=readiness]').click();true`);
-  check('undeclared connections are unassessed and block review readiness', await js(`(()=>{const t=document.getElementById('drc-list').textContent;return t.includes('1 unassessed')&&t.includes('Not ready for interface review')&&!t.includes('passes every check')})()`));
-  await js(`document.querySelector('#drc-list [data-coverage]').click();true`);
-  check('coverage selects the incomplete connection', await js(`!document.getElementById('drc-dialog').open&&!!document.querySelector('#canvas .wire [stroke="#7dd3fc"]')`));
+  // Check's coverage line hands over to Review → Readiness.
+  await js(`document.getElementById('btn-check').click();document.querySelector('[data-check-mode=design]').click();document.querySelector('#drc-list [data-goto-readiness]').click();true`);
+  check('the coverage link closes Check and opens Review on Readiness', await js(`!document.getElementById('drc-dialog').open&&document.getElementById('engineering-dialog').open&&document.getElementById('engineering-dialog').dataset.section==='readiness'&&document.querySelector('#engineering-dialog [data-tab=readiness]').getAttribute('aria-pressed')==='true'`));
+  check('undeclared connections are unassessed and block review readiness', await js(`(()=>{const t=document.getElementById('engineering-body').textContent;return t.includes('1 unassessed')&&t.includes('Not ready for interface review')&&!t.includes('passes every check')})()`));
+  await js(`document.querySelector('#engineering-body [data-coverage]').click();true`);
+  check('coverage selects the incomplete connection', await js(`!document.getElementById('engineering-dialog').open&&!!document.querySelector('#canvas .wire [stroke="#7dd3fc"]')`));
   await js(
     `document.getElementById('btn-engineering').click();document.querySelector('[data-tab=interfaces]').click();true`,
   );
@@ -112,13 +114,13 @@ export async function runEngineeringNextChecks({ js, key, check, sleep }) {
   await js(`document.getElementById('review-test-frame').remove();true`);
   await js(`(async()=>{const {EXAMPLES}=await import('/src/examples.js');const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(EXAMPLES.find(e=>e.id==='declared-uart-reference').doc)],'reference.json'));const f=document.getElementById('file-input');f.files=dt.files;f.dispatchEvent(new Event('change'));})()`);
   await sleep(200);
-  await js(`document.getElementById('btn-check').click();document.querySelector('[data-check-mode=readiness]').click();true`);
-  check('fully declared reference is ready with four checked connections', await js(`(()=>{const t=document.getElementById('drc-list').textContent;return t.includes('4 checked')&&t.includes('Ready for interface review')&&t.includes('not hardware validation')})()`));
+  await js(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('btn-engineering').click();document.querySelector('#engineering-dialog [data-tab=readiness]').click();true`);
+  check('fully declared reference is ready with four checked connections', await js(`(()=>{const t=document.getElementById('engineering-body').textContent;return t.includes('4 checked')&&t.includes('Ready for interface review')&&t.includes('not hardware validation')})()`));
   // Use the app's listener: WebDriver imports can have a separate module
   // instance from the page and therefore miss its language subscribers.
   await js(`document.getElementById('btn-lang').click();true`);
-  check('readiness coverage is translated in the open dialog', await js(`document.getElementById('drc-list').textContent.includes('4 条已检查')&&document.querySelector('[data-check-mode=readiness]').textContent.includes('审查')`));
-  await js(`document.getElementById('btn-lang').click();document.querySelector('[data-check-mode=design]').click();document.getElementById('drc-close').click();true`);
+  check('readiness coverage is translated in the open dialog', await js(`document.getElementById('engineering-body').textContent.includes('4 条已检查')&&document.querySelector('#engineering-dialog [data-tab=readiness]').textContent.includes('就绪')`));
+  await js(`document.getElementById('btn-lang').click();document.querySelector('#engineering-dialog [data-action=close]').click();true`);
   await js(`(async()=>{const {EXAMPLES}=await import('/src/examples.js');const d=structuredClone(EXAMPLES.find(e=>e.id==='declared-uart-reference').doc);d.wires[1].spec=undefined;d.wires[2].spec=undefined;const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(d)],'reuse.json'));const f=document.getElementById('file-input');f.files=dt.files;f.dispatchEvent(new Event('change'));})()`);
   await sleep(200);
   await js(`document.getElementById('btn-engineering').click();document.querySelector('[data-tab=interfaces]').click();true`);

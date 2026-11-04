@@ -1,4 +1,5 @@
-// The journey panel (authored camera steps with captions) and present mode.
+// The story panel (authored camera steps with captions; "Story" to the user,
+// journey in the code and the saved file) and present mode.
 import { addStep, updateStep, removeStep, moveStep, tweenView, selectedTargets, resolveStep, addStops, nextStoryPosition, resolveStoryStop, storyRelationshipText, readStoryMoment } from '../journey.js';
 import { encodeShare } from '../share.js';
 import { createPlayback } from '../playback.js';
@@ -103,7 +104,9 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     if (editing) ae.blur();
     renderedSelection = signature;
     const steps = store.doc.journey || [];
-    let html = panelHeader(tr('Journey'), 'journey');
+    // Its toolbar toggle lives in the Present menu now, so the panel closes
+    // from its own header too.
+    let html = panelHeader(tr('Story'), 'journey').replace('</h3>', `<button id="journey-close" class="panel-toggle" type="button"${named(tr('Close story steps'))}>&times;</button></h3>`);
     steps.forEach((s, i) => {
       html += `<div class="journey-step" data-step="${escAttr(s.id)}">`
         + `<div class="step-head"><span class="step-num">${i + 1}</span>`
@@ -128,6 +131,10 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
       + '</div>';
     journeyPanel.innerHTML = html;
     bindCollapsible(journeyPanel, 'journey');
+    const close = document.getElementById('journey-close');
+    // Focus moves to Present after the press settles: a pointer press would
+    // otherwise drop it on the page once the panel (and the ×) is gone.
+    if (close) onPress(close, () => { document.getElementById('btn-journey').click(); setTimeout(() => document.getElementById('btn-present')?.focus(), 0); });
     onPress(document.getElementById('journey-add'), () => {
       addStep(store, currentCenter());
     });
@@ -359,10 +366,14 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     if (store.doc.journey?.[presentState.index]?.targets || store.doc.journey?.[presentState.index]?.stops) { presentShow(); return; }
     if (j !== presentedJourney) presentShow();
   }, { documentOnly: true });
-  return { openMoment(params) {
-    const moment = readStoryMoment(store.doc.journey || [], params);
-    if (!moment) return;
-    presentEnter({ index: moment.chapter, stop: moment.stop });
-  } };
+  return {
+    openMoment(params) {
+      const moment = readStoryMoment(store.doc.journey || [], params);
+      if (!moment) return;
+      presentEnter({ index: moment.chapter, stop: moment.stop });
+    },
+    // The Present menu's Present story row: the panel's Present button.
+    present: () => presentEnter(),
+  };
 
 }

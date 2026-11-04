@@ -1,4 +1,4 @@
-import { validationCoverage, reviewReadiness, coverageSummary, coverageScope } from '../validation-coverage.js';
+import { validationCoverage, reviewReadiness, coverageSummary } from '../validation-coverage.js';
 import { getTheme, themeBackground } from '../theme.js';
 import { checkLayout } from '../layout-checks.js';
 import { buildHTML } from '../html-export.js';
@@ -291,27 +291,13 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     const coverage = drcMode === 'layout' ? null : validationCoverage(store.doc);
     const readiness = coverage && reviewReadiness(store.doc, findings, coverage);
     let summary = '';
-    // On Design rules the coverage block only matters when the board has
-    // connections to assess; a sketch or threat model would otherwise open
-    // with a paragraph about zero interfaces. Review readiness always shows it.
-    if (coverage && (coverage.applicable || drcMode === 'readiness')) {
-      const missingRows = coverage.connections.map((c, i) => {
-        if (!c.missing.length) return '';
-        return `<div class="drc-row"><span class="msg">${esc(tr('Interface {id}: missing {fields}.', {
-          id: c.label, fields: c.missing.join(', '),
-        }))}</span><button data-coverage="${i}">${esc(tr('Select'))}</button></div>`;
-      }).join('');
-      const status = drcMode === 'readiness'
-        ? `<p><strong>${esc(readiness.ready ? tr('Ready for interface review') : tr('Not ready for interface review'))}</strong> — ${esc(tr('{count} blocking design findings.', { count: readiness.blockingFindings }))}</p>`
-        : '';
-      // Design rules keeps the one-line coverage count and points to Review
-      // readiness, where the per-connection gaps and the scope note live, so
-      // the rule findings are not pushed below the fold.
-      summary = drcMode === 'readiness'
-        ? `<div class="validation-coverage"><p>${esc(coverageSummary(coverage))}</p>
-        <p>${esc(coverageScope())}</p>${status}
-        ${!coverage.applicable ? `<p>${esc(tr('No applicable connections to assess.'))}</p>` : ''}${missingRows}</div>`
-        : `<div class="validation-coverage"><p>${esc(coverageSummary(coverage))} <button type="button" class="link-btn" data-goto-readiness>${esc(tr('Review readiness →'))}</button></p></div>`;
+    // The coverage line only matters when the board has connections to
+    // assess; a sketch or threat model would otherwise open with a paragraph
+    // about zero interfaces. It points to Review → Readiness, where the
+    // per-connection gaps and the scope note live (src/ui/readiness-view.js),
+    // so the rule findings are not pushed below the fold.
+    if (coverage?.applicable) {
+      summary = `<div class="validation-coverage"><p>${esc(coverageSummary(coverage))} <button type="button" class="link-btn" data-goto-readiness>${esc(tr('Review readiness →'))}</button></p></div>`;
     }
     const list = document.getElementById('drc-list');
     if (!findings.length) {
@@ -323,9 +309,10 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
         + `<button data-drc="${i}">${esc(tr('Select'))}</button>${fixable(f) ? `<button data-drc-fix="${i}">${esc(tr('Fix'))}</button>` : ''}</div>`
       )).join('');
     }
-    list.querySelector('[data-goto-readiness]')?.addEventListener('click', () => document.querySelector('[data-check-mode="readiness"]')?.click());
-    list.querySelectorAll('[data-coverage]').forEach(btn => {
-      btn.onclick = () => { store.setSelection(coverage.connections[Number(btn.dataset.coverage)].ids); drcDialog.close(); };
+    // Readiness lives in the Review dialog (src/ui/engineering-ui.js listens).
+    list.querySelector('[data-goto-readiness]')?.addEventListener('click', () => {
+      drcDialog.close();
+      document.dispatchEvent(new CustomEvent('schematica:open-review', { detail: { tab: 'readiness' } }));
     });
     list.querySelectorAll('[data-drc]').forEach((btn) => {
       btn.addEventListener('click', () => {

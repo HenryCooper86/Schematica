@@ -1,7 +1,7 @@
 const common = {
   zones: { z1: { label: '示例接口契约' } },
   journey: {
-    j2: { label: '检查声明', caption: '打开工程 → 接口，比较连接限制与两端能力，并阅读示例来源。' },
+    j2: { label: '检查声明', caption: '打开评审 → 接口，比较连接限制与两端能力，并阅读示例来源。' },
   },
 };
 const entries = [

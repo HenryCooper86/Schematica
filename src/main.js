@@ -32,7 +32,7 @@ import { initJourney } from './ui/journey-ui.js';
 import { initExamplesMenu } from './ui/examples-menu.js';
 import { initImport } from './ui/import-menu.js';
 import { initEmptyState } from './ui/empty-state.js';
-import { initToolbarMore } from './ui/toolbar-more.js';
+import { initToolbarMore, initPresentMenu } from './ui/toolbar-more.js';
 import { initKeepClear } from './ui/keep-clear.js';
 import { initReplay } from './ui/replay-ui.js';
 import { initRecording } from './ui/recording-ui.js';
@@ -79,7 +79,7 @@ window.addEventListener('focus', () => revisions.refresh().catch(() => {}));
 let persistence;
 try {
   persistence = conflictStorage(storage, { getDoc: () => navigation.rootDoc(), revisions, key: projects.key(),
-    onConflict: () => { showSaveState(); toast(tr('Another tab changed this board. Open Engineering to choose which version to keep.'), {
+    onConflict: () => { showSaveState(); toast(tr('Another tab changed this board. Open Review to choose which version to keep.'), {
       action: { label: tr('Review versions'), run: () => engineeringUI?.openRevisions() },
     }); } });
 } catch { persistence = conflictStorage(null, { getDoc: () => navigation.rootDoc(), revisions, key: projects.key(), onConflict: () => {} }); }
@@ -276,7 +276,9 @@ projectsUI = initProjects({ projects, store, navigation, revisions, autosave, en
   getSaveFeedback, save: () => dialogs.saveJSON() });
 // Run after the project registry has recorded the downloaded file.
 document.addEventListener('schematica:board-saved', showSaveState);
-const recorder = initRecording({ svg, store });
+// The Present button carries the live recording timer (see initPresentMenu).
+let presentMenu = null;
+const recorder = initRecording({ svg, store, onStatus: (s) => presentMenu?.recording(s) });
 const journeyUI = initJourney({ svg, store, tools, render, recorder, propsPanel });
 initExamplesMenu({ store });
 const importer = initImport({ store, storage, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
@@ -288,7 +290,9 @@ initAssistant({ store, tools, render, svg, library, settings: aiSettings, import
 // Wires the More menu that index.html ships with its buttons already inside.
 initToolbarMore();
 initKeepClear({ svg, store, tools, render });
-initReplay({ store, tools, render, svg });
+const replayUI = initReplay({ store, tools, render, svg });
+// The Present menu ships in index.html with the story and Rec buttons inside.
+presentMenu = initPresentMenu({ store, story: journeyUI, replay: replayUI });
 
 initLanguageSwitch(document.getElementById('btn-lang'));
 // Flag tooltips are drawn into the SVG, so the canvas redraws on a switch.

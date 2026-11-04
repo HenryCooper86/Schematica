@@ -344,7 +344,7 @@ export function deserialize(text, { depth = 0 } = {}) {
     const legacy = v && Number.isFinite(v.x) && Number.isFinite(v.y);
     if (!s || !validId(s.id) || seen.has(s.id) || !v
       || !Number.isFinite(v.zoom) || (!modern && !legacy)) {
-      warnings.push(tr('Dropped a journey step with a bad id or view.'));
+      warnings.push(tr('Dropped a story step with a bad id or view.'));
       continue;
     }
     seen.add(s.id);

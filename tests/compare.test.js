@@ -31,7 +31,7 @@ test('journey reordering is detected without treating node array order as a chan
 test('the journey-order row is labelled in the interface language', () => {
   initI18n({ storage: null });
   const a=fixture(); a.journey=[{id:'j1',label:'A'},{id:'j2',label:'B'}]; const b=structuredClone(a); b.journey.reverse();
-  assert.equal(compareBoards(a,b).changes[0].label,'Journey');
+  assert.equal(compareBoards(a,b).changes[0].label,'Story');
   setLang('zh');
   try { assert.equal(compareBoards(a,b).changes[0].label,'导览'); } finally { setLang('en'); }
 });

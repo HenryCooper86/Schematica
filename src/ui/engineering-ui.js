@@ -10,6 +10,7 @@ import { reuseInterfaceFields } from '../interface-workbench.js';
 import { mountInterfaceGuide } from './interface-guide.js';
 import { renderChangePreview } from './change-preview.js';
 import { coverageSummary } from '../validation-coverage.js';
+import { mountReadiness } from './readiness-view.js';
 import { impactAnalysis, proposePartChange } from '../impact.js';
 import { impactSummary } from './impact-summary.js';
 import { nodePart } from '../rdk/profiles.js';
@@ -26,10 +27,12 @@ import { tr, fmtDate, onLanguageChange } from '../i18n.js';
 export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools }) {
   // The button ships in index.html after BOM so the first paint has it.
   const button = document.getElementById('btn-engineering');
-  const labelButton = () => { button.title = tr('Engineering'); button.setAttribute('aria-label', tr('Engineering')); };
+  // Review gathers everything a reviewer reads or hands on: readiness, the
+  // review package, the technical report and the records behind them.
+  const labelButton = () => { button.title = tr('Review'); button.setAttribute('aria-label', tr('Review')); };
   const dialog = document.createElement('dialog'); dialog.id = 'engineering-dialog';
   dialog.setAttribute('aria-labelledby', 'engineering-heading'); document.body.append(dialog);
-  let tab = 'revisions', selected = null, baseline = null, reuseTargets = new Set(), reusePreview = null;
+  let tab = 'readiness', selected = null, baseline = null, reuseTargets = new Set(), reusePreview = null;
   let reportDispose = null, submittingForm = null, painting = false, generation = store.generation;
   const drafts = createFormDrafts(paint), selections = new Map();
   const scopeKey = () => JSON.stringify(navigation.path());
@@ -43,12 +46,14 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
   window.addEventListener('beforeunload', event => {
     if (drafts.hasChanges()) { event.preventDefault(); event.returnValue = ''; }
   });
-  const labels = () => ({ revisions: tr('Revisions'), interfaces: tr('Interfaces'), requirements: tr('Requirements'), decisions: tr('Decisions'),
+  const labels = () => ({ readiness: tr('Readiness'), revisions: tr('Revisions'), interfaces: tr('Interfaces'), requirements: tr('Requirements'), decisions: tr('Decisions'),
     impact: tr('Change impact'), budgets: tr('Budget assumptions'), subsystems: tr('Subsystems'), report: tr('Technical report'), review: tr('Review package'), interchange: tr('Import and export'), views: tr('Saved views'), comments: tr('Review comments'), matrix: tr('Verification matrix') });
-  // Five sections cover everyday work; the formal systems-engineering
-  // records sit behind "Advanced", which stays open while one of them is
-  // showing (a walkthrough or a requirement link can jump straight there).
-  const CORE_TABS = ['revisions', 'interfaces', 'review', 'report', 'interchange'];
+  // Six sections cover everyday work, in the order a reviewer needs them:
+  // is it ready, the package, the report, then the records behind them. The
+  // formal systems-engineering records sit behind "Advanced", which stays
+  // open while one of them is showing (a walkthrough or a requirement link
+  // can jump straight there).
+  const CORE_TABS = ['readiness', 'review', 'report', 'interfaces', 'revisions', 'interchange'];
   const ADVANCED_KEY = 'schematica.engineering.advanced';
   let advancedOpen = false;
   try { advancedOpen = localStorage.getItem(ADVANCED_KEY) === '1'; } catch { /* storage unavailable */ }
@@ -82,8 +87,8 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
     labelButton();
     const names = labels();
     dialog.dataset.section = tab;
-    dialog.innerHTML = `<header><h2 id="engineering-heading">${esc(tr('Engineering'))}</h2><button data-action="close">${esc(tr('Close'))}</button></header>
-      <nav aria-label="${esc(tr('Engineering sections'))}">${tabButtons(names)}</nav>
+    dialog.innerHTML = `<header><h2 id="engineering-heading">${esc(tr('Review'))}</h2><button data-action="close">${esc(tr('Close'))}</button></header>
+      <nav aria-label="${esc(tr('Review sections'))}">${tabButtons(names)}</nav>
       <p>${esc(store.doc.title)}${navigation.depth() ? ' · ' + esc(tr('Expanded subsystem')) : ''}</p><section id="engineering-body"></section>`;
     const body = dialog.querySelector('section');
     const actions = { retry: async () => { await revisions.retry(); flush(); paint(); }, close: () => dialog.close(),
@@ -91,13 +96,20 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
         const showing = dialog.querySelector('.eng-advanced')?.getAttribute('aria-expanded') === 'true';
         advancedOpen = !showing;
         try { localStorage.setItem(ADVANCED_KEY, advancedOpen ? '1' : '0'); } catch { /* storage unavailable */ }
-        // Closing the group while one of its sections shows returns to Revisions.
-        if (!advancedOpen && !CORE_TABS.includes(tab)) chooseTab('revisions');
+        // Closing the group while one of its sections shows returns to Readiness.
+        if (!advancedOpen && !CORE_TABS.includes(tab)) chooseTab('readiness');
         paint();
         dialog.querySelector('.eng-advanced')?.focus();
       } };
     let formHandler;
-    if (tab === 'revisions') {
+    if (tab === 'readiness') {
+      // The same view Check's coverage line links to; Select shows the
+      // connection on the board, Design rules opens Check on its findings.
+      mountReadiness(body, store.doc, {
+        onSelect: ids => { store.setSelection(ids); dialog.close(); },
+        onDesignRules: () => { dialog.close(); document.getElementById('btn-check')?.click(); },
+      });
+    } else if (tab === 'revisions') {
       const conflict = persistence.pending();
       body.innerHTML = (conflict ? `<aside role="alert"><p>${esc(tr('Another tab changed this board. Both versions are kept in revisions.'))}</p>${act('keep', tr('Keep this version'))}${conflict.doc ? act('remote', tr('Open other version')) : ''}</aside>` : '')
         + `<form>${input('label', tr('Revision name'), navigation.rootDoc().title)}${submit(tr('Save revision'))}</form>`
@@ -299,7 +311,10 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
   dialog.addEventListener('close', () => { if (dialog.open) return; reportDispose?.(); reportDispose = null; });
   onLanguageChange(() => { labelButton(); if (dialog.open) paint(); });
   labelButton();
-  return { confirmDiscardDrafts: () => !drafts.hasChanges() || confirm(tr('Discard unsaved Engineering drafts and open another board?')), openTab(next, { id, field } = {}) { chooseTab(next, id); reuseTargets.clear(); reusePreview = null; paint(); openModal(dialog);
+  const openTab = (next, id) => { chooseTab(next, id); reuseTargets.clear(); reusePreview = null; paint(); openModal(dialog); };
+  // Check's "Review readiness →" link and anything else that names a section.
+  document.addEventListener('schematica:open-review', e => openTab(e.detail?.tab || 'readiness'));
+  return { confirmDiscardDrafts: () => !drafts.hasChanges() || confirm(tr('Discard unsaved drafts in Review and open another board?')), openTab(next, { id, field } = {}) { openTab(next, id);
       // A worklist can land on the exact control that settles its item.
       const control = field && dialog.querySelector(`[name="${field}"]`);
       if (control) { control.scrollIntoView({ block: 'center' }); control.focus({ preventScroll: true }); } }, openRevisions() { chooseTab('revisions'); paint(); openModal(dialog); } };

@@ -21,7 +21,7 @@ Chinese. Many toolbar buttons use icons: hover over one to read its name.
 | Left palette | Search for parts, load the first-project guide, connect ports and open team reviews |
 | Center canvas | Arrange parts and draw their connections |
 | Right properties panel | Edit the currently selected part, wire, note or group |
-| Engineering button | Open revisions, interface declarations, requirements and review packages; its icon is beside BOM |
+| Review button | Beside BOM. Opens on **Readiness** (is the board ready for an interface review?), then the review package, technical report, interface declarations and revisions |
 
 Press **F** to fit the diagram. If the palette is hidden, press **B**. If the
 right panels are hidden, press **P**. Click outside a text field before using
@@ -62,7 +62,7 @@ incompatible. The check makes that difference visible.
 2. Choose **Repair UART interface** in the first-project guide.
 3. In the interface form, find **To endpoint capabilities**.
 4. Change that section's **Bandwidth (bit/s)** from `9600` to `115200`.
-5. Choose **Save interface**, then close the Engineering dialog.
+5. Choose **Save interface**, then close the Review dialog.
 6. Choose **Run checks** again.
 
 The guide should return to **Ready for interface review**. In a real design,
@@ -88,7 +88,7 @@ becomes incomplete again. Undo once more to restore the original contract before
 the mismatch was introduced. Exporting the review did not add an undo step.
 
 To recover the board you had before the tutorial, choose **Review versions** in
-the guide, or **Engineering → Revisions**. Find the recovery snapshot with your
+the guide, or **Review → Revisions**. Find the recovery snapshot with your
 previous board's title and choose **Restore**. You can also use **Open** (the upload icon beside **Save**) to load
 the `.schematica.json` file you saved at the start.
 
