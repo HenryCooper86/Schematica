@@ -249,7 +249,7 @@ export default {
     nodes: {
       n1: { label: '车载蓄电池' },
       n2: { label: '保险丝盒' },
-      n3: { label: 'ADAS 控制器', notes: '地平线征程 6M 域控制器（80 TOPS，100K DMIPS，BPU Nash）：基于摄像头与雷达融合的高速 NOA 和城区通勤 NOA。' },
+      n3: { label: 'ADAS 控制器', notes: '地平线征程 6M 域控制器（128 TOPS，137K DMIPS，BPU Nash）：基于摄像头与雷达融合的高速与城区 NOA。' },
       n4: { label: '前视摄像头' },
       n5: { label: '左侧摄像头' },
       n6: { label: '右侧摄像头' },
@@ -265,7 +265,7 @@ export default {
     notes: { t1: '征程 6M 运行高速与城区通勤 NOA。座舱由征程 6B 运行驾驶员监测。' },
     journey: {
       j1: { label: '传感器', caption: '四路 GMSL2 摄像头和一个 77 GHz 雷达接入控制器；摄像头通过同轴线取电。' },
-      j2: { label: '计算', caption: '征程 6M 域控制器（80 TOPS，BPU Nash）融合摄像头与雷达，实现高速与城区通勤 NOA。' },
+      j2: { label: '计算', caption: '征程 6M 域控制器（128 TOPS，BPU Nash）融合摄像头与雷达，实现高速与城区 NOA。' },
       j3: { label: '车载网络', caption: 'T1 以太网交换机连接控制器、网关和座舱 SoC；网关将 CAN FD 桥接到 OBD-II 接口。' },
     },
     wires: { w8: '雷达', w12: '整车 CAN FD' },

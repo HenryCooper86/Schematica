@@ -1357,10 +1357,10 @@ export default {
   'Show the right panels (P)': '显示右侧面板 (P)',
   // ---- vendor preset notes (PRESETS[kind][i].notes) ----
   'Raspberry Pi 5: BCM2712; 2x MIPI CSI/DSI, GbE, USB 3, 40-pin header.': 'Raspberry Pi 5：BCM2712；2 路 MIPI CSI/DSI、千兆以太网、USB 3、40 针排针。',
-  'NVIDIA Jetson Orin Nano: up to 40 TOPS; 2x MIPI CSI, GbE, USB 3, 40-pin header.': 'NVIDIA Jetson Orin Nano：最高 40 TOPS；2 路 MIPI CSI、千兆以太网、USB 3、40 针排针。',
+  'NVIDIA Jetson Orin Nano developer kit: up to 40 TOPS; 19V DC barrel input (9-20V accepted); 2x MIPI CSI, GbE, USB 3, 40-pin header.': 'NVIDIA Jetson Orin Nano 开发者套件：最高 40 TOPS；19V 直流圆口输入（可接受 9-20V）；2 路 MIPI CSI、千兆以太网、USB 3、40 针排针。',
   'Horizon Journey 6P: 560 TOPS (effective, 1/2 sparsity), 410K CPU DMIPS, BPU Nash; flagship for full-scenario assisted driving (Horizon SuperDrive). ASIL-B(D) compute, ASIL-D MCU.': '地平线征程 6P：560 TOPS（等效，1/2 稀疏）、410K CPU DMIPS、BPU Nash；全场景辅助驾驶旗舰（地平线 SuperDrive）。ASIL-B(D) 计算，ASIL-D MCU。',
-  'Horizon Journey 6M: 80 TOPS (6E/M tier), 100K CPU DMIPS, BPU Nash; highway NOA and urban commute NOA, passive-cooled domain controllers.': '地平线征程 6M：80 TOPS（6E/M 档）、100K CPU DMIPS、BPU Nash；高速 NOA 与城区通勤 NOA，被动散热域控制器。',
-  'Horizon Journey 6E: 80 TOPS (6E/M tier), 100K CPU DMIPS, BPU Nash; highway NOA and urban commute NOA with a lean sensor set.': '地平线征程 6E：80 TOPS（6E/M 档）、100K CPU DMIPS、BPU Nash；精简传感器配置下的高速 NOA 与城区通勤 NOA。',
+  'Horizon Journey 6M: 128 TOPS, 137K CPU DMIPS, BPU Nash; mass-market urban assisted driving (urban NOA).': '地平线征程 6M：128 TOPS、137K CPU DMIPS、BPU Nash；面向大众市场的城区辅助驾驶（城区 NOA）。',
+  'Horizon Journey 6E: 80 TOPS, 100K CPU DMIPS, BPU Nash; highway NOA.': '地平线征程 6E：80 TOPS、100K CPU DMIPS、BPU Nash；高速 NOA。',
   'Horizon Journey 6B: 10+ TOPS, 20K+ CPU DMIPS, BPU Nash; entry-level all-in-one ADAS active safety, driver monitoring, or parking (Horizon Mono 6).': '地平线征程 6B：10+ TOPS、20K+ CPU DMIPS、BPU Nash；入门级一体机 ADAS 主动安全、驾驶员监测或泊车（地平线 Mono 6）。',
   'Horizon Journey 5: 128 TOPS, BPU Bayes; up to 16 HD cameras with multiple 4K streams; urban assisted driving with perception fusion, prediction, and planning.': '地平线征程 5：128 TOPS、BPU Bayes；最多 16 路高清摄像头及多路 4K 视频流；具备感知融合、预测与规划的城区辅助驾驶。',
   'Horizon Journey 3: 5 TOPS, BPU Bernoulli, 2.5W; up to 6 HD cameras and a single 4K stream; 8MP front-view NOA and driving-plus-parking controllers (Horizon Mono 3).': '地平线征程 3：5 TOPS、BPU Bernoulli、2.5W；最多 6 路高清摄像头与一路 4K 视频流；8MP 前视 NOA 及行泊一体控制器（地平线 Mono 3）。',

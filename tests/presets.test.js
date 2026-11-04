@@ -32,7 +32,7 @@ test('D-Robotics kits live under the AI SBC; Horizon chips and stacks under the 
     assert.match(names('adas'), new RegExp(tier), tier);
   }
   assert.ok(!/Pilot/.test(names('adas')), 'only products on the current Horizon site');
-  assert.match(presetPatch({ kind: 'autosoc', rail: '', notes: '' }, 'Journey 6M').notes, /80 TOPS/, 'vendor figure for the 6E/M tier');
+  assert.match(presetPatch({ kind: 'autosoc', rail: '', notes: '' }, 'Journey 6M').notes, /128 TOPS/, 'Horizon publishes 128 TOPS for the 6M');
   assert.deepEqual(presetsFor('battery'), [], 'kinds without presets get an empty list');
 });
 
