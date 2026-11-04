@@ -23,6 +23,7 @@ import { runPresentationChecks } from './presentation.mjs';
 import { runAdoptionChecks } from './adoption.mjs';
 import { runExploreChecks } from './explore.mjs';
 import { runReplayChecks } from './replay.mjs';
+import { runBoardModeChecks } from './board-mode.mjs';
 import { runStudyChecks } from './study.mjs';
 // Browser smoke test: serves the repo, drives a headless Chrome over the
 // DevTools Protocol, and checks the interactions unit tests cannot reach
@@ -1559,6 +1560,7 @@ try {
     await runKiCadChecks({ js, check, manifest: JSON.parse(readFileSync(process.env.KICAD_MANIFEST, 'utf8')) });
   }
   await runReplayChecks({ js, key, check, sleep, loadBoard });
+  await runBoardModeChecks({ js, check, sleep, loadBoard });
   await loadBoard(weather);
   await runAdoptionChecks({ js, key, check, sleep });
   // Adoption ends in an exported offline viewer; return to the editor for subsequent workflows.

@@ -1069,6 +1069,11 @@ export const EXAMPLES = [
 
 attachExampleStories(EXAMPLES);
 
+// Each example opens in the mode of its menu group (see board-mode.js), so
+// the palette leads with the parts the board is drawn from.
+const GROUP_MODES = { Embedded: 'hardware', Vehicle: 'hardware', Network: 'network', Security: 'security' };
+for (const ex of EXAMPLES) if (GROUP_MODES[ex.group] && !ex.doc.mode) ex.doc.mode = GROUP_MODES[ex.group];
+
 // The example as the interface language shows it. English (or any language
 // without an overlay) is the example itself; Chinese is a deep copy with the
 // overlay's text applied — including wire labels, of which the overlay

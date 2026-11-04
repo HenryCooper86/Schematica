@@ -1,5 +1,6 @@
 // What the model reads: the board as one line per item, ids first, and the
 // palette catalogue (Task 11). Both are plain text a person can read too.
+import { MODES } from '../board-mode.js';
 import { rdkProfile, referenceText } from '../rdk/guide.js';
 import { PARTS, CATEGORIES } from '../palette.js';
 import { partOf } from '../custom.js';
@@ -66,6 +67,8 @@ function zoneLine(doc, z) {
 
 export function boardText(doc, { selection = [], findings = [] } = {}) {
   const lines = [`board ${quote(doc.title)}`];
+  // A mode the user chose tells the model which part of the catalogue to use.
+  if (MODES.includes(doc.mode)) lines.push(`mode ${doc.mode}`);
   if (doc.engineering) lines.push(`Engineering records (preserve unless explicitly changed): ${JSON.stringify(doc.engineering)}`);
   for (const z of doc.zones) lines.push(zoneLine(doc, z));
   for (const n of doc.nodes) lines.push(nodeLine(doc, n));

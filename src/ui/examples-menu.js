@@ -1,5 +1,6 @@
 // The Examples dropdown: loads a built-in board after confirming.
 import { EXAMPLES, EXAMPLE_GROUPS, localizedExample } from '../examples.js';
+import { boardMode, orderExampleGroups } from '../board-mode.js';
 import { serialize, deserialize } from '../serialize.js';
 import { toast, escAttr } from './press.js';
 import { tr, trd, getLang } from '../i18n.js';
@@ -31,7 +32,7 @@ export function initExamplesMenu({ store }) {
     // The guided walkthrough opens the First project panel, which loads its
     // own starter boards; it sits above the example groups.
     menu.innerHTML = `<button id="examples-guide" data-guide="1"><span class="example-name">${escAttr(tr('Guided walkthrough'))}</span> <small>${escAttr(tr('Start here'))}</small></button>`
-      + EXAMPLE_GROUPS.map((group) => `<div class="menu-group">${escAttr(trd(group))}</div>`
+      + orderExampleGroups(EXAMPLE_GROUPS, boardMode(store.doc).mode).map((group) => `<div class="menu-group">${escAttr(trd(group))}</div>`
       + shown.filter((ex) => ex.group === group).map((ex) => `<button data-example="${escAttr(ex.id)}"><span class="example-name">${escAttr(ex.name)}</span>${ex.doc.journey.some(s => s.stops?.length) ? ` <small>${escAttr(tr('Guided story'))}</small>` : ''}</button>`).join('')).join('');
     const r = btn.getBoundingClientRect();
     menu.hidden = false;

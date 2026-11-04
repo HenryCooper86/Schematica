@@ -5,6 +5,7 @@
 // categories are folded and what was placed recently are remembered per
 // browser.
 import { CATEGORIES, PARTS, getPart } from '../palette.js';
+import { MODES, modeLabel, modeHint, boardMode, setBoardMode, orderCategories } from '../board-mode.js';
 import { PART_HELP } from '../guide-parts.js';
 import { partOf } from '../custom.js';
 import { addNode } from '../state.js';
@@ -327,8 +328,66 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
     }
   }
 
+  // ---- Board mode ----
+  // The mode's categories lead; the rest fold behind one "Other parts"
+  // heading (folded each time the mode changes, never remembered). A search
+  // ignores the fold so every match stays reachable.
+  const otherHead = document.createElement('h3');
+  otherHead.className = 'other-parts';
+  const otherBtn = document.createElement('button');
+  otherBtn.type = 'button';
+  otherBtn.className = 'cat-toggle';
+  otherHead.appendChild(otherBtn);
+  let otherFolded = true, shownMode;
+  const relabelOther = () => { otherBtn.textContent = tr('Other parts'); };
+  relabelOther();
+  otherBtn.addEventListener('click', () => {
+    otherFolded = !otherFolded;
+    paintOther();
+    applySearch();
+  });
+  function paintOther() {
+    otherHead.classList.toggle('collapsed', otherFolded);
+    otherBtn.setAttribute('aria-expanded', String(!otherFolded));
+  }
+  const modeButtons = [...document.querySelectorAll('#mode-switch [data-mode]')];
+  function applyMode() {
+    const { mode, chosen } = boardMode(store.doc);
+    for (const b of modeButtons) {
+      const on = b.dataset.mode === mode;
+      b.setAttribute('aria-pressed', String(on && chosen));
+      b.classList.toggle('inferred', on && !chosen);
+      b.textContent = modeLabel(b.dataset.mode);
+      b.title = on && chosen
+        ? tr('{hint}. Click again to let the board pick its mode from its parts.', { hint: modeHint(b.dataset.mode) })
+        : on ? tr('{hint}. Picked from the parts on this board.', { hint: modeHint(b.dataset.mode) })
+          : modeHint(b.dataset.mode);
+    }
+    if (mode === shownMode) return;
+    shownMode = mode;
+    const byId = new Map(groups.map((g) => [g.cat.id, g]));
+    const { lead, rest } = orderCategories(CATEGORIES, mode);
+    for (const c of lead) { const g = byId.get(c.id); g.rest = false; palette.append(g.h, g.box); }
+    if (rest.length) palette.append(otherHead);
+    else otherHead.remove();
+    for (const c of rest) { const g = byId.get(c.id); g.rest = true; palette.append(g.h, g.box); }
+    otherFolded = true;
+    paintOther();
+    applySearch();
+  }
+  for (const b of modeButtons) {
+    if (!MODES.includes(b.dataset.mode)) continue;
+    b.addEventListener('click', () => {
+      const { mode, chosen } = boardMode(store.doc);
+      setBoardMode(store, chosen && mode === b.dataset.mode ? null : b.dataset.mode);
+    });
+  }
+  store.subscribe(applyMode, { documentOnly: true });
+
   onLanguageChange(() => {
     relabelHeader();
+    relabelOther();
+    applyMode();
     recentHead.textContent = tr('Recent');
     for (const el of recentGrid.children) relabelTile(el, PARTS[el.dataset.kind]);
     for (const g of groups) {
@@ -352,9 +411,11 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
         el.hidden = !on;
         if (on) shown += 1;
       }
-      g.h.hidden = hits ? shown === 0 : false;
-      g.box.hidden = hits ? shown === 0 : g.collapsed;
+      const folded = !!g.rest && otherFolded;
+      g.h.hidden = hits ? shown === 0 : folded;
+      g.box.hidden = hits ? shown === 0 : g.collapsed || folded;
     }
+    otherHead.hidden = !!q;
     const tHits = q ? new Set(filterTemplates(q, library.list()).map((t) => t.id)) : null;
     let shownMine = 0;
     for (const el of myGrid.children) {
@@ -375,6 +436,7 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
   }
   search.addEventListener('input', applySearch);
   renderMine();
+  applyMode();
 
   // ---- Drop onto the canvas ----
   svg.addEventListener('dragover', (e) => e.preventDefault());

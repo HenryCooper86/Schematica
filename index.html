@@ -46,6 +46,7 @@
   <link rel="modulepreload" href="src/blueprint.js">
   <link rel="modulepreload" href="src/journey.js">
   <link rel="modulepreload" href="src/incident-data.js">
+  <link rel="modulepreload" href="src/board-mode.js">
   <link rel="modulepreload" href="src/revision-db.js">
   <link rel="modulepreload" href="src/projects.js">
   <link rel="modulepreload" href="src/ui/projects-ui.js">
@@ -309,6 +310,11 @@
       </div>
     </header>
     <aside id="palette">
+      <div id="mode-switch" role="group" aria-label="Board mode">
+        <button type="button" data-mode="hardware" aria-pressed="false">Hardware</button>
+        <button type="button" data-mode="network" aria-pressed="false">Network</button>
+        <button type="button" data-mode="security" aria-pressed="false">Security</button>
+      </div>
       <input id="palette-search" type="search" placeholder="Search parts, buses, vendors" spellcheck="false" aria-label="Search parts">
     </aside>
     <main id="canvas-wrap">

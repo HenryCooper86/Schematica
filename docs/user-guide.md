@@ -22,6 +22,26 @@ The instructions use English button names. Toolbar icons show their names on hov
 
 ## Build and edit a board
 
+### Choose what kind of board it is
+
+An empty board asks **What are you drawing?** Choose **Hardware** (boards,
+sensors, buses and power), **Network** (sites, segments, firewalls and hosts)
+or **Security** (CVEs, incidents and threat models). The same switch sits above
+the palette search, so you can change it at any time.
+
+The mode only changes what comes first. The palette leads with that kind of
+part and folds the rest under **Other parts**; a search always covers every
+part. A security board always offers Disposition and Condition in Properties,
+and the Check dialog's **Power** tab hides on network and security boards that
+have no power wires. Every part and every check stays available in any mode.
+
+A board that never chose a mode follows its parts: a threat, or a part marked
+with a disposition or condition, makes it a security board, and otherwise the
+larger group of hardware or network parts decides. The switch shows that
+automatic choice with a dashed outline. Choosing a mode is saved with the board
+and can be undone; click the chosen mode again to hand the choice back to the
+board. Example boards open in the mode of their Examples group.
+
 ### Make a small controller-and-sensor sketch
 
 1. Choose **New project** (the page-with-plus icon in the toolbar). Your current

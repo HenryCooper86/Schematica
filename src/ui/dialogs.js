@@ -11,6 +11,7 @@ import { encodeGIF } from '../gif.js';
 import { LOOP_MS, bakeFrame, esc } from '../render.js';
 import { buildBOM, bomCSV, bomMarkdown, bomHeaders, bomTotalMa, bomSummary } from '../bom.js';
 import { formatCurrent, formatCapacity, formatHours, powerSummary } from '../power.js';
+import { showsPower } from '../board-mode.js';
 import { checkDoc, NEEDS_AUTHOR } from '../drc.js';
 import { encodeShare } from '../share.js';
 import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel } from './press.js';
@@ -347,7 +348,10 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
   document.getElementById('btn-check').addEventListener('click', () => {
     let blocking = false;
     try { blocking = checkDoc(store.doc).some((f) => f.level !== 'info'); } catch { blocking = false; }
+    const powerTab = document.querySelector('[data-check-mode=power]');
+    if (powerTab) powerTab.hidden = !showsPower(store.doc);
     if (blocking && drcMode !== 'design') chooseCheckMode('design');
+    else if (drcMode === 'power' && powerTab?.hidden) chooseCheckMode('design');
     else renderDRC();
     openModal(drcDialog);
   });

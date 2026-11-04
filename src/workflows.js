@@ -40,7 +40,12 @@ function designValue(value, container = '') {
       .filter(([k, v]) => k !== "engineering" || Object.keys(v || {}).length),
   );
 }
-export const designFingerprint = (doc) => fingerprint(designValue(doc));
+// The board mode is a viewing lens (board-mode.js), not part of the design,
+// so choosing one never makes a review stale.
+export const designFingerprint = (doc) => {
+  const { mode: _mode, ...design } = doc;
+  return fingerprint(designValue(design));
+};
 export function requirementFingerprint(doc, record) {
   const targets = new Set(record.targets);
   const wires = doc.wires.filter(

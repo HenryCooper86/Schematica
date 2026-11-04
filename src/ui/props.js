@@ -161,6 +161,7 @@ const showsAddress = (part, item) => !!String(item.addr ?? '').trim() || part.po
 const HARDWARE_CATEGORIES = new Set(['compute', 'sensors', 'actuators', 'power', 'connectivity', 'robotics', 'automotive', 'misc']);
 function showsSecurity(part, item, doc) {
   if (item.disposition || item.condition) return true;
+  if (doc?.mode === 'security') return true;
   if (!HARDWARE_CATEGORIES.has(part.category)) return true;
   return (doc?.nodes || []).some((n) => n.disposition || n.condition || partOf(n).threat);
 }

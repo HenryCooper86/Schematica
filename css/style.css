@@ -215,6 +215,37 @@ html[data-theme="light"] #more-menu { background: #fff; box-shadow: 0 12px 32px 
   font-family: inherit;
 }
 #palette-search:focus { outline: none; border-color: var(--accent); }
+/* Board mode: a three-way switch above the search. An inferred mode shows
+   with a dashed edge until the board chooses one. */
+#mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 2px;
+  background: var(--bg0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#mode-switch button {
+  min-width: 0;
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mode-switch button:hover { color: var(--text); }
+#mode-switch button[aria-pressed="true"] { background: var(--bg2); color: var(--text); border-color: var(--line); }
+#mode-switch button.inferred { background: none; border-style: dashed; border-color: var(--line); color: var(--text); }
+#mode-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#palette h3.other-parts { margin-top: 20px; }
 #palette-search::placeholder { color: var(--faint); }
 #palette-search::-webkit-search-cancel-button { filter: invert(0.6); }
 #palette h3.collapsed { opacity: 0.6; }
@@ -340,6 +371,17 @@ g.node:hover .ports,
 }
 .empty-actions button:hover { border-color: var(--accent); color: var(--accent); }
 .empty-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.empty-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 14px; }
+.empty-modes button {
+  pointer-events: auto; display: flex; flex-direction: column; gap: 3px; text-align: left;
+  background: var(--bg2); border: 1px solid var(--line2); color: var(--text);
+  border-radius: 10px; padding: 10px 12px; font: inherit; cursor: pointer;
+}
+.empty-modes b { font-size: 13px; font-weight: 600; }
+.empty-modes span { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.empty-modes button:hover { border-color: var(--accent); }
+.empty-modes button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+.empty-modes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #app.presenting #empty-state { display: none; }
 
 #hintbar {

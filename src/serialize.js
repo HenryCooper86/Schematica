@@ -4,6 +4,7 @@ import { normalizeInterfacePorts } from './interface-checks.js';
 import { normalizeSpec, normalizeBudget, normalizeEngineering } from './engineering.js';
 import { normalizeTargets, normalizeStops } from './journey.js';
 import { normalizeIncident } from './incident-data.js';
+import { validMode } from './board-mode.js';
 import { knownPorts } from './rdk/profiles.js';
 import { BUSES, DEFAULT_BUS } from './buses.js';
 import { PARTS, DISPOSITIONS, CONDITIONS, PORT_ALIASES, KIND_ALIASES } from './palette.js';
@@ -367,6 +368,10 @@ export function deserialize(text, { depth = 0 } = {}) {
 
   if (clampedText) warnings.push(tr('Clamped {n} over-long text field(s) to {max} characters.', { n: clampedText, max: MAX_TEXT }));
   if (clampedCoord) warnings.push(tr('Clamped {n} out-of-range position(s) or size(s).', { n: clampedCoord }));
+  if (raw.mode != null) {
+    if (validMode(raw.mode)) doc.mode = raw.mode;
+    else warnings.push(tr('Ignored an unknown board mode.'));
+  }
   if (raw.blueprint != null) {
     try { doc.blueprint = validateBlueprint(raw.blueprint); }
     catch { warnings.push(tr('Dropped an invalid Blueprint.')); }
