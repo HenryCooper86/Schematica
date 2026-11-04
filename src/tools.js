@@ -292,7 +292,15 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       }
     }
 
-    const itemEl = e.target.closest('[data-type]');
+    let itemEl = e.target.closest('[data-type]');
+    // A wide transparent wire hit path must not steal a visible label from
+    // another wire where their routes cross.
+    if (itemEl?.dataset.type === 'wire' && e.target.tagName === 'path') {
+      const label = document.elementsFromPoint(e.clientX, e.clientY).find(el =>
+        svg.contains(el) && el.matches('[data-edit="label"], rect[data-detail="context"]')
+        && el.closest('[data-type]')?.dataset.type === 'wire');
+      if (label) itemEl = label.closest('[data-type]');
+    }
     if (itemEl) {
       const id = itemEl.dataset.id;
       // Two quick shift-clicks are two selection toggles, not a rename.

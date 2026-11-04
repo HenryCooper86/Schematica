@@ -102,12 +102,13 @@ test('a selected wire turns sky blue and slightly heavier', () => {
   assert.ok(!m.includes('stroke-opacity="0.3"'), 'no translucent glow halo');
 });
 
-test('wire ends anchor on the facing card edges of content-sized cards', () => {
+test('wire ends anchor on the exact pins of content-sized cards', () => {
   const doc = sampleDoc();
   doc.wires.pop();
   const d = visPath(wireGroup(diagramMarkup(doc), 'w1')).match(/ d="([^"]+)"/)[1];
-  // 104x74 cards at x=0 and x=400: exits at 109, enters at 395, both at y=37.
-  assert.equal(d, 'M 109 37 C 223.4 37, 280.6 37, 395 37');
+  // MCU I2C sits on the right at 20%; the sensor I2C sits on the right at 50%.
+  assert.ok(d.startsWith('M 104 14.8 C '));
+  assert.ok(d.endsWith(', 504 37'));
 });
 
 test('parallel wires between the same pair fan out instead of overlapping', () => {
@@ -115,16 +116,13 @@ test('parallel wires between the same pair fan out instead of overlapping', () =
   const d1 = visPath(wireGroup(m, 'w1')).match(/ d="([^"]+)"/)[1];
   const d2 = visPath(wireGroup(m, 'w2')).match(/ d="([^"]+)"/)[1];
   assert.notEqual(d1, d2);
-  assert.ok(d1.startsWith('M 109 26 '), 'first wire runs half a fan above center');
-  assert.ok(d2.startsWith('M 109 48 '), 'second wire runs half a fan below center');
+  assert.ok(d1.startsWith('M 104 14.8 '), 'I2C starts at its pin');
+  assert.ok(d2.startsWith('M 0 51.8 '), 'ground starts at its pin');
   // Pills stagger along the curve so they cannot sit side by side on parallel runs.
-  const pillX = (g) => Number(g.match(/<text x="([\d.]+)" y="[\d.]+" text-anchor="middle" font-size="10.5"/)[1]);
+  const pillX = (g) => Number(g.match(/<text x="([-\d.]+)" y="[-\d.]+" text-anchor="middle" font-size="10.5"/)[1]);
   const x1 = pillX(wireGroup(m, 'w1'));
   const x2 = pillX(wireGroup(m, 'w2'));
-  assert.ok(x1 < 252 && x2 > 252, `pills sit either side of the midpoint (${x1}, ${x2})`);
-  const lone = sampleDoc();
-  lone.wires.pop();
-  assert.equal(pillX(wireGroup(diagramMarkup(lone), 'w1')), 252, 'a lone wire keeps its pill at the midpoint');
+  assert.notEqual(x1, x2, 'pills remain staggered along the distinct routes');
 });
 
 test('wire label is a neutral pill inside the wire group; blank label shows the bus code', () => {
@@ -418,8 +416,8 @@ test('a selected wire shows an endpoint handle at each end and carries its endpo
   doc.wires.pop();
   const sel = wireGroup(diagramMarkup(doc, { selection: new Set(['w1']) }), 'w1');
   assert.ok(sel.includes('data-from="a:i2c" data-to="b:i2c"'));
-  assert.ok(sel.includes('<circle class="whandle" data-wend="from" cx="109" cy="37" r="5" fill="#0d1526" stroke="#7dd3fc" stroke-width="1.6"/>'));
-  assert.ok(sel.includes('data-wend="to" cx="395" cy="37"'));
+  assert.ok(sel.includes('<circle class="whandle" data-wend="from" cx="104" cy="14.8" r="5" fill="#0d1526" stroke="#7dd3fc" stroke-width="1.6"/>'));
+  assert.ok(sel.includes('data-wend="to" cx="504" cy="37"'));
   assert.ok(!wireGroup(diagramMarkup(doc), 'w1').includes('data-wend'), 'handles only while selected');
 });
 

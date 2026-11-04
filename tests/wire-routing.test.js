@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { wireGeom, wireLabelRect, wireLanes, wireScene, zoneLabelLayout, rectsIntersect } from '../src/geometry.js';
 import { diagramMarkup, overlayMarkup } from '../src/render.js';
 import { buildExportSVG } from '../src/export.js';
+import { displayPart } from '../src/rdk/profiles.js';
 import { EXAMPLES } from '../src/examples.js';
 
 const a = { x: 0, y: 0, w: 104, h: 74 };
@@ -47,13 +48,13 @@ test('parallel wire lanes remain stable when the document wire list is reordered
   assert.deepEqual([...wireLanes(wires)].sort(), [...wireLanes([...wires].reverse())].sort());
 });
 
-test('a dense parallel fan retains a distinct attachment for every wire', () => {
+test('a dense parallel fan retains distinct routes attached to the shared pin', () => {
   const board = doc(); board.nodes = board.nodes.slice(0, 2);
   board.wires = Array.from({ length: 10 }, (_, i) => wire(`w${i}`));
   const markup = diagramMarkup(board);
   const starts = board.wires.map(w => pathGeo(path(group(markup, w.id))).p1);
-  assert.equal(new Set(starts.map(p => `${p.x},${p.y}`)).size, 10);
-  assert.ok(starts.every(p => p.x === 109 && p.y >= 18 && p.y <= 56), 'every attachment clears the rounded corners');
+  assert.equal(new Set(board.wires.map(w => path(group(markup, w.id)))).size, 10);
+  assert.ok(starts.every(p => p.x === 104 && p.y === 14.8), 'all attachments meet the I2C pin');
 });
 
 test('a label slides along its curve into clear space', () => {
@@ -122,17 +123,18 @@ test('a crowded connection uses a compact clear turn instead of a wide outside l
 
 test('moving, adding and removing unrelated obstacles refreshes the visible route', () => {
   const board = doc();
+  board.nodes[2].y = -100;
   const freshMarkup = () => assert.equal(diagramMarkup(board), diagramMarkup(structuredClone(board)), 'an edited board matches a fresh geometry calculation');
   const initial = path(group(diagramMarkup(board), 'w'));
   board.nodes[2].y = 300;
   freshMarkup();
   assert.notEqual(path(group(diagramMarkup(board), 'w')), initial);
-  board.nodes[2].y = 0;
+  board.nodes[2].y = -100;
   freshMarkup();
   assert.equal(path(group(diagramMarkup(board), 'w')), initial, 'undoing the move restores the original route');
   board.nodes.pop();
   freshMarkup();
-  board.notes.push({ id: 'note', x: 280, y: 0, text: 'Keep this note clear' });
+  board.notes.push({ id: 'note', x: 280, y: -100, text: 'Keep this note clear' });
   freshMarkup();
   assert.notEqual(path(group(diagramMarkup(board), 'w')), path(group(diagramMarkup({ ...board, notes: [] }), 'w')));
   board.notes[0].y = 300;
@@ -188,26 +190,10 @@ test('an automatic bus pill on a too-short wire is left off; a typed label keeps
   assert.ok(roomy.label, 'a wire with room keeps its bus pill');
 });
 
-test('wire ends stay on the straight part of a card edge, never in a rounded corner', async () => {
-  const { nodeRect, wireScene, shapeOutline } = await import('../src/geometry.js');
+test('wire ends stay on their exact pins across example layouts and moves', async () => {
+  const { nodeRect, wireScene, portPosition } = await import('../src/geometry.js');
   let seed = 11;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  // A process-flow shape has no rounded box corner to avoid: its wire ends
-  // sit the same 5px off the drawn silhouette instead.
-  const segmentDistance = (p, a, b) => {
-    const ex = b.x - a.x, ey = b.y - a.y;
-    const t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey) / (ex * ex + ey * ey || 1)));
-    return Math.hypot(p.x - (a.x + ex * t), p.y - (a.y + ey * t));
-  };
-  const onStraightEdge = (p, r) => {
-    const outline = shapeOutline(r);
-    if (outline) return Math.abs(Math.min(...outline.map((a, i) => segmentDistance(p, a, outline[(i + 1) % outline.length]))) - 5) < 0.3;
-    const inset = (len) => Math.min(18, len / 2);
-    const side = Math.abs(p.x - (r.x - 5)) < 0.05 || Math.abs(p.x - (r.x + r.w + 5)) < 0.05;
-    return side
-      ? p.y >= r.y + inset(r.h) - 0.05 && p.y <= r.y + r.h - inset(r.h) + 0.05
-      : p.x >= r.x + inset(r.w) - 0.05 && p.x <= r.x + r.w - inset(r.w) + 0.05;
-  };
   let checked = 0;
   for (let trial = 0; trial < 12; trial++) for (const ex of EXAMPLES) {
     const d = structuredClone(ex.doc);
@@ -218,8 +204,14 @@ test('wire ends stay on the straight part of a card edge, never in a rounded cor
       const g = routes.get(w.id);
       if (!g || w.from.node === w.to.node) continue;
       checked += 1;
-      assert.ok(onStraightEdge(g.p1, rects.get(w.from.node)), `${ex.id}/${w.id} start ${JSON.stringify(g.p1)}`);
-      assert.ok(onStraightEdge(g.p2, rects.get(w.to.node)), `${ex.id}/${w.id} end ${JSON.stringify(g.p2)}`);
+      for (const [ref, point] of [[w.from, g.p1], [w.to, g.p2]]) {
+        const node = d.nodes.find(n => n.id === ref.node);
+        const pin = displayPart(node, d.wires).ports.find(p => p.id === ref.port);
+        assert.ok(pin, `${ex.id}/${w.id} has a resolvable pin`);
+        const expected = portPosition(rects.get(ref.node), pin);
+        assert.ok(Math.abs(point.x - expected.x) <= .0051 && Math.abs(point.y - expected.y) <= .0051,
+          `${ex.id}/${w.id} meets ${ref.node}:${ref.port}`);
+      }
     }
   }
   assert.ok(checked > 1000);

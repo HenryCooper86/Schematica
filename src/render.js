@@ -699,7 +699,8 @@ export function overlayMarkup(doc, ui) {
     const { from, cursor } = ui.wireDraft;
     const node = doc.nodes.find((n) => n.id === from.node);
     if (node) {
-      const geo = wireGeomToPoint(nodeRect(node), cursor);
+      const port = displayPart(node, doc.wires).ports.find(p => p.id === from.port);
+      const geo = wireGeomToPoint(nodeRect(node), cursor, port);
       s += `<path d="${geo.d}" fill="none" stroke="${WIRE_SEL}" stroke-width="2" stroke-dasharray="6 6"`
         + ' stroke-linecap="round" opacity="0.9"/>'
         + `<circle cx="${geo.p2.x}" cy="${geo.p2.y}" r="4" fill="${WIRE_SEL}"/>`;
@@ -748,6 +749,9 @@ export function createRenderer(svg) {
     diagram.append(element);
     layers.set(kind, { element, items: new Map() });
   }
+  const selectedWires = document.createElementNS(NS, 'g');
+  selectedWires.setAttribute('class', 'layer-selected-wires');
+  diagram.append(selectedWires);
   const parser = document.createElementNS(NS, 'g');
   const overlay = document.createElementNS(NS, 'g');
   overlay.setAttribute('class', 'layer-overlay');
@@ -756,6 +760,16 @@ export function createRenderer(svg) {
   svg.appendChild(root);
   const scene = createDiagramScene();
   let renderedDoc = null;
+
+  // Selected endpoints coincide with port circles. Keep their handles above
+  // cards so a press starts rewiring rather than creating a second wire.
+  function raiseSelectedWires(doc, selection) {
+    const layer = layers.get('wires');
+    for (const wire of doc.wires) {
+      const item = layer.items.get(wire.id)?.element;
+      if (item) (selection?.has(wire.id) ? selectedWires : layer.element).append(item);
+    }
+  }
 
   function patchItem(layer, id, markup) {
     let cached = layer.items.get(id);
@@ -819,6 +833,7 @@ export function createRenderer(svg) {
           else element.insertBefore(item, cursor);
         }
       }
+      raiseSelectedWires(doc, ui.selection);
     },
     renderSelection(doc, ui = {}) {
       if (renderedDoc !== doc) { this.renderDiagram(doc, ui); return; }
@@ -826,6 +841,7 @@ export function createRenderer(svg) {
         const layer = layers.get(kind);
         for (const [id, markup] of rows) if (markup) patchItem(layer, id, markup);
       }
+      raiseSelectedWires(doc, ui.selection);
     },
     renderOverlay(doc, ui = {}) {
       // The diagram's own index serves the highlight rings when it was built
