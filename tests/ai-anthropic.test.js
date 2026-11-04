@@ -260,3 +260,21 @@ test('a Base URL given with the documented /v1 suffix still posts to one /v1/mes
     assert.equal(seen[0], 'https://api.anthropic.com/v1/messages', baseUrl);
   }
 });
+
+test('a reply cut off by the context window is reported as cut off, and in-stream errors map like their HTTP status', () => {
+  const acc = createAnthropicAccumulator();
+  acc.push({ data: { type: 'message_start', message: { usage: {} } } });
+  acc.push({ data: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } } });
+  acc.push({ data: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'partial' } } });
+  acc.push({ data: { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 't1', name: 'apply_edits', input: {} } } });
+  acc.push({ data: { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '{"ops":[' } } });
+  acc.push({ data: { type: 'message_delta', delta: { stop_reason: 'model_context_window_exceeded' }, usage: { output_tokens: 5 } } });
+  const res = acc.result();
+  assert.equal(res.stop, 'max_tokens');
+  assert.deepEqual(res.toolCalls, [], 'the half-written call is dropped, as on max_tokens');
+  for (const [type, code] of [['rate_limit_error', 'rate'], ['authentication_error', 'auth'], ['overloaded_error', 'request']]) {
+    const a = createAnthropicAccumulator();
+    a.push({ data: { type: 'error', error: { type, message: 'nope' } } });
+    assert.throws(() => a.result(), (err) => err instanceof ProviderError && err.code === code, type);
+  }
+});

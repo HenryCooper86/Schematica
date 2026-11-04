@@ -200,3 +200,21 @@ test('reasoning_content is replayed only for assistant turns after the latest us
   assert.equal(assistants[1].reasoning_content, undefined);
   assert.equal(assistants[2].reasoning_content, 'current loop');
 });
+
+test('a rate-limited chat-completions request waits Retry-After and is sent once more, as Anthropic does', async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    if (calls === 1) return new Response('{"error":{"message":"slow down"}}', { status: 429, headers: { 'retry-after': '0' } });
+    return new Response('data: {"choices":[{"delta":{"content":"hi"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const res = await openaiProvider({ baseUrl: 'https://api.example.com/v1', apiKey: 'k', model: 'm', fetchImpl })
+    .chat({ system: ['s'], messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: [] });
+  assert.equal(calls, 2);
+  assert.equal(res.text, 'hi');
+  calls = 0;
+  const always = async () => { calls += 1; return new Response('{"error":{"message":"slow down"}}', { status: 429, headers: { 'retry-after': '0' } }); };
+  await assert.rejects(openaiProvider({ baseUrl: 'https://api.example.com/v1', apiKey: 'k', model: 'm', fetchImpl: always })
+    .chat({ system: ['s'], messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: [] }), (err) => err.code === 'rate');
+  assert.equal(calls, 2, 'one retry, then the error');
+});

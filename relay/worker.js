@@ -6,8 +6,8 @@
 // limiting of its own: put a Cloudflare rate-limiting rule in front of the
 // worker route if the quota matters.
 //
-//   https://<worker>/ollama.com/api/chat        -> https://ollama.com/api/chat
-//   https://<worker>/api.moonshot.ai/v1/models  -> https://api.moonshot.ai/v1/models
+//   https://<worker>/ollama.com/v1/chat/completions -> https://ollama.com/v1/chat/completions
+//   https://<worker>/api.moonshot.ai/v1/models      -> https://api.moonshot.ai/v1/models
 //
 // The first path segment names the upstream host and must be on the
 // allowlist (UPSTREAMS); the Authorization header is forwarded untouched and

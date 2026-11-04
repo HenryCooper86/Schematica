@@ -6,6 +6,7 @@
 import { CATEGORIES } from '../palette.js';
 import { partOf } from '../custom.js';
 import { nodeSize, nodeRect, snap, contentBounds, zoneMembers, NOTE_W, noteHeight, rectsIntersect, zoneRect } from '../geometry.js';
+import { facePorts } from './ops.js';
 
 export const COL_GAP = 96;
 export const ROW_GAP = 40;
@@ -354,20 +355,27 @@ function placeOne(doc, nodeId, hint = {}, skip = new Set(), newZoneIds = new Set
 // and nothing that already had a position moves. Then zones are fitted and
 // notes placed.
 export function placeNew(doc, layout) {
-  const { nodes = [], zones = [], notes = [], hints = new Map(), refit = [] } = layout;
+  const { nodes = [], zones = [], notes = [], hints = new Map(), refit = [], autoPorts = [] } = layout;
   const skip = new Set([...nodes, ...notes, ...zones.map((z) => z.id)]);
   const newZoneIds = new Set(zones.map((z) => z.id));
   const placedBefore = doc.nodes.some((n) => !skip.has(n.id));
+  // A card the model creates locked is pinned where it lands, not where it
+  // was born (0,0): it is placed like any new card and locked afterwards.
+  const fresh = new Set(nodes);
+  const lockedNew = doc.nodes.filter((n) => fresh.has(n.id) && n.locked);
+  for (const n of lockedNew) delete n.locked;
   if (!placedBefore) {
     const zoneOf = new Map();
     for (const z of zones) for (const m of z.members) zoneOf.set(m, z.id);
     layoutAll(doc, zoneOf);
+    clearOfExisting(doc, nodes, skip, hints);
   } else {
     for (const id of nodes) {
       placeOne(doc, id, hints.get(id) || {}, skip, newZoneIds);
       skip.delete(id);
     }
   }
+  for (const n of lockedNew) n.locked = true;
   const fitted = [];
   for (const z of [...zones, ...refit]) {
     const zone = doc.zones.find((x) => x.id === z.id);
@@ -379,4 +387,22 @@ export function placeNew(doc, layout) {
     placeNote(doc, id, hints.get(id) || {}, skip);
     skip.delete(id);
   }
+  facePorts(doc, autoPorts);
+}
+
+// The first cards on a board that already holds notes or zones are laid out
+// from the origin by layoutAll, which knows only cards. Move that block to
+// the right of what is already there when it would cover any of it. A zone
+// the batch asked to place cards in is where they belong, not in the way.
+function clearOfExisting(doc, ids, skip, hints) {
+  const wanted = new Set(ids.map((id) => hints.get(id)?.zone).filter(Boolean));
+  const others = { nodes: [], zones: doc.zones.filter((z) => !skip.has(z.id) && !wanted.has(z.id)), notes: doc.notes.filter((t) => !skip.has(t.id)) };
+  const existing = contentBounds(others);
+  const block = contentBounds({ nodes: doc.nodes.filter((n) => ids.includes(n.id)), zones: [], notes: [] });
+  if (!existing || !block) return;
+  const rects = [...others.zones.map(zoneRect), ...others.notes.map((t) => ({ x: t.x, y: t.y, w: NOTE_W, h: noteHeight(t.text) }))];
+  const cards = doc.nodes.filter((n) => ids.includes(n.id) && !n.locked);
+  if (!cards.some((n) => rects.some((r) => rectsIntersect(nodeRect(n), r)))) return;
+  const dx = snap(existing.x + existing.w + COL_GAP - block.x);
+  for (const n of cards) n.x += dx;
 }

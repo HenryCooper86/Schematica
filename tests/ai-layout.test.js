@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutAll, pickHub, adjacency, COL_GAP, fitZone, pushApart, placeNote, arrangeAll, ZONE_PAD, placeNew, ROW_GAP } from '../src/ai/layout.js';
+import { layoutAll, pickHub, adjacency, COL_GAP, fitZone, pushApart, placeNote, arrangeAll, ZONE_PAD, placeNew } from '../src/ai/layout.js';
 import { EXAMPLES } from '../src/examples.js';
 import { nodeRect, rectsIntersect, zoneMembers, zoneLabelLayout, zoneRect } from '../src/geometry.js';
 import { getPart } from '../src/palette.js';
@@ -437,4 +437,103 @@ test('pushApart keeps going when a pushed zone lands on one it had already clear
   assert.ok(contains(zC, nodeRect(doc.nodes[2])), 'c moved with its zone');
   assert.deepEqual(doc.nodes.slice(0, 2).map((n) => [n.x, n.y]), [[100, 420], [100, 100]], 'a and b did not move');
   noOverlaps(doc);
+});
+
+// ---- Ports face their peer once a batch is placed ----
+import { createExecutor } from '../src/ai/tools.js';
+import { facePorts } from '../src/ai/ops.js';
+import { portPosition } from '../src/geometry.js';
+import { nodePart } from '../src/rdk/profiles.js';
+import { buildCveExplainer, parseCveRecord } from '../src/cve-explainer.js';
+import { parseIncidentLog, reconstructIncident } from '../src/incident-replay.js';
+
+const NORMAL = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+// Each end's pin points toward the other card (a positive dot product between
+// the pin's outward normal and the run to the other card's centre).
+function awayEnds(doc) {
+  const out = [];
+  for (const w of doc.wires) {
+    for (const [end, other] of [['from', 'to'], ['to', 'from']]) {
+      const n = doc.nodes.find((x) => x.id === w[end].node);
+      const peer = nodeRect(doc.nodes.find((x) => x.id === w[other].node));
+      const port = nodePart(n).ports.find((p) => p.id === w[end].port);
+      const at = portPosition(nodeRect(n), port);
+      const [nx, ny] = NORMAL[port.side];
+      if (nx * (peer.x + peer.w / 2 - at.x) + ny * (peer.y + peer.h / 2 - at.y) <= 0) out.push(`${n.kind}.${port.id}`);
+    }
+  }
+  return out;
+}
+function build(ops, doc = newDoc('T')) {
+  const ex = createExecutor({ getDoc: () => doc, commit: (fn) => fn(doc) });
+  const res = ex.run('apply_edits', { ops });
+  assert.equal(res.isError, false, res.text);
+  return doc;
+}
+
+test('an assistant flowchart attaches every wire to the side that faces the next step', () => {
+  const doc = build([
+    { op: 'add_part', ref: 's', kind: 'startend' }, { op: 'add_part', ref: 'p', kind: 'process' },
+    { op: 'add_part', ref: 'd', kind: 'decision' }, { op: 'add_part', ref: 'e', kind: 'startend', label: 'End' },
+    { op: 'connect', from: { node: 's' }, to: { node: 'p' }, bus: 'flow' },
+    { op: 'connect', from: { node: 'p' }, to: { node: 'd' }, bus: 'flow' },
+    { op: 'connect', from: { node: 'd' }, to: { node: 'e' }, bus: 'flow', label: 'yes' },
+    { op: 'connect', from: { node: 'd' }, to: { node: 'p' }, bus: 'flow', label: 'no' },
+  ]);
+  assert.deepEqual(awayEnds(doc), []);
+  assert.ok(doc.wires.some((w) => !['n', 'top'].includes(w.from.port)), 'not every wire on the first (top) pin');
+});
+
+test('facing keeps point-to-point ports one wire each, never moves onto SWD, and leaves other wires alone', () => {
+  const doc = newDoc('T');
+  doc.nodes.push(node('m', 'mcu', { x: 300, y: 300 }), node('a', 'relay', { x: 300, y: 600 }), node('b', 'relay', { x: 300, y: 0 }));
+  doc.wires.push(wire('w1', 'gpio', 'm', 'gpio1', 'a', 'in'), wire('w2', 'gpio', 'm', 'gpio2', 'b', 'in'));
+  const fixed = JSON.stringify(doc.wires[1]);
+  facePorts(doc, ['w1']);
+  assert.equal(JSON.stringify(doc.wires[1]), fixed, 'a wire not in the list keeps its ports');
+  facePorts(doc, ['w1', 'w2']);
+  const used = doc.wires.map((w) => w.from.port);
+  assert.equal(new Set(used).size, used.length, 'one wire per point-to-point port');
+  assert.ok(!used.includes('swd'), 'a GPIO link never moves onto the debug port');
+});
+
+test('a part the model adds locked is placed first, then pinned, never left at the origin', () => {
+  const doc = build([{ op: 'add_part', ref: 'a', kind: 'mcu' }, { op: 'add_part', ref: 'b', kind: 'temp' }]);
+  build([{ op: 'add_part', ref: 'c', kind: 'mcu', locked: true }], doc);
+  const c = doc.nodes[2];
+  assert.equal(c.locked, true);
+  assert.ok(!(c.x === 0 && c.y === 0), 'placed, not left at 0,0');
+  assert.ok(!doc.nodes.slice(0, 2).some((n) => rectsIntersect(nodeRect(n), nodeRect(c))));
+  const empty = build([{ op: 'add_part', ref: 'a', kind: 'mcu', locked: true }, { op: 'add_part', ref: 'b', kind: 'mcu', locked: true }]);
+  assert.ok(!rectsIntersect(nodeRect(empty.nodes[0]), nodeRect(empty.nodes[1])), 'two locked new parts do not stack');
+});
+
+test('the first cards on a board that holds only notes and zones do not land on them', () => {
+  const doc = newDoc('T');
+  doc.notes.push({ id: 't1', x: 40, y: 40, text: 'An existing note the user wrote first' });
+  doc.zones.push({ id: 'z1', x: 20, y: 20, w: 600, h: 300, label: 'Existing', color: '#4a90d9' });
+  build([{ op: 'add_part', ref: 'a', kind: 'mcu' }, { op: 'add_part', ref: 'b', kind: 'temp' }], doc);
+  for (const n of doc.nodes) {
+    assert.ok(!rectsIntersect(nodeRect(n), zoneRect(doc.zones[0])), `${n.kind} clear of the zone`);
+  }
+});
+
+test('CVE explainers and rebuilt incidents aim their wires at their peers', () => {
+  const nvd = { vulnerabilities: [{ cve: { id: 'CVE-2023-4863', published: '2023-09-12T14:15:00.000',
+    descriptions: [{ lang: 'en', value: 'Heap buffer overflow in libwebp in Google Chrome allowed a remote attacker to perform an out of bounds memory write via a crafted HTML page.' }],
+    metrics: { cvssMetricV31: [{ cvssData: { version: '3.1', vectorString: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H', baseScore: 8.8, baseSeverity: 'HIGH' } }] },
+    weaknesses: [{ description: [{ lang: 'en', value: 'CWE-787' }] }],
+    configurations: [{ nodes: [{ cpeMatch: [{ vulnerable: true, criteria: 'cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*' }] }] }], references: [] } }] };
+  const cve = buildCveExplainer(parseCveRecord(nvd)).doc;
+  // A part with no port of the wire's bus offers one pin per side; the
+  // explainer's flaw card may sit diagonally, so allow at most one end that
+  // can only meet its peer from the side.
+  assert.ok(awayEnds(cve).length <= 1, awayEnds(cve).join(' '));
+  const log = JSON.stringify({ actions: [
+    { ts: '2024-01-01T00:00:00Z', actor: 'attacker', action: 'phish', target: 'alice' },
+    { ts: '2024-01-01T00:01:00Z', actor: 'alice', action: 'runs macro', target: 'laptop' },
+    { ts: '2024-01-01T00:02:00Z', actor: 'laptop', action: 'beacon', target: 'c2' },
+    { ts: '2024-01-01T00:03:00Z', actor: 'laptop', action: 'smb', target: 'fileserver' },
+  ] });
+  assert.deepEqual(awayEnds(reconstructIncident(parseIncidentLog(log)).doc), []);
 });

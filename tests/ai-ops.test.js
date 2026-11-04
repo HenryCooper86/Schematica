@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { applyEdits, MAX_OPS, OP_TYPES, EDIT_SCHEMA, pickPort, pickPorts } from '../src/ai/ops.js';
 import { newDoc } from '../src/state.js';
 import { MAX_TEXT, serialize, deserialize } from '../src/serialize.js';
+import { getPart } from '../src/palette.js';
 
 function node(id, kind, x = 0, y = 0, extra = {}) {
   return {
@@ -559,16 +560,44 @@ test('a batch may not leave a new zone without members', () => {
   assert.equal(doc.zones.length, 0);
 });
 
-test('the assistant edits plain zones only: swimlanes refuse members and placement', () => {
+test('the assistant edits plain zones only: a swimlane refuses members, placement, edits and removal', () => {
   const doc = newDoc('T');
   doc.nodes.push(node('m', 'mcu', 100, 100));
   doc.zones.push({ id: 'l1', x: 0, y: 0, w: 400, h: 300, label: 'Lanes', color: '#a78bfa', kind: 'swimlane', orient: 'h', lanes: ['A', 'B'] });
-  let res = applyEdits(doc, [{ op: 'update_zone', id: 'l1', members: ['m'] }]);
-  assert.match(res.errors[0].message, /swimlane/);
-  res = applyEdits(doc, [{ op: 'add_part', ref: 'a', kind: 'temp', in: 'l1' }]);
-  assert.match(res.errors[0].message, /swimlane/);
-  res = applyEdits(doc, [{ op: 'update_zone', id: 'l1', label: 'Renamed' }]);
-  assert.equal(res.ok, true, 'label and colour still work on a swimlane');
+  const before = JSON.stringify(doc);
+  for (const op of [
+    { op: 'update_zone', id: 'l1', members: ['m'] },
+    { op: 'add_part', ref: 'a', kind: 'temp', in: 'l1' },
+    { op: 'update_zone', id: 'l1', label: 'Renamed' },
+    { op: 'update_zone', id: 'l1', color: '#ffffff' },
+    { op: 'update_zone', id: 'l1', locked: true },
+    { op: 'remove', ids: ['l1'] },
+  ]) {
+    const res = applyEdits(doc, [op]);
+    assert.equal(res.ok, false, JSON.stringify(op));
+    assert.match(res.errors[0].message, /swimlane; swimlanes are the user's/);
+  }
+  assert.equal(JSON.stringify(doc), before, 'the swimlane is untouched');
+  // A card in the lane can still be removed: only the lane itself is the user's.
+  assert.equal(applyEdits(doc, [{ op: 'remove', ids: ['m'] }]).ok, true);
+});
+
+test('a flow loop-back in the other direction is a second wire; the same direction twice is still a repeat', () => {
+  const doc = newDoc('T');
+  doc.nodes.push(node('p', 'process', 0, 0), node('d', 'decision', 200, 0));
+  let res = applyEdits(doc, [
+    { op: 'connect', from: { node: 'p' }, to: { node: 'd' }, bus: 'flow' },
+    { op: 'connect', from: { node: 'd' }, to: { node: 'p' }, bus: 'flow', label: 'no' },
+  ]);
+  assert.equal(res.ok, true, JSON.stringify(res.errors));
+  assert.equal(doc.wires.length, 2);
+  assert.equal(res.layout.autoPorts.length, 2, 'both wires had their ports picked by the engine');
+  res = applyEdits(doc, [{ op: 'connect', from: { node: 'p' }, to: { node: 'd' }, bus: 'flow' }]);
+  assert.match(res.errors[0].message, /already connects/);
+  // Ports the op names are the model's choice and are never re-aimed.
+  res = applyEdits(doc, [{ op: 'connect', from: { node: 'p', port: 's' }, to: { node: 'd', port: 's' }, bus: 'flow' }]);
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.layout.autoPorts, []);
 });
 
 test('remove scrubs wires it cascades away from the touched set', () => {
@@ -747,4 +776,39 @@ test('replace_part applies the label, notes and fields given with it', () => {
   assert.equal(bad.ok, false);
   assert.match(bad.errors[0].message, /no schema fields|unknown field/);
   assert.equal(doc.nodes[0].kind, 'malware', 'a rejected patch leaves the part as it was');
+});
+
+test('a GPIO link never lands on the MCU debug port; a debug header link always does', () => {
+  const doc = newDoc('T');
+  doc.nodes.push(node('m', 'mcu'), node('r', 'relay'), node('r2', 'relay'), node('r3', 'relay'), node('h', 'debug'));
+  const gpioOf = (kind) => getPart(kind).ports.find((p) => p.bus === 'gpio');
+  assert.ok(gpioOf('relay'), 'the fixture part has a gpio port');
+  let res = applyEdits(doc, [
+    { op: 'connect', from: { node: 'm' }, to: { node: 'r' }, bus: 'gpio' },
+    { op: 'connect', from: { node: 'm' }, to: { node: 'r2' }, bus: 'gpio' },
+  ]);
+  assert.equal(res.ok, true, JSON.stringify(res.errors));
+  assert.deepEqual(doc.wires.map((w) => w.from.port), ['gpio1', 'gpio2']);
+  res = applyEdits(doc, [{ op: 'connect', from: { node: 'm' }, to: { node: 'r3' }, bus: 'gpio' }]);
+  assert.match(res.errors[0].message, /every gpio port on m is in use \(gpio1, gpio2\)/, 'the third GPIO link does not take SWD');
+  res = applyEdits(doc, [{ op: 'connect', from: { node: 'h' }, to: { node: 'm' }, bus: 'gpio' }]);
+  assert.equal(res.ok, true, JSON.stringify(res.errors));
+  const debugWire = doc.wires.at(-1);
+  assert.deepEqual([debugWire.from.port, debugWire.to.port], ['swd', 'swd']);
+  // Named explicitly, a GPIO part may still use SWD.
+  const free = newDoc('T');
+  free.nodes.push(node('m', 'mcu'), node('r', 'relay'));
+  res = applyEdits(free, [{ op: 'connect', from: { node: 'm', port: 'swd' }, to: { node: 'r', port: gpioOf('relay').id } }]);
+  assert.equal(res.ok, true, JSON.stringify(res.errors));
+});
+
+test('a rail or ground label lends its bus, so a power pin connects to it without naming one', () => {
+  const doc = newDoc('T');
+  doc.nodes.push(node('m', 'mcu'), node('v', 'railsym'), node('g', 'gndsym'));
+  const res = applyEdits(doc, [
+    { op: 'connect', from: { node: 'v' }, to: { node: 'm' } },
+    { op: 'connect', from: { node: 'm' }, to: { node: 'g' } },
+  ]);
+  assert.equal(res.ok, true, JSON.stringify(res.errors));
+  assert.deepEqual(doc.wires.map((w) => `${w.bus} ${w.from.node}.${w.from.port}-${w.to.node}.${w.to.port}`), ['power v.net-m.vcc', 'gnd m.gnd-g.net']);
 });

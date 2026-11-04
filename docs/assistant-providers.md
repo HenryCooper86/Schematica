@@ -94,11 +94,15 @@ reasoning, undo actions, credentials, and raw attachment data are excluded from
 the archive. Ordinary messages may still contain quoted source text. The former
 single saved conversation is migrated automatically when present.
 
-Effort currently applies only to Anthropic. Other presets use their provider's
-defaults. Gemini tool-call thought signatures and DeepSeek/MiniMax reasoning are
-retained for the tool rounds of the current turn without displaying them as
-assistant replies; reasoning is not replayed on earlier turns (DeepSeek rejects
-it there).
+Effort currently applies to Anthropic's Opus and Sonnet models; Haiku 4.5 and
+the other presets use their provider's defaults, and the effort setting is not
+sent to them. Gemini tool-call thought signatures, and reasoning that a provider
+streams as `reasoning_content` (DeepSeek, for one), are retained for the tool
+rounds of the current turn without displaying them as assistant replies;
+reasoning is not replayed on earlier turns (DeepSeek rejects it there). The
+MiniMax presets ask for reasoning to be split out of the reply text
+(`reasoning_split`) so it never appears as the answer; that split-out reasoning
+is not read or replayed.
 
 Automated checks use simulated provider responses. A real account's access must
 be verified with its own key using **Test connection**.

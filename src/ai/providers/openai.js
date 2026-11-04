@@ -3,7 +3,7 @@
 import { sseParser, readStream } from './stream.js';
 import { ProviderError, mapHttpError, networkError, MAX_TOOL_INPUT, MAX_STREAM_TEXT } from './errors.js';
 import { tr } from '../../i18n.js';
-import { providerFetch } from './transport.js';
+import { providerFetch, withRateLimitRetry } from './transport.js';
 
 const STOP = { stop: 'end', tool_calls: 'tool_use', length: 'max_tokens', content_filter: 'refusal' };
 // Parallel tool calls in one reply; no model issues anywhere near this many.
@@ -150,12 +150,12 @@ export function openaiProvider({ baseUrl, apiKey, model, requestOptions, fetchIm
   return {
     async chat({ system, messages, tools, signal, onText }) {
       let res;
+      const body = JSON.stringify({ ...toOpenAIRequest({ model, system, messages, tools }),
+        ...(requestOptions?.reasoning_split ? { reasoning_split: true } : {}) });
       try {
-        res = await providerFetch(`${base}/chat/completions`, {
-          method: 'POST', headers: headers(apiKey), signal,
-          body: JSON.stringify({ ...toOpenAIRequest({ model, system, messages, tools }),
-            ...(requestOptions?.reasoning_split ? { reasoning_split: true } : {}) }),
-        }, fetchImpl);
+        res = await withRateLimitRetry(() => providerFetch(`${base}/chat/completions`, {
+          method: 'POST', headers: headers(apiKey), signal, body,
+        }, fetchImpl), signal);
       } catch (err) {
         if (err?.name === 'AbortError') throw err;
         throw networkError('the endpoint', err, base);

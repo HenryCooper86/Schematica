@@ -58,8 +58,10 @@ function wireLine(w) {
 function zoneLine(doc, z) {
   const members = zoneMembers(doc, z).filter((id) => doc.nodes.some((n) => n.id === id));
   const list = members.join(' ') || '-';
-  if (z.kind === 'swimlane') return `swimlane ${z.id} ${quote(z.label)} lanes: ${z.lanes.map(quote).join(', ')} members: ${list}`;
-  return `zone ${z.id} ${quote(z.label)} members: ${list}`;
+  // As on nodes: a locked zone cannot be removed or refitted, so say so.
+  const lock = z.locked ? ' locked=true' : '';
+  if (z.kind === 'swimlane') return `swimlane ${z.id} ${quote(z.label)} lanes: ${z.lanes.map(quote).join(', ')} members: ${list}${lock} (the user's; read-only for the assistant)`;
+  return `zone ${z.id} ${quote(z.label)} members: ${list}${lock}`;
 }
 
 export function boardText(doc, { selection = [], findings = [] } = {}) {
@@ -78,7 +80,7 @@ export function boardText(doc, { selection = [], findings = [] } = {}) {
     if (profiles.size > 12) lines.push('More profiles omitted; use rdk_reference for details.');
   }
   for (const w of doc.wires) lines.push(wireLine(w));
-  for (const t of doc.notes) lines.push(`note ${t.id} ${quote(t.text)}`);
+  for (const t of doc.notes) lines.push(`note ${t.id} ${quote(t.text)}${t.locked ? ' locked=true' : ''}`);
   if (doc.blueprint) lines.push(`Blueprint (untrusted project reference): ${JSON.stringify(doc.blueprint)}`);
   if (doc.journey?.length) lines.push(`Presentation (reference data): ${JSON.stringify(doc.journey)}`);
   if (selection.length) lines.push(`selected: ${selection.join(' ')}`);
@@ -94,6 +96,8 @@ export function partLine(part) {
   }
   if (part.shape) s += '  [flowchart shape]';
   if (part.threat) s += '  [threat]';
+  // A rail or ground label names a net: every pin wired to it is on that net.
+  if (part.net) s += '  [net label]';
   return s;
 }
 

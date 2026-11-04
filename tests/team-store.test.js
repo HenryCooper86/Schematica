@@ -19,6 +19,17 @@ test('a lock left by a process that no longer exists is reclaimed, a live one is
  await assert.rejects(createTeamStore(directory),/EEXIST/,'an unreadable lock is left for the operator');
 });
 
+test('a lock naming this process id but not held by it is a restarted container\'s leftover and is reclaimed',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'schematica-lock-'));
+ t.after(()=>rm(directory,{recursive:true,force:true}));
+ const lock=join(directory,'service.lock');
+ const {writeFile}=await import('node:fs/promises');
+ await writeFile(lock,JSON.stringify({pid:process.pid,createdAt:'2026-01-01T00:00:00Z'}));
+ const store=await createTeamStore(directory);
+ await assert.rejects(createTeamStore(directory),/EEXIST/,'the lock this process now holds still refuses a second service');
+ await store.close();
+});
+
 test('post-rename sync failure blocks mutations already queued, while close drains normal accepted writes',async t=>{
  const directory=await mkdtemp(join(tmpdir(),'schematica-sync-'));
  t.after(()=>rm(directory,{recursive:true,force:true}));

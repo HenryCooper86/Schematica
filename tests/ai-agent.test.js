@@ -52,8 +52,12 @@ test('a build runs a tool round, feeds results back, and ends as one undo step',
   assert.equal(res.touched.size, 3);
   assert.deepEqual(statuses, ['applying 3 edits']);
   assert.deepEqual(res.usage, { input: 20, output: 10, cacheRead: 0, cacheWrite: 0 });
-  // The provider saw the board text appended to the user message and the tool result on the next call.
-  assert.match(provider.calls[0].messages[0].content[0].text, /build a sensor node\n\n---\nboard "T"$/);
+  // The provider saw the board text after the user message and the tool result on the next call.
+  assert.equal(provider.calls[0].messages[0].content[0].text, 'build a sensor node');
+  assert.equal(provider.calls[0].messages[0].content[1].text, '---\nboard "T"');
+  assert.equal(provider.calls[1].messages[0].content[1].text, '---\nboard "T"', 'the snapshot stays for the whole tool loop');
+  // The returned history keeps the request, not the snapshot: the next turn sends the board as it is then.
+  assert.deepEqual(res.messages[0].content.map((b) => b.text), ['build a sensor node']);
   const second = provider.calls[1].messages;
   assert.equal(second[1].role, 'assistant');
   assert.equal(second[1].content[1].type, 'tool_use');

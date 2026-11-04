@@ -273,3 +273,10 @@ test('an unknown stored provider falls back to Anthropic with its own model and 
   s.set({ effort: 'high' });
   assert.equal(s.get().baseUrl, PROVIDERS.anthropic.baseUrl, 'a later patch does not resurrect the stale Base URL');
 });
+
+test('effort applies to Anthropic models with adaptive thinking only', async () => {
+  const { usesEffort } = await import('../src/ai/settings.js');
+  assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-opus-5' }), true);
+  assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-haiku-4-5' }), false);
+  assert.equal(usesEffort({ provider: 'deepseek', model: 'deepseek-flash' }), false);
+});

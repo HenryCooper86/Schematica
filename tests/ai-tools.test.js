@@ -393,3 +393,20 @@ test('removals of exactly MAX_SILENT_REMOVALS pass without asking; one more asks
   assert.equal(asked.length, 1, 'the boundary batch did not ask');
   assert.equal(doc.nodes.length, 1);
 });
+
+test('rebuilding a board from a log replaces the whole document, as Import does', () => {
+  const doc = newDoc('Old');
+  doc.nodes.push({ id: 'n1', kind: 'mcu', x: 0, y: 0, label: 'old', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] });
+  doc.blueprint = { goal: 'Old goal', audience: '', components: [], relationships: [], constraints: [], assumptions: [], questions: [], outline: [] };
+  doc.engineering = { requirements: [{ id: 'r1', text: 'old req' }] };
+  doc.kicad = { source: 'old.kicad_sch' };
+  const ex = createExecutor({ getDoc: () => doc, commit: (fn) => fn(doc) });
+  const log = JSON.stringify({ actions: [
+    { ts: '2024-01-01T00:00:00Z', actor: 'attacker', action: 'scan', target: 'web' },
+    { ts: '2024-01-01T00:01:00Z', actor: 'attacker', action: 'exploit', target: 'web' },
+  ] });
+  const res = ex.run('reconstruct_from_log', { log, replace: true });
+  assert.equal(res.isError, false, res.text);
+  for (const key of ['blueprint', 'engineering', 'kicad']) assert.equal(Object.hasOwn(doc, key), false, `${key} left the old board`);
+  assert.ok(!doc.nodes.some((n) => n.id === 'n1'));
+});

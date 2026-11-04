@@ -105,6 +105,15 @@ const findingLine = (f) => `${f.level} ${f.rule} "${f.message}" ids: ${f.ids.joi
 // it so a path with no model round after it (single-shot) can tell the user
 // in their own words instead.
 export const MAX_SILENT_REMOVALS = 10;
+
+// A rebuilt board replaces the whole document, as Import does: nothing of the
+// old board (its Blueprint, engineering records, KiCad provenance) is carried
+// onto a board whose ids it no longer describes.
+function replaceBoard(doc, next) {
+  const replacement = structuredClone(next);
+  for (const key of Object.keys(doc)) delete doc[key];
+  Object.assign(doc, replacement);
+}
 export function createExecutor({ getDoc, commit, selection = () => [], library = null, readUrl = createWebReader(), attachment = () => null, fetchCve = fetchCveRecord, confirm = () => true }) {
   const touched = new Set();
   const declined = (what) => ({ ...err(`The user declined ${what}. The board is unchanged; ask what they want instead.`), declined: true });
@@ -182,6 +191,9 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       let text = `Applied ${res.changes.length} change(s).`;
       if (refs) text += `\nrefs: ${refs}`;
       text += `\n${res.changes.join('\n')}`;
+      const placedPorts = res.layout.autoPorts.map((id) => getDoc().wires.find((w) => w.id === id)).filter(Boolean)
+        .map((w) => `${w.id} ${w.from.node}.${w.from.port} -- ${w.to.node}.${w.to.port}`);
+      if (placedPorts.length) text += `\nports after placement:\n${placedPorts.join('\n')}`;
       if (res.warnings.length) text += `\nwarnings:\n${res.warnings.join('\n')}`;
       return ok(text);
     },
@@ -199,7 +211,7 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       let result;
       try { result = reconstructIncident(parseIncidentLog(source)); } catch (error) { return err(error.message); }
       if (hasWork && !confirm('reconstruct_from_log')) return declined('replacing the board with the rebuilt incident');
-      commit((d) => { for (const key of ['title', 'nodes', 'wires', 'zones', 'notes', 'journey', 'incident']) d[key] = result.doc[key]; });
+      commit((d) => replaceBoard(d, result.doc));
       for (const n of getDoc().nodes) touched.add(n.id);
       const steps = result.timeline.length;
       const phases = result.phases.map((p) => `${p.name} (${p.count} action(s))`).join('; ');
@@ -221,7 +233,7 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       // request still stands.
       signal?.throwIfAborted();
       if (hasWork && !confirm('cve_explainer')) return declined('replacing the board with the CVE explainer');
-      commit((d) => { for (const key of ['title', 'nodes', 'wires', 'zones', 'notes', 'journey', 'incident']) { if (built.doc[key] === undefined) delete d[key]; else d[key] = built.doc[key]; } });
+      commit((d) => replaceBoard(d, built.doc));
       for (const n of getDoc().nodes) touched.add(n.id);
       const assume = built.assumptions.length ? `\nAssumptions written in the note: ${built.assumptions.length}.` : '';
       return ok(`Drew "${built.doc.title}" from ${record.source || 'the record'}: ${built.doc.nodes.length} parts, ${built.doc.wires.length} wires, a five-chapter presentation.${assume}\nReport the source to the user. This is an illustration of a published record, not an assessment; nothing was run or tested. Refine labels or add the mitigation with apply_edits if needed.`);

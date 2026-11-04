@@ -72,9 +72,9 @@ function targetFor(req, allowed) {
 
 // The assistant routes read JSON bodies through the shared reader; the
 // messages are theirs, the limits are the caller's.
-const assistantBody = (req, limit, signal) => readJsonBody(req, {
+const assistantBody = (req, limit, signal, tooLarge = 'The assistant request is too large. Reduce the attached context.') => readJsonBody(req, {
   limit, signal, errors: {
-    tooLarge: () => error(413, 'The assistant request is too large. Reduce the attached context.'),
+    tooLarge: () => error(413, tooLarge),
     invalid: () => error(400, 'The assistant request must be valid JSON.'),
   },
 });
@@ -218,7 +218,7 @@ export function createAppServer({
         const disconnected = () => controller.abort();
         req.on('aborted', disconnected); res.on('close', disconnected);
         try {
-          const { value: body } = await assistantBody(req, 8192, controller.signal);
+          const { value: body } = await assistantBody(req, 8192, controller.signal, 'A source request holds one URL of at most 4096 characters.');
           if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => k !== 'url')) throw error(400, 'A source request contains only a URL.');
           release = claim(req, res, 'The assistant server is busy. Try again shortly.');
           const source = await webFetch(body.url, { signal: controller.signal });

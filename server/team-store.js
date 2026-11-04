@@ -25,10 +25,15 @@ export async function privatePath(path, root, {directory = false} = {}) {
 
 // A lock whose process is gone (a forced exit, an OOM kill, a container
 // stopped mid-stream) would otherwise keep the service from ever starting.
+// A lock naming this very process is stale too unless this process really
+// holds it: a restarted container's server usually gets the same small pid
+// its predecessor had.
+const heldLocks = new Set();
 async function lockIsStale(path) {
   let pid;
   try { pid = Number(JSON.parse(await readFile(path, 'utf8'))?.pid); } catch { return false; }
   if (!Number.isInteger(pid) || pid <= 0) return false;
+  if (pid === process.pid) return !heldLocks.has(path);
   try { process.kill(pid, 0); return false; } catch (error) { return error.code === 'ESRCH'; }
 }
 
@@ -48,10 +53,12 @@ async function acquireServiceLock(directory, retried = false) {
     await unlink(path);
     throw error;
   }
+  heldLocks.add(path);
   return {handle, path};
 }
 
 async function releaseServiceLock(lock) {
+  heldLocks.delete(lock.path);
   await lock.handle.close();
   await unlink(lock.path);
 }

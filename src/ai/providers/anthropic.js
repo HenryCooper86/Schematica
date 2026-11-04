@@ -4,11 +4,17 @@
 import { sseParser, readStream } from './stream.js';
 import { ProviderError, mapHttpError, networkError, MAX_TOOL_INPUT, MAX_STREAM_TEXT } from './errors.js';
 import { tr } from '../../i18n.js';
-import { providerFetch } from './transport.js';
+import { providerFetch, withRateLimitRetry } from './transport.js';
 
 const VERSION = '2023-06-01';
 const MAX_TOKENS = 16000;
-const STOP = { end_turn: 'end', tool_use: 'tool_use', max_tokens: 'max_tokens', refusal: 'refusal', stop_sequence: 'end' };
+// A reply that ran into the context window is cut off like one that hit
+// max_tokens (chat completions reports both as `length`).
+const STOP = { end_turn: 'end', tool_use: 'tool_use', max_tokens: 'max_tokens', model_context_window_exceeded: 'max_tokens', refusal: 'refusal', stop_sequence: 'end' };
+// An error event inside the stream carries the type the HTTP status would
+// have; mapped through the same status so a mid-stream rate limit reads as one.
+const ERROR_STATUS = { invalid_request_error: 400, authentication_error: 401, permission_error: 403, not_found_error: 404,
+  request_too_large: 413, rate_limit_error: 429, api_error: 500, overloaded_error: 529 };
 
 // The API rejects a text block with an empty string, and a streamed reply
 // that only called tools leaves one behind: drop them, and drop an assistant
@@ -113,7 +119,8 @@ export function createAnthropicAccumulator(onText) {
         stopDetails = data.delta?.stop_details || null;
         usage.output = data.usage?.output_tokens ?? usage.output;
       } else if (type === 'error') {
-        failure = new ProviderError(data.error?.message || tr('stream error'), { code: 'request' });
+        const status = ERROR_STATUS[data.error?.type];
+        failure = status ? mapHttpError(status, data, 'Anthropic') : new ProviderError(data.error?.message || tr('stream error'), { code: 'request' });
       }
     },
     result() {
@@ -126,7 +133,7 @@ export function createAnthropicAccumulator(onText) {
       const inputErrors = new Map();
       const raw = blocks.flatMap((b, i) => {
         if (b.type !== 'tool_use') return [b];
-        if (stopReason === 'max_tokens' || stopReason === 'refusal') return [];
+        if (STOP[stopReason] === 'max_tokens' || stopReason === 'refusal') return [];
         const json = partial[i] || '';
         let input = b.input || {};
         if (json.trim()) {
@@ -147,20 +154,6 @@ export function createAnthropicAccumulator(onText) {
     },
   };
 }
-
-const sleep = (ms, signal) => new Promise((resolve, reject) => {
-  if (signal?.aborted) { reject(signal.reason); return; }
-  const timer = setTimeout(() => {
-    signal?.removeEventListener('abort', abort);
-    resolve();
-  }, ms);
-  const abort = () => {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', abort);
-    reject(signal.reason);
-  };
-  signal?.addEventListener('abort', abort, { once: true });
-});
 
 export function anthropicProvider({ baseUrl, apiKey, model, effort, fetchImpl = globalThis.fetch }) {
   // The backend's allowlist documents the base as https://api.anthropic.com/v1,
@@ -187,15 +180,7 @@ export function anthropicProvider({ baseUrl, apiKey, model, effort, fetchImpl = 
   return {
     async chat({ system, messages, tools, signal, onText }) {
       const body = toAnthropicRequest({ model, effort, system, messages, tools });
-      let res = await post(body, signal);
-      if (res.status === 429) {
-        const header = res.headers.get('retry-after');
-        const parsed = header === null ? NaN : Number(header);
-        const after = Number.isFinite(parsed) ? Math.min(10, Math.max(0, parsed)) : 5;
-        await res.body?.cancel();
-        await sleep(after * 1000, signal);
-        res = await post(body, signal);
-      }
+      const res = await withRateLimitRetry(() => post(body, signal), signal);
       if (!res.ok) throw mapHttpError(res.status, await res.text(), 'Anthropic');
       const acc = createAnthropicAccumulator(onText);
       try {

@@ -147,6 +147,9 @@ export const PROVIDERS = {
   },
 };
 export const EFFORTS = ['low', 'medium', 'high'];
+// Only the Anthropic adapter sends effort, and not for Haiku 4.5 (no
+// adaptive thinking); everywhere else the setting is inert.
+export const usesEffort = (s) => PROVIDERS[s?.provider]?.adapter === 'anthropic' && !/haiku-4/.test(String(s?.model || ''));
 export const SETTINGS_KEY = 'schematica.ai.settings';
 export const keyStorageKey = (provider) => `schematica.ai.key.${provider}`;
 

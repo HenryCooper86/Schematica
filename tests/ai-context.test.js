@@ -5,7 +5,7 @@ import { EXAMPLES } from '../src/examples.js';
 import { checkDoc } from '../src/drc.js';
 import { PARTS } from '../src/palette.js';
 import { BUSES } from '../src/buses.js';
-import { stableSystem, perRequestSystem, ROLE_RULES, SINGLE_SHOT_RULES, LANGUAGE_RULES } from '../src/ai/prompt.js';
+import { stableSystem, perRequestSystem, ROLE_RULES, SINGLE_SHOT_RULES } from '../src/ai/prompt.js';
 import { initI18n, setLang } from '../src/i18n.js';
 import { newDoc } from '../src/state.js';
 import { OP_TYPES } from '../src/ai/ops.js';
@@ -160,4 +160,23 @@ test('the stable block is byte-identical in Chinese, so provider caching holds',
   } finally {
     setLang('en');
   }
+});
+
+test('the board text shows locks on zones and notes as it does on nodes, and marks swimlanes read-only', () => {
+  const doc = newDoc('T');
+  doc.zones.push({ id: 'z1', x: 0, y: 0, w: 300, h: 200, label: 'Z', color: '#4a90d9', locked: true });
+  doc.zones.push({ id: 'z2', x: 400, y: 0, w: 300, h: 200, label: 'Free', color: '#4a90d9' });
+  doc.zones.push({ id: 'l1', x: 0, y: 400, w: 400, h: 300, label: 'Lanes', color: '#a78bfa', kind: 'swimlane', orient: 'h', lanes: ['A', 'B'] });
+  doc.notes.push({ id: 't1', x: 800, y: 0, text: 'pinned', locked: true }, { id: 't2', x: 800, y: 200, text: 'loose' });
+  const text = boardText(doc);
+  assert.match(text, /^zone z1 "Z" members: - locked=true$/m);
+  assert.match(text, /^zone z2 "Free" members: -$/m);
+  assert.match(text, /^swimlane l1 .*read-only for the assistant/m);
+  assert.match(text, /^note t1 "pinned" locked=true$/m);
+  assert.match(text, /^note t2 "loose"$/m);
+});
+
+test('effort is named in the prompt only when the provider acts on it', () => {
+  assert.ok(perRequestSystem({ date: '2026-11-04', effort: 'high' }).startsWith('Today is 2026-11-04. Effort: high.'));
+  assert.ok(perRequestSystem({ date: '2026-11-04', effort: '' }).startsWith('Today is 2026-11-04.\n'));
 });

@@ -19,15 +19,18 @@ function addUsage(total, u = {}) {
   total.cacheWrite += u.cacheWrite || 0;
 }
 
-// This private block tag is never wire metadata: adapters rebuild text blocks.
-// Filter by ownership, not delimiters that ordinary conversation may contain.
+// These private block tags are never wire metadata: adapters rebuild text
+// blocks. Filter by ownership, not delimiters that ordinary conversation may
+// contain. The board snapshot rides with its own message only: a later turn
+// carries the board as it is then, so earlier snapshots (stale ids, and the
+// whole board again per turn) leave the history with the attachments.
 function userContent(userText, boardText, documentText) {
-  const content = [{ type: 'text', text: `${userText}\n\n---\n${boardText}` }];
+  const content = [{ type: 'text', text: userText }, { type: 'text', text: `---\n${boardText}`, assistantBoard: true }];
   if (documentText) content.push({ type: 'text', text: documentText, assistantDocument: true });
   return content;
 }
 function withoutDocuments(messages) {
-  return messages.map(m => ({ ...m, content: m.content.filter(b => b.assistantDocument !== true).map(b => {
+  return messages.map(m => ({ ...m, content: m.content.filter(b => b.assistantDocument !== true && b.assistantBoard !== true).map(b => {
     if (b.webSourceSummary === undefined) return b;
     const { webSourceSummary, ...rest } = b;
     return { ...rest, text: webSourceSummary };

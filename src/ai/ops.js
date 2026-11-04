@@ -7,9 +7,10 @@ import { nodePart, profileFor } from '../rdk/profiles.js';
 // presentation fallback cameras carry explicit view coordinates.
 import { PARTS, DISPOSITIONS, CONDITIONS } from '../palette.js';
 import { normalizePart, partOf, mergePortIds, mergeFieldIds } from '../custom.js';
-import { BUSES } from '../buses.js';
+import { BUSES, SHARED_BUSES, UNTYPED_BUSES } from '../buses.js';
 import { uid, NODE_STATUSES, NODE_FLAGS } from '../state.js';
 import { MAX_TEXT, MAX_COORD, HEX_COLOR } from '../serialize.js';
+import { nodeRect, portPosition } from '../geometry.js';
 
 export const MAX_OPS = 200;
 export const OP_TYPES = [
@@ -18,8 +19,8 @@ export const OP_TYPES = [
 ];
 // A port on a shared bus carries any number of wires; every other bus is
 // point-to-point and a port takes one wire. Untyped buses connect anything.
-export const SHARED_BUSES = new Set(['power', 'gnd', 'i2c', 'can', 'canfd', 'rs485']);
-export const UNTYPED_BUSES = new Set(['flow', 'link']);
+// The topology lives on the bus table (buses.js) so the design rules agree.
+export { SHARED_BUSES, UNTYPED_BUSES };
 const WIRE_STYLES = ['solid', 'dashed', 'dotted', 'sneakernet'];
 const DEFAULT_ZONE_COLOR = '#4a90d9';
 
@@ -57,7 +58,7 @@ export const EDIT_SCHEMA = {
           template: { type: 'string', description: 'add_part with kind custom: a library template id from search_parts, instead of custom' },
           disposition: { type: ['string', 'null'], enum: [...Object.keys(DISPOSITIONS), null] },
           condition: { type: ['string', 'null'], enum: [...Object.keys(CONDITIONS), null], description: 'Incident state of the object (compromised, infected, outage, ...) or null to clear' },
-          locked: { type: 'boolean', description: 'update_part/update_zone/update_note: pin the item where it is (true) or release it (false). A locked item cannot be removed or moved by arrange.' },
+          locked: { type: 'boolean', description: 'add_part/update_part/update_zone/update_note: pin the item where it is (true; a new part is placed first, then pinned) or release it (false). A locked item cannot be removed or moved by arrange.' },
           near: { type: 'string', description: 'Layout anchor: an existing node id or a ref' },
           in: { type: 'string', description: 'Zone id or ref to place the part in' },
           from: { type: 'object', properties: { node: { type: 'string' }, port: { type: 'string' } }, required: ['node'] },
@@ -101,7 +102,9 @@ function makeCtx(doc, library) {
     warnings: [],
     changes: [],
     touched: new Set(),
-    layout: { nodes: [], zones: [], notes: [], hints: new Map(), refit: [] },
+    // autoPorts: wires whose ports the engine picked, re-aimed at their peer
+    // once the batch is placed (facePorts).
+    layout: { nodes: [], zones: [], notes: [], hints: new Map(), refit: [], autoPorts: [] },
   };
 }
 
@@ -135,11 +138,13 @@ function findZone(ctx, key) {
   return ctx.work.zones.find((z) => z.id === id) || fail(`no zone "${key}"`);
 }
 
-// The assistant creates and refits plain zones only; a swimlane's rectangle
-// and lanes are the user's.
+// The assistant creates and edits plain zones only. A swimlane (its
+// rectangle, lanes, label, colour and lock) is the user's: the assistant may
+// read it and place parts beside it, never change or remove it.
+const SWIMLANE_REFUSAL = (key) => `zone "${key}" is a swimlane; swimlanes are the user's and the assistant does not edit, move or remove them. Leave it as it is and tell the user what to change in the editor`;
 function plainZone(ctx, key) {
   const zone = findZone(ctx, key);
-  if (zone.kind === 'swimlane') fail(`zone "${key}" is a swimlane; the assistant edits plain zones only`);
+  if (zone.kind === 'swimlane') fail(SWIMLANE_REFUSAL(key));
   return zone;
 }
 function findNote(ctx, key) {
@@ -246,12 +251,19 @@ const sharedPort = (bus) => SHARED_BUSES.has(bus) || UNTYPED_BUSES.has(bus);
 const portInUse = (doc, nodeId, port) => doc.wires.some((w) => (w.from.node === nodeId && w.from.port === port)
   || (w.to.node === nodeId && w.to.port === port));
 
+// A debug port shares the gpio bus but is not a general-purpose pin: a
+// plain GPIO link must never land on it, and a debug header's link must.
+export const DEDICATED_PORTS = new Set(['swd']);
+const dedicated = (p) => DEDICATED_PORTS.has(p.id);
+
 // The port on `node` that a wire of `bus` should use: the first port of that
 // bus when the bus is shared, the first free one otherwise, a side port for
-// the untyped buses when the part has none of that bus.
-export function pickPort(doc, node, bus) {
+// the untyped buses when the part has none of that bus. `debug` true takes a
+// dedicated (SWD) port first; otherwise one is used only when nothing else of
+// the bus exists.
+export function pickPort(doc, node, bus, debug = false) {
   const ports = nodePart(node).ports;
-  const ofBus = ports.filter((p) => p.bus === bus);
+  let ofBus = ports.filter((p) => p.bus === bus);
   if (!ofBus.length) {
     if (UNTYPED_BUSES.has(bus)) {
       const side = ports.find((p) => p.side === 'right') || ports.find((p) => p.side === 'left') || ports[0];
@@ -259,6 +271,9 @@ export function pickPort(doc, node, bus) {
     }
     fail(`node ${node.id} (${node.kind}) has no ${bus} port; ports: ${portList(ports)}`);
   }
+  const general = ofBus.filter((p) => !dedicated(p));
+  const special = ofBus.filter(dedicated);
+  ofBus = debug && special.length ? special : (general.length ? general : special);
   if (sharedPort(bus)) return ofBus[0].id;
   const used = new Set();
   for (const w of doc.wires) {
@@ -273,7 +288,9 @@ export function pickPort(doc, node, bus) {
 // Resolves the two ends of a connect op. Explicit ports must exist; they
 // may differ in bus only when the op names the bus, which warns. Without
 // ports the bus is given, or inferred when the parts share exactly one bus
-// besides power and ground.
+// besides power and ground; a net label (rail or ground symbol) lends its
+// one bus. A part whose only ports of the bus are debug ports (a debug
+// header) makes it a debug link, so the other end takes its SWD port too.
 export function pickPorts(doc, a, b, portA, portB, bus) {
   const pa = nodePart(a).ports;
   const pb = nodePart(b).ports;
@@ -296,12 +313,87 @@ export function pickPorts(doc, a, b, portA, portB, bus) {
   }
   let chosen = bus;
   if (!chosen) {
+    const net = [a, b].map((n) => partOf(n)).find((part) => part.net && part.ports.length === 1);
     const common = [...new Set(pa.map((p) => p.bus))]
-      .filter((x) => !RAILS.has(x) && pb.some((p) => p.bus === x));
+      .filter((x) => (net ? x === net.ports[0].bus : !RAILS.has(x)) && pb.some((p) => p.bus === x));
     if (common.length !== 1) fail(`name the bus: ${a.id} offers ${busList(pa)}; ${b.id} offers ${busList(pb)}`);
     chosen = common[0];
   }
-  return { from: pickPort(doc, a, chosen), to: pickPort(doc, b, chosen), bus: chosen, warning: null };
+  const debugOnly = (ports) => { const of = ports.filter((p) => p.bus === chosen); return of.length > 0 && of.every(dedicated); };
+  const debug = debugOnly(pa) || debugOnly(pb);
+  return { from: pickPort(doc, a, chosen, debug), to: pickPort(doc, b, chosen, debug), bus: chosen, warning: null };
+}
+
+const NORMALS = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 } };
+
+// Wires attach to their port pins, so a port picked before the cards had
+// positions (pickPort takes the first of its bus: always the top pin of a
+// four-sided part) can leave a wire looping round its own card. Once the
+// batch is placed, each end of these wires moves to the port of the same bus
+// whose side faces the other card: any port of a shared or untyped bus, a
+// free one of a point-to-point bus (ports held by wires not in the list stay
+// theirs), one pin per side for an untyped wire on a part with no port of its
+// bus. A second wire between the same two cards takes another side when one
+// faces nearly as well, so a decision's loop-back does not lie on its first
+// branch. Ports named in the op are never in the list.
+export function facePorts(doc, wireIds = []) {
+  const moving = new Set(wireIds);
+  if (!moving.size) return;
+  const byId = new Map(doc.nodes.map((n) => [n.id, n]));
+  const held = new Map();
+  const hold = (nodeId, port) => { if (!held.has(nodeId)) held.set(nodeId, new Set()); held.get(nodeId).add(port); };
+  const toward = new Map();
+  const pair = (nodeId, peerId, port) => {
+    const k = `${nodeId}\u0000${peerId}`;
+    if (!toward.has(k)) toward.set(k, new Set());
+    if (port !== undefined) toward.get(k).add(port);
+    return toward.get(k);
+  };
+  for (const w of doc.wires) {
+    if (moving.has(w.id)) continue;
+    hold(w.from.node, w.from.port); hold(w.to.node, w.to.port);
+    pair(w.from.node, w.to.node, w.from.port); pair(w.to.node, w.from.node, w.to.port);
+  }
+  for (const w of doc.wires) {
+    if (!moving.has(w.id)) continue;
+    for (const [end, other] of [['from', 'to'], ['to', 'from']]) {
+      const node = byId.get(w[end].node);
+      const peer = byId.get(w[other].node);
+      if (!node || !peer) continue;
+      const ports = nodePart(node).ports.filter((p) => NORMALS[p.side]);
+      let choices = ports.filter((p) => p.bus === w.bus);
+      if (!choices.length && UNTYPED_BUSES.has(w.bus)) choices = ports.filter((p, i) => ports.findIndex((q) => q.side === p.side) === i);
+      // A debug (SWD) end stays on a debug port and a general end never moves onto one.
+      const onDebug = DEDICATED_PORTS.has(w[end].port);
+      choices = choices.filter((p) => dedicated(p) === onDebug);
+      if (!sharedPort(w.bus)) choices = choices.filter((p) => !held.get(node.id)?.has(p.id));
+      if (choices.length) {
+        const rect = nodeRect(node);
+        const pr = nodeRect(peer);
+        const target = { x: pr.x + pr.w / 2, y: pr.y + pr.h / 2 };
+        const used = pair(node.id, peer.id);
+        const score = (p) => {
+          const at = portPosition(rect, p);
+          const dx = target.x - at.x;
+          const dy = target.y - at.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const n = NORMALS[p.side];
+          // Facing first (cosine of the angle between the pin's outward
+          // normal and the peer); a side already used toward this peer
+          // costs a little, so a near-equal side wins; then the shorter run.
+          return { facing: (n.x * dx + n.y * dy) / dist - (used.has(p.id) ? 0.35 : 0), dist };
+        };
+        let best = null;
+        for (const p of choices) {
+          const s = score(p);
+          if (!best || s.facing > best.facing + 1e-9 || (Math.abs(s.facing - best.facing) <= 1e-9 && s.dist < best.dist)) best = { ...s, id: p.id };
+        }
+        w[end].port = best.id;
+      }
+      hold(node.id, w[end].port);
+      pair(node.id, peer.id, w[end].port);
+    }
+  }
 }
 
 function parseArrow(v) {
@@ -491,10 +583,13 @@ HANDLERS.connect = (ctx, op) => {
   if (op.bus !== undefined && !Object.hasOwn(BUSES, op.bus)) fail(`unknown bus "${op.bus}"`);
   const pick = pickPorts(ctx.work, a, b, op.from.port, op.to.port, op.bus);
   // The same pair of endpoints twice is a second wire drawn on top of the
-  // first: the model meant update_wire, or the edit is a repeat.
+  // first: the model meant update_wire, or the edit is a repeat. On a logical
+  // (untyped) bus the reverse direction is a different arrow, such as a
+  // decision's loop-back to the step before it; facePorts gives it its own side.
   const same = (e, node, port) => e.node === node && e.port === port;
+  const reverseAllowed = UNTYPED_BUSES.has(pick.bus);
   const dup = ctx.work.wires.find((w) => (same(w.from, a.id, pick.from) && same(w.to, b.id, pick.to))
-    || (same(w.from, b.id, pick.to) && same(w.to, a.id, pick.from)));
+    || (!reverseAllowed && same(w.from, b.id, pick.to) && same(w.to, a.id, pick.from)));
   if (dup) fail(`wire ${dup.id} already connects ${a.id}.${pick.from} to ${b.id}.${pick.to}; use update_wire to change it`);
   const w = {
     id: uid('w'), bus: pick.bus,
@@ -503,10 +598,15 @@ HANDLERS.connect = (ctx, op) => {
     arrow: parseArrow(op.arrow), style: parseStyle(op.style), flow: parseFlow(op.flow),
   };
   ctx.work.wires.push(w);
+  if (op.from.port === undefined) ctx.layout.autoPorts.push(w.id);
   if (op.ref !== undefined) ctx.refs.set(op.ref, w.id);
   ctx.touched.add(w.id);
   if (pick.warning) ctx.warnings.push(pick.warning);
-  ctx.changes.push(`connected ${w.id} ${w.bus} ${a.id}.${w.from.port} -- ${b.id}.${w.to.port}`);
+  // Engine-picked ports are re-aimed once the cards are placed; the tool
+  // result lists where they ended up.
+  ctx.changes.push(op.from.port === undefined
+    ? `connected ${w.id} ${w.bus} ${a.id} -- ${b.id}`
+    : `connected ${w.id} ${w.bus} ${a.id}.${w.from.port} -- ${b.id}.${w.to.port}`);
 };
 
 HANDLERS.update_wire = (ctx, op) => {
@@ -550,7 +650,7 @@ function rewireNode(ctx, node, oldPart, newPart) {
       const wantBus = oldPort ? oldPort.bus : w.bus;
       if (newPart.ports.some((p) => p.id === w[end].port && p.bus === wantBus)) { kept += 1; continue; }
       let pid = null;
-      try { pid = pickPort(ctx.work, node, wantBus); } catch (err) { if (!(err instanceof OpError)) throw err; }
+      try { pid = pickPort(ctx.work, node, wantBus, !!oldPort && dedicated(oldPort)); } catch (err) { if (!(err instanceof OpError)) throw err; }
       if (pid) { w[end].port = pid; rewired += 1; } else dropped.push(w.id);
     }
   }
@@ -614,6 +714,7 @@ HANDLERS.remove = (ctx, op) => {
     const id = resolve(ctx, key);
     const item = lookup(ctx.work, id);
     if (!item) fail(`no item "${key}"`);
+    if (item.kind === 'swimlane' && ctx.work.zones.includes(item)) fail(SWIMLANE_REFUSAL(key));
     // The user pinned this one. Say so rather than dropping it silently: the
     // model can unlock it first, or tell the user why it left it alone.
     if (item.locked) fail(`"${key}" is locked; set locked false with update_part/update_zone/update_note first, or leave it in place`);
@@ -634,6 +735,7 @@ HANDLERS.remove = (ctx, op) => {
   const emptied = L.zones.find((z) => !z.members.length);
   if (emptied) fail(`removing ${op.ids.join(', ')} empties zone ${emptied.id} made in this batch; remove the zone too`);
   L.refit = L.refit.filter((z) => !dead.has(z.id)).map((z) => ({ ...z, members: z.members.filter((m) => !dead.has(m)) }));
+  L.autoPorts = L.autoPorts.filter((id) => !dead.has(id));
   for (const id of dead) { L.hints.delete(id); ctx.touched.delete(id); }
   ctx.changes.push(`removed ${[...dead].join(' ')}`);
 };
@@ -667,13 +769,12 @@ HANDLERS.add_zone = (ctx, op) => {
 };
 
 HANDLERS.update_zone = (ctx, op) => {
-  const zone = findZone(ctx, op.id);
+  const zone = plainZone(ctx, op.id);
   const changed = [];
   if (op.label !== undefined) { zone.label = text(ctx, op.label, 'label'); changed.push('label'); }
   if (op.color !== undefined) { zone.color = zoneColor(op.color); changed.push('color'); }
   if (op.locked !== undefined) { setLocked(zone, op.locked); changed.push('locked'); }
   if (op.members !== undefined) {
-    if (zone.kind === 'swimlane') fail(`zone "${op.id}" is a swimlane; the assistant edits plain zones only`);
     // A refit moves the zone's edges, which the lock forbids (fitZone skips
     // locked zones), so say so rather than reporting members that did not change.
     if (zone.locked) fail(`"${op.id}" is locked; set locked false with update_zone first, or leave its members in place`);
