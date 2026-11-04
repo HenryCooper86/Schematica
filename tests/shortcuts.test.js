@@ -191,10 +191,15 @@ test('a Linux "x86_64" platform is not mistaken for a Mac', () => {
   assert.equal(isMacPlatform({ platform: 'iPad Simulator' }), true);
 });
 
-test('the hint strip is generated from the rows marked hint, in table order', () => {
+test('the hint strip is generated from the rows marked hint, in table order, with "?" pinned last', () => {
   const markup = hintStripMarkup(false);
-  const items = markup.split(' &middot; ');
-  const marked = rows.filter((r) => r.hint);
+  const body = /^<div class="hint-items">(.*)<\/div><div class="hint-more">(.*)<\/div>$/.exec(markup);
+  assert.ok(body, 'a trimmable list and a pinned tail');
+  const items = body[1].split(' &middot; ');
+  const pinned = rows.filter((r) => r.hint && r.keys.join() === '?');
+  const marked = rows.filter((r) => r.hint && !pinned.includes(r));
+  assert.equal(pinned.length, 1);
+  assert.equal(body[2], `<kbd>?</kbd> <span>${pinned[0].hint()}</span>`, 'the way to the full list never trims away');
   assert.equal(items.length, marked.length + POINTER_HINTS.length);
   marked.forEach((row, i) => {
     const keys = row.keys.map((k) => `<kbd>${hintKeyLabel(k, false)}</kbd>`).join('');
@@ -215,7 +220,7 @@ test('the hint strip stays a strip, and shows the shortcuts it always showed', (
     assert.ok(labels.includes(label), `the strip lost "${label}"`);
   }
   // The first item is what the end-to-end language check reads.
-  assert.ok(hintStripMarkup(false).startsWith('<kbd>V</kbd> <span>select</span>'));
+  assert.ok(hintStripMarkup(false).startsWith('<div class="hint-items"><kbd>V</kbd> <span>select</span>'));
 });
 
 test('the hint strip follows the platform and shortens Delete on both', () => {

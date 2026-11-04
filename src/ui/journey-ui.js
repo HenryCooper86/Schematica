@@ -6,6 +6,9 @@ import { onPress, escAttr, keepFocus, openModal, toast } from './press.js';
 import { panelHeader, bindCollapsible } from './collapsible.js';
 import { tr, onLanguageChange } from '../i18n.js';
 
+// A symbol button's name, read aloud and shown on hover alike.
+const named = (label) => ` aria-label="${escAttr(label)}" title="${escAttr(label)}"`;
+
 export function initJourney({ svg, store, tools, render, recorder, propsPanel }) {
   const journeyPanel = document.getElementById('journey-panel');
   const overlay = document.getElementById('present-overlay');
@@ -107,16 +110,16 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
         + `<input type="text" data-jfield="label" aria-label="${escAttr(tr('Step {n} title', { n: i + 1 }))}" value="${escAttr(s.label)}"></div>`
         + `<textarea data-jfield="caption" aria-label="${escAttr(tr('Step {n} caption', { n: i + 1 }))}" placeholder="${escAttr(tr('Caption shown while presenting'))}">${escAttr(s.caption)}</textarea>`
         + (s.targets ? `<small>${escAttr(resolveStep(store.doc, s).missing ? tr('Some linked items are missing; the saved view is the fallback.') : tr('Linked to parts, wires or zones'))}</small>` : '')
-        + (s.stops || []).map((stop, si) => `<div class="journey-stop" data-stop="${si}"><strong>${si + 1}. ${escAttr(store.doc.nodes.find(n => n.id === stop.node)?.label || tr('Missing part'))}</strong><textarea data-stop-caption aria-label="${escAttr(tr('Stop {n} caption', { n: si + 1 }))}" placeholder="${escAttr(tr('Stop caption'))}">${escAttr(stop.caption)}</textarea><button data-stop-action="up" aria-label="${escAttr(tr('Move stop up'))}">↑</button><button data-stop-action="down" aria-label="${escAttr(tr('Move stop down'))}">↓</button><button data-stop-action="remove" aria-label="${escAttr(tr('Remove stop'))}">×</button></div>`).join('')
+        + (s.stops || []).map((stop, si) => `<div class="journey-stop" data-stop="${si}"><strong>${si + 1}. ${escAttr(store.doc.nodes.find(n => n.id === stop.node)?.label || tr('Missing part'))}</strong><textarea data-stop-caption aria-label="${escAttr(tr('Stop {n} caption', { n: si + 1 }))}" placeholder="${escAttr(tr('Stop caption'))}">${escAttr(stop.caption)}</textarea><button data-stop-action="up"${named(tr('Move stop up'))}>↑</button><button data-stop-action="down"${named(tr('Move stop down'))}>↓</button><button data-stop-action="remove"${named(tr('Remove stop'))}>×</button></div>`).join('')
         + '<div class="step-actions">'
-        + `<button data-jact="stops"${store.doc.nodes.some(n => store.selection.has(n.id)) ? '' : ' disabled'}>${escAttr(tr('Add selected parts as stops'))}</button>`
-        + `<button data-jact="go">${escAttr(tr('Go'))}</button>`
+        + `<button data-jact="stops"${store.doc.nodes.some(n => store.selection.has(n.id)) ? '' : ' disabled'} title="${escAttr(tr('Add the selected parts to this step as guided stops'))}">${escAttr(tr('Add selected parts as stops'))}</button>`
+        + `<button data-jact="go" title="${escAttr(tr('Show this step on the canvas'))}">${escAttr(tr('Go'))}</button>`
         + `<button data-jact="set" title="${escAttr(tr('Update this step to the current view'))}">${escAttr(tr('Set'))}</button>`
-        + `<button data-jact="link"${selectedTargets(store.doc, store.selection) ? '' : ' disabled'}>${escAttr(tr('Link selection'))}</button>`
-        + (s.targets ? `<button data-jact="unlink">${escAttr((s.stops?.length ? tr('Use stops for overview') : tr('Camera only')))}</button>` : '')
-        + `<button data-jact="up" aria-label="${escAttr(tr('Move step up'))}">&uarr;</button>`
-        + `<button data-jact="down" aria-label="${escAttr(tr('Move step down'))}">&darr;</button>`
-        + `<button data-jact="del" aria-label="${escAttr(tr('Delete step'))}">&times;</button>`
+        + `<button data-jact="link"${selectedTargets(store.doc, store.selection) ? '' : ' disabled'} title="${escAttr(tr('Frame this step on the selected parts, wires and zones'))}">${escAttr(tr('Link selection'))}</button>`
+        + (s.targets ? `<button data-jact="unlink" title="${escAttr(s.stops?.length ? tr('Forget the linked items; frame the stops instead') : tr('Forget the linked items; keep only the saved view'))}">${escAttr((s.stops?.length ? tr('Use stops for overview') : tr('Camera only')))}</button>` : '')
+        + `<button data-jact="up"${named(tr('Move step up'))}>&uarr;</button>`
+        + `<button data-jact="down"${named(tr('Move step down'))}>&darr;</button>`
+        + `<button data-jact="del"${named(tr('Delete step'))}>&times;</button>`
         + '</div></div>';
     });
     html += '<div class="journey-actions">'

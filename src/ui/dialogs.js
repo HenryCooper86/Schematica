@@ -13,7 +13,7 @@ import { buildBOM, bomCSV, bomMarkdown, bomHeaders, bomTotalMa, bomSummary } fro
 import { formatCurrent, formatCapacity, formatHours, powerSummary } from '../power.js';
 import { checkDoc, NEEDS_AUTHOR } from '../drc.js';
 import { encodeShare } from '../share.js';
-import { toast, openModal, downloadCSV } from './press.js';
+import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel } from './press.js';
 import { tr, trd, onLanguageChange } from '../i18n.js';
 
 export function initDialogs({ store, getRootDoc = () => store.doc }) {
@@ -129,7 +129,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
       // Freeze content, translated labels and theme once. Only animation
       // attributes change between frames; do not retain 60 complete SVGs.
       const snapshot = new DOMParser().parseFromString(buildExportSVG(doc, { theme, now: 0 }), 'image/svg+xml');
-      if (snapshot.querySelector('parsererror')) throw new Error('Invalid SVG export');
+      if (snapshot.querySelector('parsererror')) throw new Error(tr('Invalid SVG export'));
       const frame = snapshot.documentElement, serializer = new XMLSerializer();
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -174,24 +174,41 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     const body = bomRows.map((r) => (
       `<tr><td>${esc(r.kind === 'custom' ? r.part : trd(r.part))}</td><td>${esc(r.sublabel)}</td><td>${r.qty}</td>`
       + `<td class="wrap">${esc(r.refs.join(', '))}</td><td>${esc(r.addrs.join(', '))}</td>`
-      + `<td>${esc(r.rails.join(', '))}</td><td>${esc(formatCurrent(r.currentMa))}</td><td>${esc(r.statuses.join(', '))}</td>`
-      + `<td>${esc(r.flags.join(', '))}</td><td class="wrap">${esc(r.notes.join('; '))}</td></tr>`
+      + `<td>${esc(r.rails.join(', '))}</td><td>${esc(formatCurrent(r.currentMa))}</td><td>${esc(r.statuses.map(statusLabel).join(', '))}</td>`
+      + `<td>${esc(r.flags.map(flagLabel).join(', '))}</td><td class="wrap">${esc(r.notes.join('; '))}</td></tr>`
     )).join('');
     const head = bomHeaders().map((h) => `<th>${esc(h)}</th>`).join('');
     // The board total sits in a foot row of the same shape as the lines above
     // it, and only when something on the board declared a current.
     const total = bomTotalMa(bomRows);
-    const foot = total == null ? '' : `<tfoot><tr><th>${esc(tr('Board total'))}</th><th></th><th></th><th></th><th></th>`
+    const foot = total == null ? '' : `<tfoot><tr><th>${esc(tr('Sum of part currents'))}</th><th></th><th></th><th></th><th></th>`
       + `<th></th><th>${esc(formatCurrent(total))}</th><th></th><th></th><th></th></tr></tfoot>`;
     document.getElementById('bom-table').innerHTML = bomRows.length
       ? `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table>`
         + bomSummary(store.doc, bomRows).map((line) => `<p class="bom-summary">${esc(line)}</p>`).join('')
       : `<p style="padding:12px">${esc(tr('The board is empty - add some parts first.'))}</p>`;
   }
-  document.getElementById('btn-bom').addEventListener('click', () => {
+  const bomButton = document.getElementById('btn-bom');
+  bomButton.addEventListener('click', () => {
     renderBOM();
     openModal(bomDialog);
   });
+  // A board with nothing physical on it (a threat model, a flowchart, an
+  // empty canvas) has no bill of materials: the button says why instead of
+  // opening an empty table. Re-evaluated shortly after each document change.
+  let bomTimer = null;
+  const bomState = () => {
+    bomTimer = null;
+    let rows = [];
+    try { rows = buildBOM(store.doc); } catch { rows = []; }
+    const label = rows.length ? tr('Bill of materials')
+      : store.doc.nodes.length ? tr('Bill of materials: no physical parts on this board') : tr('Bill of materials: add parts first');
+    bomButton.disabled = !rows.length;
+    bomButton.title = label;
+    bomButton.setAttribute('aria-label', label);
+  };
+  store.subscribe(() => { clearTimeout(bomTimer); bomTimer = setTimeout(bomState, 250); }, { documentOnly: true });
+  bomState();
   // Rows are re-derived at click time so exports always match the live board,
   // even if it was edited (e.g. via undo) while the dialog was open.
   document.getElementById('bom-csv').addEventListener('click', () => {
@@ -211,10 +228,6 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
 
   // ---- Design rule check ----
   const drcDialog = document.getElementById('drc-dialog');
-  const levelLabel = (level) => {
-    if (level === 'error') return tr('ERROR');
-    return level === 'info' ? tr('INFO') : tr('WARNING');
-  };
   let drcMode = 'design';
   function chooseCheckMode(mode) {
     drcMode = mode;
@@ -253,12 +266,14 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
       if (r.undeclared.length) facts.push([tr('Incomplete current data'), r.undeclared.join(', ')]);
       // The cell is named, because a rail may be fed by more than one of them.
       for (const rt of r.runtimes) {
-        facts.push([tr('Runtime'), `${rt.label} · ${tr('{capacity} at a continuous {draw} is about {hours} h', {
+        facts.push([tr('Runtime'), `${rt.label} · ${(r.assumed ? tr('{capacity} at {draw} under the selected assumptions is about {hours} h', {
           capacity: formatCapacity(rt.capacityMah), draw: formatCurrent(r.typicalMa), hours: formatHours(rt.hours),
-        })}`]);
+        }) : tr('{capacity} at a continuous {draw} is about {hours} h', {
+          capacity: formatCapacity(rt.capacityMah), draw: formatCurrent(r.typicalMa), hours: formatHours(rt.hours),
+        }))}`]);
       }
       const body = facts.map(([k, v]) => `<div class="power-fact"><b>${esc(k)}</b> ${esc(v)}</div>`).join('');
-      return `<div class="drc-row"><span class="msg">${body}</span><button data-power="${i}">${esc(tr('Select'))}</button></div>`;
+      return `<div class="drc-row"><span class="msg power-facts">${body}</span><button data-power="${i}">${esc(tr('Select'))}</button></div>`;
     }).join('');
     list.innerHTML = rows;
     list.querySelectorAll('[data-power]').forEach((btn) => {
@@ -326,8 +341,14 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
       });
     });
   }
+  // The dialog remembers its last tab, except that an error or warning on the
+  // board always opens on Design rules: the badge promised a finding, and a
+  // remembered Power or Layout tab would hide it.
   document.getElementById('btn-check').addEventListener('click', () => {
-    renderDRC();
+    let blocking = false;
+    try { blocking = checkDoc(store.doc).some((f) => f.level !== 'info'); } catch { blocking = false; }
+    if (blocking && drcMode !== 'design') chooseCheckMode('design');
+    else renderDRC();
     openModal(drcDialog);
   });
 
@@ -348,7 +369,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     countBadge.textContent = issues.length > 99 ? '99+' : String(issues.length);
     countBadge.hidden = !issues.length;
     countBadge.dataset.level = issues.some((f) => f.level === 'error') ? 'error' : 'warning';
-    const label = issues.length ? tr('Run design rule checks ({count} issues)', { count: issues.length }) : tr('Run design rule checks');
+    const label = issues.length ? tr('Check (run design rule checks; {count} issues)', { count: issues.length }) : tr('Check (run design rule checks)');
     checkButton.title = label;
     checkButton.setAttribute('aria-label', label);
   };
@@ -363,6 +384,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
 
   onLanguageChange(() => {
     recount();
+    bomState();
     if (bomDialog.open) renderBOM();
     if (drcDialog.open) renderDRC();
   });

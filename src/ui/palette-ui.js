@@ -8,7 +8,7 @@ import { CATEGORIES, PARTS, getPart } from '../palette.js';
 import { PART_HELP } from '../guide-parts.js';
 import { partOf } from '../custom.js';
 import { addNode } from '../state.js';
-import { snap, nodeSize } from '../geometry.js';
+import { snap, nodeSize, nodeRect, rectsIntersect } from '../geometry.js';
 import { filterParts, filterTemplates } from '../search.js';
 import { download } from '../export.js';
 import { escAttr, toast } from './press.js';
@@ -18,6 +18,29 @@ import { tr, trd, getLang, onLanguageChange } from '../i18n.js';
 const COLLAPSED_KEY = 'schematica.palette.collapsed';
 const RECENT_KEY = 'schematica.palette.recent';
 const RECENT_MAX = 8;
+
+// Where a clicked tile's card goes: the top-left that puts `probe` centred
+// on (x, y) when that is clear of every card, otherwise the nearest clear
+// spot on a 24-unit lattice around it, so clicking several tiles in a row
+// fans the cards out instead of stacking them on the viewport centre. A
+// drag-drop keeps the drop point; only clicks come here.
+const SPOT_STEP = 24, SPOT_GAP = 16, SPOT_RINGS = 24;
+export function freeSpot(doc, probe, x, y) {
+  const { w, h } = nodeSize(probe);
+  const taken = (doc.nodes || []).map(nodeRect).map((r) => ({ x: r.x - SPOT_GAP, y: r.y - SPOT_GAP, w: r.w + 2 * SPOT_GAP, h: r.h + 2 * SPOT_GAP }));
+  const x0 = snap(x - w / 2), y0 = snap(y - h / 2);
+  const clear = (px, py) => !taken.some((r) => rectsIntersect(r, { x: px, y: py, w, h }));
+  if (clear(x0, y0)) return { x: x0, y: y0 };
+  const candidates = [];
+  for (let i = -SPOT_RINGS; i <= SPOT_RINGS; i++) {
+    for (let j = -SPOT_RINGS; j <= SPOT_RINGS; j++) candidates.push([i * SPOT_STEP, j * SPOT_STEP]);
+  }
+  // Nearest first; a tie prefers right of and below the centre, the way
+  // a reader scans a board.
+  candidates.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || b[0] - a[0] || b[1] - a[1]);
+  for (const [dx, dy] of candidates) if (clear(x0 + dx, y0 + dy)) return { x: x0 + dx, y: y0 + dy };
+  return { x: x0, y: y0 };
+}
 
 export function initPalette({ svg, store, tools, library, editor, storage = null }) {
   const palette = document.getElementById('palette');
@@ -36,11 +59,13 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
     return { x: (r.width / 2 - tools.view.x) / tools.view.zoom, y: (r.height / 2 - tools.view.y) / tools.view.zoom };
   };
   // Places a catalogue kind, or a custom definition when `def` is given, with
-  // its centre at (x, y), and selects it.
-  function place(kind, def, x, y) {
+  // its centre at (x, y), and selects it. A click (`free`) moves off any card
+  // already there; a drop lands where it was dropped.
+  function place(kind, def, x, y, free = false) {
     const probe = def ? { kind: 'custom', label: def.name, part: def } : { kind, label: trd(getPart(kind).defaultLabel || getPart(kind).name) };
     const { w, h } = nodeSize(probe);
-    const id = addNode(store, def ? 'custom' : kind, snap(x - w / 2), snap(y - h / 2), def);
+    const spot = free ? freeSpot(store.doc, probe, x, y) : { x: snap(x - w / 2), y: snap(y - h / 2) };
+    const id = addNode(store, def ? 'custom' : kind, spot.x, spot.y, def);
     store.setSelection([id]);
     if (!def) noteRecent(kind);
   }
@@ -105,7 +130,7 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
       + `<button type="button" data-del title="${escAttr(tr('Remove from My parts'))}" aria-label="${escAttr(tr('Remove from My parts'))}">&times;</button></span>`;
     const placeBtn = el.querySelector('.pi-place');
     placeBtn.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/schematica-template', t.id); });
-    placeBtn.addEventListener('click', () => { const c = centre(); place('custom', fromTemplate(t), c.x, c.y); });
+    placeBtn.addEventListener('click', () => { const c = centre(); place('custom', fromTemplate(t), c.x, c.y, true); });
     el.querySelector('[data-edit]').addEventListener('click', () => editor.open({ def: t, templateId: t.id, mode: 'edit' }));
     el.querySelector('[data-del]').addEventListener('click', () => {
       const gone = library.remove(t.id);
@@ -231,7 +256,7 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
     item.title = helpFor(part.kind);
     item.draggable = true;
     item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/schematica-kind', part.kind); });
-    item.addEventListener('click', () => { const c = centre(); place(part.kind, null, c.x, c.y); });
+    item.addEventListener('click', () => { const c = centre(); place(part.kind, null, c.x, c.y, true); });
     return item;
   }
   const relabelTile = (el, part) => {

@@ -1,6 +1,25 @@
 // Shared helpers for the floating panels.
 import { download } from '../export.js';
 import { tr } from '../i18n.js';
+import { escapeHTML } from '../html-escape.js';
+import { MAX_BOARD_BYTES, assertBoardSize } from '../board-limits.js';
+
+// Words for stored enum ids. Every surface that shows a node's lifecycle
+// status or flags, or a finding's level, goes through these so the panel, the
+// BOM, the Check dialog and the review package say the same thing. An id with
+// no label (a hand-edited file) shows as written.
+export const statusLabel = (id) => ({
+  planned: tr('Planned'), prototype: tr('Prototype'), tested: tr('Tested'),
+  production: tr('Production'), deprecated: tr('Deprecated'),
+})[id] ?? id;
+export const flagLabel = (id) => ({
+  bug: tr('Bug'), thermal: tr('Thermal'), power: tr('Power hungry'),
+  lead: tr('Long lead'), safety: tr('Safety critical'), eol: tr('EOL part'),
+})[id] ?? id;
+export const levelLabel = (level) => {
+  if (level === 'error') return tr('ERROR');
+  return level === 'info' ? tr('INFO') : tr('WARNING');
+};
 
 // Panel buttons act on pointerdown. A plain click handler loses the first
 // click after editing a field: the blur commits, the store emits, and the
@@ -34,7 +53,7 @@ export function onPress(btn, fn) {
 }
 
 export function escAttr(s) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escapeHTML(s);
 }
 
 // A selector that finds the same control again after its panel is rebuilt
@@ -114,9 +133,9 @@ export const eng = doc => (doc.engineering ||= {});
 export const option = (value, label) => `<option value="${escAttr(value)}">${escAttr(label)}</option>`;
 
 // Board and interchange files are read whole into memory before parsing.
-export const MAX_BOARD_FILE_BYTES = 16 * 1024 * 1024;
+export const MAX_BOARD_FILE_BYTES = MAX_BOARD_BYTES;
 export function assertBoardFileSize(file) {
-  if (file.size > MAX_BOARD_FILE_BYTES) throw new Error(tr('Board file exceeds 16 MiB.'));
+  assertBoardSize(file.size);
 }
 
 // Excel for Windows reads a UTF-8 CSV without a byte order mark in the

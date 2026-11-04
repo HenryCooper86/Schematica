@@ -1,7 +1,7 @@
 // Session-only source files. Nothing here writes storage or calls a provider.
 import { importDocuments, documentContext, selectedDocumentText, SUPPORTED_ACCEPT, LIMITS } from '../ai/documents.js';
 import { escAttr, onPress, openModal } from './press.js';
-import { tr } from '../i18n.js';
+import { tr, fmtNumber } from '../i18n.js';
 
 export function initAssistantDocuments({ container, onChange = () => {} }) {
   let documents = [];
@@ -54,7 +54,7 @@ export function initAssistantDocuments({ container, onChange = () => {} }) {
     dialog.setAttribute('aria-label', tr('Source preview: {name}', { name: doc.name }));
     dialog.innerHTML = `<h3></h3><p></p><pre tabindex="0"></pre><button type="button" data-doc-close>${escAttr(tr('Close preview'))}</button>`;
     dialog.querySelector('h3').textContent = doc.name;
-    dialog.querySelector('p').textContent = tr('{n} extracted characters. {warnings}', { n: doc.text.length.toLocaleString(), warnings: doc.warnings.join(' ') });
+    dialog.querySelector('p').textContent = tr('{n} extracted characters. {warnings}', { n: fmtNumber(doc.text.length), warnings: doc.warnings.join(' ') });
     dialog.querySelector('pre').textContent = doc.text;
     document.body.append(dialog);
     preview = dialog;
@@ -72,7 +72,7 @@ export function initAssistantDocuments({ container, onChange = () => {} }) {
     el('[data-doc-cancel]').hidden = !importing;
     el('[data-doc-cancel]').disabled = busy || !!importing?.signal.aborted;
     el('[data-doc-summary]').textContent = documents.length
-      ? tr('Sources: {selected}/{total} selected · {used}/{max} context chars', { selected: selected.size, total: documents.length, used: currentContext.totalChars.toLocaleString(), max: LIMITS.contextChars.toLocaleString() })
+      ? tr('Sources: {selected}/{total} selected · {used}/{max} context chars', { selected: selected.size, total: documents.length, used: fmtNumber(currentContext.totalChars), max: fmtNumber(LIMITS.contextChars) })
       : tr('Sources · drop files here');
     el('[data-doc-progress]').textContent = progress;
     el('[data-doc-issues]').textContent = issues.length
@@ -80,8 +80,8 @@ export function initAssistantDocuments({ container, onChange = () => {} }) {
     list.innerHTML = documents.map((d, index) => {
       const e = entries.get(d.id);
       const count = e
-        ? tr('Included 1–{used} of {total} characters{partial}', { used: e.used.toLocaleString(), total: e.total.toLocaleString(), partial: e.partial ? tr(' · Partial') : '' })
-        : tr('{n} characters · Not selected', { n: d.text.length.toLocaleString() });
+        ? tr('Included 1–{used} of {total} characters{partial}', { used: fmtNumber(e.used), total: fmtNumber(e.total), partial: e.partial ? tr(' · Partial') : '' })
+        : tr('{n} characters · Not selected', { n: fmtNumber(d.text.length) });
       return `<div class="ai-document" data-doc-index="${index}"><label><input type="checkbox" data-doc-select${selected.has(d.id) ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${escAttr(d.name)}</span></label>`
         + `<small>${escAttr(count)}</small>${d.warnings.length ? `<small class="ai-document-warning">${escAttr(d.warnings.join(' '))}</small>` : ''}`
         + `<div><button type="button" data-doc-preview>${escAttr(tr('Preview'))}</button><button type="button" data-doc-remove${locked ? ' disabled' : ''}>${escAttr(tr('Remove'))}</button></div></div>`;

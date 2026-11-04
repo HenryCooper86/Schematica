@@ -6,7 +6,8 @@
 import { CATEGORIES, PARTS } from '../palette.js';
 import { BUSES, BUS_ORDER } from '../buses.js';
 import {
-  LIMITS, SIDES, initials, normalizePart, draftProblems, optionList, applyDefinition, siblings, sideLabel,
+  LIMITS, SIDES, initials, normalizePart, draftProblems, applyDefinition, siblings, sideLabel,
+  editorDraft, draftDefinition, rowCounter, freshRowId,
 } from '../custom.js';
 import { addNode, findItem } from '../state.js';
 import { snap, nodeSize } from '../geometry.js';
@@ -44,67 +45,16 @@ export function initPartEditor({ store, library, svg, tools }) {
   $('pe-icon-text').maxLength = LIMITS.text;
 
   // ---- draft <-> definition ----
-  // Rows keep their ids (a customized built-in keeps vcc, i2c, …); new rows
-  // get p<n>/f<n> past the highest such id already present.
+  // The conversions are pure (custom.js); the editor keeps the counters new
+  // rows are numbered from.
   function toDraft(def) {
-    const top = (arr, prefix) => arr.reduce((n, x) => {
-      const m = new RegExp(`^${prefix}(\\d+)$`).exec(x.id || '');
-      return m ? Math.max(n, Number(m[1])) : n;
-    }, 0);
-    const d = {
-      lib: def.lib || null,
-      name: def.name || '',
-      category: CATEGORIES.some((c) => c.id === def.category) ? def.category : 'misc',
-      accent: def.accent || null,
-      icon: def.icon ? { ...def.icon } : { text: '' },
-      ports: (def.ports || []).map((p) => ({ id: p.id, name: p.name || '', side: p.side || 'left', bus: p.bus || 'gpio', required: !!p.required })),
-      // The editor has no placeholder box; the value rides along so
-      // Customize… keeps a built-in field's hint.
-      fields: (def.fields || []).map((f) => ({ id: f.id, label: f.label || '', options: (f.options || []).join(', '), placeholder: f.placeholder || '' })),
-      // The editor has no control for feeds/passes, but they must survive a
-      // round trip: customizing a regulator must not silently take it out of
-      // the power budget. normalizePart drops any that name a port the user
-      // has since deleted. `trio` rides along for the round trip only.
-      feeds: [...(def.feeds || [])],
-      passes: [...(def.passes || [])],
-      trio: def.trio === true,
-    };
-    nextPort = top(d.ports, 'p');
-    nextField = top(d.fields, 'f');
+    const d = editorDraft(def);
+    nextPort = rowCounter(d.ports, 'p');
+    nextField = rowCounter(d.fields, 'f');
     return d;
   }
-  function freshId(prefix, list, counter) {
-    let n = counter;
-    let id;
-    do { n += 1; id = `${prefix}${n}`; } while (list.some((x) => x.id === id));
-    return { id, n };
-  }
-  function rawDraft() {
-    // An empty Initials box means "use the initials of the name" — a blank
-    // name is already reported as "Name is required.", so leave it alone.
-    let icon = draft.icon;
-    if (icon.text !== undefined && !icon.text.trim() && draft.name.trim()) {
-      icon = { text: initials(draft.name) };
-    }
-    return {
-      ...(draft.lib ? { lib: draft.lib } : {}),
-      name: draft.name,
-      category: draft.category,
-      accent: draft.accent,
-      icon,
-      ports: draft.ports.map((p) => ({ ...p })),
-      fields: draft.fields.map((f) => {
-        const out = { id: f.id, label: f.label };
-        const options = optionList(f.options);
-        if (options.length) out.options = options;
-        if (f.placeholder) out.placeholder = f.placeholder;
-        return out;
-      }),
-      ...(draft.feeds?.length ? { feeds: [...draft.feeds] } : {}),
-      ...(draft.passes?.length ? { passes: [...draft.passes] } : {}),
-      ...(draft.trio ? { trio: true } : {}),
-    };
-  }
+  function freshId(prefix, list, counter) { return freshRowId(prefix, list, counter); }
+  function rawDraft() { return draftDefinition(draft); }
 
   // ---- rows ----
   function portRow(p, i, n) {

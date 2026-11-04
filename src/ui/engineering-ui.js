@@ -20,7 +20,7 @@ import { powerSummary, formatCurrent } from '../power.js';
 import { exposePort } from '../subsystems.js';
 import { download } from '../export.js';
 import { serialize } from '../serialize.js';
-import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, downloadCSV } from './press.js';
+import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, downloadCSV, levelLabel } from './press.js';
 import { tr, fmtDate, onLanguageChange } from '../i18n.js';
 
 export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools }) {
@@ -101,7 +101,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       const conflict = persistence.pending();
       body.innerHTML = (conflict ? `<aside role="alert"><p>${esc(tr('Another tab changed this board. Both versions are kept in revisions.'))}</p>${act('keep', tr('Keep this version'))}${conflict.doc ? act('remote', tr('Open other version')) : ''}</aside>` : '')
         + `<form>${input('label', tr('Revision name'), navigation.rootDoc().title)}${submit(tr('Save revision'))}</form>`
-        + act('retry', tr('Retry saving revisions')) + `<p>${esc(tr('Up to 30 recent revisions are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
+        + (revisions.list().some(r => !r.durable) ? act('retry', tr('Retry saving revisions')) : '') + `<p>${esc(tr('Up to 30 recent revisions are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
           <button data-restore="${esc(r.id)}">${esc(tr('Restore'))}</button><button data-export="${esc(r.id)}">${esc(tr('Export'))}</button><button data-baseline="${esc(r.id)}">${esc(tr('Use as baseline'))}</button></li>`).join('')}</ul>`;
       formHandler = data => { revisions.save(navigation.rootDoc(), data.get('label')); saved(submittingForm); paint(); };
       actions.keep = () => { persistence.resolve(); startupRecovery.protect(persistence).setItem(persistence.key, JSON.stringify(navigation.rootDoc())); flush(); paint(); };
@@ -239,7 +239,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       const findings = reviewFindings(store.doc);
       body.innerHTML = `<p>${esc(baseline ? tr('Baseline: {title}', { title: baseline.title }) : tr('Choose a revision as the baseline to include a comparison.'))}</p>${act('technical-report', tr('Create technical report'))}${act('package', tr('Download review package'))}${baseline ? impactSummary(impactAnalysis(baseline,navigation.rootDoc())) : ''}
         <p>${esc(tr('Reviewed exceptions retain the finding and its rationale. They expire when relevant design data changes.'))}</p>
-        <ul>${findings.map(f => `<li><strong>${esc(f.level)} · ${esc(f.rule)}</strong> ${esc(f.message)} ${f.exception ? `<p>${esc(f.exception.owner)}: ${esc(f.exception.rationale)}</p>${act('unreview-' + f.id, tr('Remove exception'))}` : `<button data-finding="${esc(f.id)}">${esc(tr('Review exception'))}</button>`}</li>`).join('')}</ul>
+        <ul>${findings.map(f => `<li><strong>${esc(levelLabel(f.level))} · ${esc(f.rule)}</strong> ${esc(f.message)} ${f.exception ? `<p>${esc(f.exception.owner)}: ${esc(f.exception.rationale)}</p>${act('unreview-' + f.id, tr('Remove exception'))}` : `<button data-finding="${esc(f.id)}">${esc(tr('Review exception'))}</button>`}</li>`).join('')}</ul>
         ${selected && findings.some(f => f.id === selected) ? `<form>${input('owner', tr('Reviewer'))}${area('rationale', tr('Exception rationale'))}${submit(tr('Save reviewed exception'))}</form>` : ''}`;
       actions.package = () => download('architecture-review.html', reviewHTML(navigation.rootDoc(), baseline), 'text/html');
       actions['technical-report'] = () => { tab = 'report'; selected = null; paint(); };

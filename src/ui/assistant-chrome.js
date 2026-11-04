@@ -1,5 +1,5 @@
 import { BACKEND } from '../ai/runtime.js';
-import { tr } from '../i18n.js';
+import { tr, fmtNumber } from '../i18n.js';
 
 export const privacy = () => BACKEND
   ? tr('The board\'s text and API key pass through this website\'s server to your chosen provider. The server does not store your key. Remember saves it only in this browser.')
@@ -48,3 +48,22 @@ export const actionCards = () => [
   { act: 'fix', icon: 'fix', title: tr('Fix checks'), desc: tr('Resolve the design-rule findings on this board') },
   { act: 'fill', icon: 'fill', title: tr('Fill in details'), desc: tr('Part numbers, addresses, and rails from the presets') },
 ];
+
+// The usage line under the composer. `last` is what the newest reply cost
+// ({ usage, lastCost, threadCost }), or null before any reply; a thread
+// restored from history has `last.usage === null` and shows only its total.
+// Costs are estimates (null for providers without a price table).
+export function usageText(u, cost) {
+  let s = tr('{in} in · {out} out', { in: fmtNumber(u.input), out: fmtNumber(u.output) });
+  if (u.cacheRead) s += tr(' · {n} cached', { n: fmtNumber(u.cacheRead) });
+  if (cost !== null) s += tr(' · ≈ ${cost} (estimate)', { cost: cost.toFixed(cost < 0.01 ? 4 : 2) });
+  return s;
+}
+export function usageLine(last, totals) {
+  if (!last) return '';
+  if (!last.usage) return tr('thread: {thread}', { thread: usageText(totals, null) });
+  return tr('last: {last} · thread: {thread}', {
+    last: usageText(last.usage, last.lastCost),
+    thread: usageText(totals, last.threadCost),
+  });
+}

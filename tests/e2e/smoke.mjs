@@ -480,7 +480,7 @@ try {
   // floating properties panel, which would swallow the drop.
   await js(`document.getElementById('zoom-reset').click(); true`);
   await sleep(100);
-  const pill = await center('#canvas g.wire[data-id="w6"] text[data-edit="label"]');
+  const pill = await center('#canvas g.wire-label[data-id="w6"] text[data-edit="label"]');
   await click(pill.x, pill.y);
   await sleep(150);
   const wireHandles = await js(`document.querySelectorAll('#canvas g.wire[data-id="w6"] [data-wend]').length`);
@@ -497,7 +497,7 @@ try {
   const midDrag = await js(`({ drafting: document.getElementById('canvas').classList.contains('drafting'), rewiring: !!document.querySelector('.wire.rewiring'), hot: document.querySelector('[data-hot]')?.dataset.node || null })`);
   await mouse('mouseReleased', adc.x, adc.y, { button: 'left', clickCount: 1 });
   await sleep(200);
-  const rewired = await js(`(() => { const g = document.querySelector('#canvas g.wire[data-id="w6"]'); return { to: g.dataset.to, from: g.dataset.from, label: g.querySelector('text[data-edit="label"]').textContent, popover: !document.getElementById('bus-popover').hidden, wires: document.querySelectorAll('#canvas g.wire').length }; })()`);
+  const rewired = await js(`(() => { const g = document.querySelector('#canvas g.wire[data-id="w6"]'); return { to: g.dataset.to, from: g.dataset.from, label: document.querySelector('#canvas g.wire-label[data-id="w6"] text[data-edit="label"]').textContent, popover: !document.getElementById('bus-popover').hidden, wires: document.querySelectorAll('#canvas g.wire').length }; })()`);
   check('dragging an end handle onto another port re-attaches the wire and keeps its bus', rewired.to === 'n7:out' && rewired.from === 'n5:i2c' && rewired.label === 'I2C' && !rewired.popover && rewired.wires === before + 1, JSON.stringify({ ...rewired, hitAtHandle, midDrag }));
   await js(`document.getElementById('undo').click(); true`);
   await sleep(100);
@@ -565,7 +565,7 @@ try {
   await sleep(700);
   check('manual wiring cannot complete on an unavailable preserved port', JSON.stringify(await rdkWires()) === JSON.stringify(switchedWires));
   // Rewire the supported left cable's host end onto the unavailable right slot.
-  const leftWire = await center('#canvas g.wire[data-id="w6"] text[data-edit="label"]');
+  const leftWire = await center('#canvas g.wire-label[data-id="w6"] text[data-edit="label"]');
   await click(leftWire.x, leftWire.y);
   const leftEnd = await center('#canvas g.wire[data-id="w6"] [data-wend="from"]');
   await drag(leftEnd.x, leftEnd.y, unavailable.x, unavailable.y, 'left', async () => {
@@ -1001,7 +1001,7 @@ try {
   await sleep(100);
   const menu = await js(`(() => { const m = document.getElementById('examples-menu'); return { hidden: m.hidden, headings: [...m.querySelectorAll('.menu-group')].map((h) => h.textContent), buttons: m.querySelectorAll('button[data-example]').length, guide: !!m.querySelector('#examples-guide') }; })()`);
   check('the start card shows exactly when the board is empty', await js(`(() => { const card = document.getElementById('empty-state'); return !!card && card.hidden === (document.querySelectorAll('#canvas .node').length > 0); })()`));
-  check('the Examples menu opens with Embedded, Vehicle, and Security headings over every built-in board', menu.hidden === false && JSON.stringify(menu.headings) === JSON.stringify(['Embedded', 'Vehicle', 'Security']) && menu.buttons === EXAMPLES.length && menu.guide, JSON.stringify(menu));
+  check('the Examples menu opens with Embedded, Vehicle, Network and Security headings over every built-in board', menu.hidden === false && JSON.stringify(menu.headings) === JSON.stringify(['Embedded', 'Vehicle', 'Network', 'Security']) && menu.buttons === EXAMPLES.length && menu.guide, JSON.stringify(menu));
   await key('Escape', 'Escape', 27);
   await sleep(100);
   check('Escape closes the Examples menu', (await js(`document.getElementById('examples-menu').hidden`)) === true);
@@ -1036,7 +1036,7 @@ try {
   await js(`document.getElementById('btn-examples').click(); true`);
   await sleep(100);
   const menuZh = await js(`[...document.querySelectorAll('#examples-menu .menu-group')].map((h) => h.textContent)`);
-  check('the Examples menu groups are Chinese', JSON.stringify(menuZh) === JSON.stringify(['嵌入式', '车辆', '安全']), JSON.stringify(menuZh));
+  check('the Examples menu groups are Chinese', JSON.stringify(menuZh) === JSON.stringify(['嵌入式', '车辆', '网络', '安全']), JSON.stringify(menuZh));
   await key('Escape', 'Escape', 27);
   await sleep(100);
   const nodesBeforeZh = await js(`document.querySelectorAll('#canvas g.node').length`);
@@ -1294,7 +1294,7 @@ try {
   await js(`document.getElementById('props-customize').click(); true`);
   await sleep(100);
   const customizeOpen = await js(`(() => ({ open: document.getElementById('part-dialog').open, title: document.getElementById('pe-title').textContent, ports: document.querySelectorAll('#pe-ports tr').length, req: [...document.querySelectorAll('#pe-ports [data-preq]')].filter((c) => c.checked).length, lib: document.getElementById('pe-save-lib').checked, preview: document.querySelectorAll('#pe-preview .portg').length }))()`);
-  check('Customize opens the editor prefilled from the MCU: eleven ports, supply pins required, library unticked, preview drawn', customizeOpen.open && customizeOpen.title === 'Customize MCU' && customizeOpen.ports === 11 && customizeOpen.req === 2 && customizeOpen.lib === false && customizeOpen.preview === 11, JSON.stringify(customizeOpen));
+  check('Customize opens the editor prefilled from the MCU: twelve ports, supply pins required, library unticked, preview drawn', customizeOpen.open && customizeOpen.title === 'Customize MCU' && customizeOpen.ports === 12 && customizeOpen.req === 2 && customizeOpen.lib === false && customizeOpen.preview === 12, JSON.stringify(customizeOpen));
   const iconRoundTrip = await js(`(() => {
     document.querySelector('#pe-icon-tabs [data-tab="text"]').click();
     document.querySelector('#pe-icon-tabs [data-tab="kind"]').click();

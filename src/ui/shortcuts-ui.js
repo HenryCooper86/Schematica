@@ -18,13 +18,18 @@ function groupMarkup(group, mac) {
 
 // The status-bar strip: the rows marked `hint`, in table order, then the two
 // pointer hints. Built from the same table as the overlay so a shortcut can
-// no longer be added, renamed, or dropped without the strip following.
+// no longer be added, renamed, or dropped without the strip following. A
+// narrow window trims the tail of the strip, so the "? all shortcuts" row,
+// the way to everything trimmed, is pinned at the right end instead.
+export const PINNED_HINT_KEY = '?';
 export function hintStripMarkup(mac) {
-  const keyed = SHORTCUT_GROUPS.flatMap((g) => g.rows).filter((row) => row.hint).map((row) => (
-    `${row.keys.map((k) => `<kbd>${escAttr(hintKeyLabel(k, mac))}</kbd>`).join('')} <span>${escAttr(row.hint())}</span>`
-  ));
+  const item = (row) => `${row.keys.map((k) => `<kbd>${escAttr(hintKeyLabel(k, mac))}</kbd>`).join('')} <span>${escAttr(row.hint())}</span>`;
+  const marked = SHORTCUT_GROUPS.flatMap((g) => g.rows).filter((row) => row.hint);
+  const pinned = marked.filter((row) => row.keys.length === 1 && row.keys[0] === PINNED_HINT_KEY);
+  const keyed = marked.filter((row) => !pinned.includes(row)).map(item);
   const pointer = POINTER_HINTS.map((text) => `<span>${escAttr(text())}</span>`);
-  return [...keyed, ...pointer].join(' &middot; ');
+  return `<div class="hint-items">${[...keyed, ...pointer].join(' &middot; ')}</div>`
+    + (pinned.length ? `<div class="hint-more">${pinned.map(item).join(' &middot; ')}</div>` : '');
 }
 
 export function initShortcuts({ platform = typeof navigator === 'undefined' ? {} : navigator } = {}) {

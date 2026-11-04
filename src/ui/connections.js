@@ -35,7 +35,7 @@ export function initConnections({ store }) {
   function updatePorts(end) {
     const node = store.doc.nodes.find(n => n.id === endpoint(end).node);
     dialog.querySelector(`#connect-${end}-port`).innerHTML = node
-      ? nodePart(node).ports.map(p => option(p.id, `${p.name || p.id} · ${p.bus}`)).join('') : '';
+      ? nodePart(node).ports.map(p => option(p.id, `${p.name || p.id} · ${BUSES[p.bus] ? trd(BUSES[p.bus].name) : p.bus}`)).join('') : '';
   }
 
   function open() {

@@ -7,8 +7,9 @@ import { BUSES, BUS_ORDER } from '../buses.js';
 import { presetsFor, presetPatch } from '../presets.js';
 import { DISPOSITIONS, CONDITIONS } from '../palette.js';
 import { partOf, definitionFrom } from '../custom.js';
+import { partChangePatch } from '../part-change.js';
 import { nodePart } from '../rdk/profiles.js';
-import { onPress, escAttr, toast, keepFocus, focusSelector } from './press.js';
+import { onPress, escAttr, toast, keepFocus, focusSelector, statusLabel, flagLabel } from './press.js';
 import { panelHeader, bindCollapsible } from './collapsible.js';
 import { laneShares, laneSizesWithShare, laneSizesWithLane, laneSizesWithoutLane } from '../lanes.js';
 
@@ -17,14 +18,6 @@ import { rdkGuide } from '../rdk/guide.js';
 import { download } from '../export.js';
 import { tr, trd, onLanguageChange } from '../i18n.js';
 
-const statusLabels = () => ({
-  planned: tr('Planned'), prototype: tr('Prototype'), tested: tr('Tested'),
-  production: tr('Production'), deprecated: tr('Deprecated'),
-});
-const flagLabels = () => ({
-  bug: tr('Bug'), thermal: tr('Thermal'), power: tr('Power hungry'),
-  lead: tr('Long lead'), safety: tr('Safety critical'), eol: tr('EOL part'),
-});
 
 export const ACCENT_SWATCHES = [
   '#38bdf8', '#60a5fa', '#818cf8', '#a78bfa', '#e879f9',
@@ -145,49 +138,92 @@ function schemaFields(part, item, doc) {
   }).join('');
 }
 
-function partNumberField(item) {
+// The part-number example in the field matches what the part is: a sensor
+// suggests a sensor, a PLC an industrial controller, not a microcontroller.
+const PART_NUMBER_EXAMPLES = {
+  compute: () => tr('e.g. STM32F405'), sensors: () => tr('e.g. BME280'), actuators: () => tr('e.g. DRV8833'),
+  power: () => tr('e.g. TPS7A02'), connectivity: () => tr('e.g. ESP32-C3-MINI-1'), robotics: () => tr('e.g. TMC2209'),
+  automotive: () => tr('e.g. TJA1042'), misc: () => tr('e.g. W25Q64JV'), endpoints: () => tr('e.g. Siemens S7-1200'),
+  system: () => tr('e.g. Dell PowerEdge R650'), os: () => tr('e.g. Ubuntu 24.04 LTS'),
+  network: () => tr('e.g. Cisco Catalyst 9300'), security: () => tr('e.g. FortiGate 100F'),
+};
+const partNumberExample = (category) => (PART_NUMBER_EXAMPLES[category] || (() => tr('e.g. model or version')))();
+
+// Buses whose devices are told apart by an address or ID on a shared line
+// (I2C address, CAN ID, Modbus or servo ID, LIN ID). Only parts with such a
+// port get the Interface address field, unless one is already filled in.
+const ADDRESSED_BUSES = new Set(['i2c', 'can', 'canfd', 'rs485', 'lin']);
+const showsAddress = (part, item) => !!String(item.addr ?? '').trim() || part.ports.some((pt) => ADDRESSED_BUSES.has(pt.bus));
+
+// The hardware categories: a part from these is not a security object until
+// the board is a threat model, so its Disposition and Condition chips stay out
+// of the way on an ordinary hardware board. A value already set always shows.
+const HARDWARE_CATEGORIES = new Set(['compute', 'sensors', 'actuators', 'power', 'connectivity', 'robotics', 'automotive', 'misc']);
+function showsSecurity(part, item, doc) {
+  if (item.disposition || item.condition) return true;
+  if (!HARDWARE_CATEGORIES.has(part.category)) return true;
+  return (doc?.nodes || []).some((n) => n.disposition || n.condition || partOf(n).threat);
+}
+
+function partNumberField(item, part = partOf(item)) {
   // Vendor presets appear as suggestions under the part number; picking one
   // also fills a blank rail and notes (see presets.js).
   const presets = presetsFor(item.kind);
   return propField(tr('Part number'), `<input type="text" data-prop="sublabel"`
-    + ` placeholder="${presets.length ? tr('pick a preset or type') : tr('e.g. STM32F405')}"`
+    + ` placeholder="${presets.length ? tr('pick a preset or type') : partNumberExample(part.category)}"`
     + ` value="${escAttr(item.sublabel)}"${presets.length ? ' list="preset-list"' : ''}>`
     + (presets.length ? `<datalist id="preset-list">${presets.map((p) => (
       `<option value="${escAttr(p.sublabel)}">${escAttr(p.name)}</option>`
     )).join('')}</datalist>` : ''))
-    + (item.budget || item.interfacePorts || Object.keys(item.fields || {}).length
-      ? `<p class="align-hint">${escAttr(tr('Changing the part number clears its old ratings and fields. Undo restores them.'))}</p>` : '');
+    + partNumberHint(item, part);
 }
 
-function addrRailFields(item) {
-  return propField(tr('Interface address'), `<input type="text" data-prop="addr" placeholder="${escAttr(tr('e.g. 0x76, CAN ID 0x120'))}" value="${escAttr(item.addr)}">`)
+// Said only when a new part number would clear something (part-change.js):
+// a custom part loses all its fields; a built-in only its ratings, while its
+// identity fields (IP address, DNS name, CVE, severity, CAN IDs) stay.
+function partNumberHint(item, part) {
+  const patch = partChangePatch(item, { sublabel: `${item.sublabel ?? ''}\u0001` });
+  const fieldsCleared = Object.keys(item.fields || {}).length !== Object.keys(patch.fields || {}).length;
+  if (!item.budget && !item.interfacePorts && !fieldsCleared && !Object.hasOwn(patch, 'addr')) return '';
+  const text = part.custom
+    ? tr('Changing the part number clears this custom part\'s fields, its current ratings, budget and interface declarations. Undo restores them.')
+    : tr('Changing the part number clears its current ratings, budget, interface declarations and a chip I2C address; IP, DNS, CVE, severity and CAN ID fields stay. Undo restores them.');
+  return `<p class="align-hint">${escAttr(text)}</p>`;
+}
+
+function addrRailFields(item, part = partOf(item)) {
+  return (showsAddress(part, item) ? propField(tr('Interface address'), `<input type="text" data-prop="addr" placeholder="${escAttr(tr('e.g. 0x76, CAN ID 0x120'))}" value="${escAttr(item.addr)}">`) : '')
     + propField(tr('Voltage rail'), `<input type="text" data-prop="rail" placeholder="${escAttr(tr('e.g. 3.3V'))}" value="${escAttr(item.rail)}">`);
 }
 
 function nodeFields(item, doc) {
   const part = partOf(item);
   let html = propField(tr('Label'), `<input type="text" data-prop="label" value="${escAttr(item.label)}">`);
-  if (!part.threat) html += partNumberField(item);
+  // A net symbol is named by its label (the rail or ground it stands for) and
+  // is not a component, so it has no part number, address or rail of its own.
+  if (!part.threat && !part.net) html += partNumberField(item, part);
   // A schema normally replaces the address/rail pair (threat and network parts
   // carry their own vocabulary instead). `trio` marks a schema that only *adds*
   // fields - current draw, say - so those parts keep the pair as well.
-  if (part.custom) html += addrRailFields(item) + (part.fields ? schemaFields(part, item, doc) : '');
-  else if (part.fields) html += (part.trio ? addrRailFields(item) : '') + schemaFields(part, item, doc);
-  else html += addrRailFields(item);
+  if (part.net) { /* nothing beyond the label */ }
+  else if (part.custom) html += addrRailFields(item, part) + (part.fields ? schemaFields(part, item, doc) : '');
+  else if (part.fields) html += (part.trio ? addrRailFields(item, part) : '') + schemaFields(part, item, doc);
+  else html += addrRailFields(item, part);
   html += propField(tr('Notes'), `<textarea data-prop="notes" placeholder="${escAttr(tr('Free-form notes...'))}">${escAttr(item.notes)}</textarea>`);
-  html += `<label>${escAttr(tr('Lifecycle'))}</label><div class="chips">${NODE_STATUSES.map((st) => (
-    `<button class="chip${item.status === st ? ' active' : ''}" data-status="${st}" aria-pressed="${item.status === st}">${statusLabels()[st]}</button>`
+  // A net symbol is no component, so it has no lifecycle and no part flags.
+  if (!part.net || item.status) html += `<label>${escAttr(tr('Lifecycle'))}</label><div class="chips">${NODE_STATUSES.map((st) => (
+    `<button class="chip${item.status === st ? ' active' : ''}" data-status="${st}" aria-pressed="${item.status === st}">${statusLabel(st)}</button>`
   )).join('')}</div>`;
-  html += `<label>${escAttr(tr('Flags'))}</label><div class="chips">${NODE_FLAGS.map((f) => (
-    `<button class="chip${(item.flags || []).includes(f) ? ' active' : ''}" data-flag="${f}" aria-pressed="${(item.flags || []).includes(f)}">${flagLabels()[f]}</button>`
+  if (!part.net || item.flags?.length) html += `<label>${escAttr(tr('Flags'))}</label><div class="chips">${NODE_FLAGS.map((f) => (
+    `<button class="chip${(item.flags || []).includes(f) ? ' active' : ''}" data-flag="${f}" aria-pressed="${(item.flags || []).includes(f)}">${flagLabel(f)}</button>`
   )).join('')}</div>`;
   // Disposition: how this object relates to you (net_draw's vocabulary).
-  html += `<label>${escAttr(tr('Disposition'))}</label><div class="chips">${Object.entries(DISPOSITIONS).map(([k, d]) => {
+  if (showsSecurity(part, item, doc)) html += `<label>${escAttr(tr('Disposition'))}</label><div class="chips">${Object.entries(DISPOSITIONS).map(([k, d]) => {
     const on = item.disposition === k;
     return `<button class="chip${on ? ' active' : ''}" data-disp="${k}" aria-pressed="${on}"${on ? ` style="border-color:${d.color};color:${d.color};background:${d.color}1c"` : ''}>${trd(d.name)}</button>`;
   }).join('')}</div>`;
   // Condition: what is happening to this object in an incident.
-  html += `<label>${escAttr(tr('Condition'))}</label><div class="chips">${Object.entries(CONDITIONS).map(([k, c]) => {
+  if (showsSecurity(part, item, doc)) html += `<label>${escAttr(tr('Condition'))}</label><div class="chips">${Object.entries(CONDITIONS).map(([k, c]) => {
     const on = item.condition === k;
     return `<button class="chip${on ? ' active' : ''}" data-cond="${k}" aria-pressed="${on}"${on ? ` style="border-color:${c.color};color:${c.color};background:${c.color}1c"` : ''}>${trd(c.name)}</button>`;
   }).join('')}</div>`;

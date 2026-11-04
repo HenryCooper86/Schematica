@@ -1,5 +1,6 @@
 import { threadMarkup } from './assistant-thread.js';
-import { privacy, intro, icon, states, actionCards } from './assistant-chrome.js';
+import { intro, icon, states, actionCards, usageLine } from './assistant-chrome.js';
+import { settingsFormMarkup, createSettingsSheet } from './assistant-settings.js';
 import { SKILLS } from '../ai/skills.js';
 import { showBlueprint } from './blueprint-ui.js';
 import { createEditPreview } from '../ai/preview.js';
@@ -10,9 +11,8 @@ import { conversationListMarkup } from './assistant-history.js';
 // The assistant panel: settings, a message thread, quick actions, and the
 // composer. One reply is one undo step: the agent owns the store batch, the
 // panel only shows what happened and points the camera at it.
-import { createSettings, PROVIDERS, EFFORTS, estimateCost } from '../ai/settings.js';
-import { makeProvider, probeTools } from '../ai/providers/index.js';
-import { listOpenAIModels } from '../ai/providers/openai.js';
+import { createSettings, PROVIDERS, estimateCost, usesEffort } from '../ai/settings.js';
+import { makeProvider } from '../ai/providers/index.js';
 import { BACKEND } from '../ai/runtime.js';
 import { runRequest, runSingleShot } from '../ai/agent.js';
 import { createExecutor } from '../ai/tools.js';
@@ -67,7 +67,7 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
   // here and bindChrome() re-resolves them and rebinds their listeners. What
   // the panel holds — the thread, the settings, a running request, the
   // attached documents — is state outside the markup and survives.
-  let form, meta, metaText, metaState, result, thread, actions, composer, input, sendBtn, stopBtn, usageEl, documentsEl;
+  let form, meta, metaText, metaState, thread, actions, composer, input, sendBtn, stopBtn, usageEl, documentsEl;
 
   function renderChrome() {
     // A rebuild must not swallow what the user has already typed.
@@ -80,25 +80,14 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
       + '<div id="ai-body">'
       + `<section id="ai-history" aria-label="${escAttr(tr('Conversation history'))}" hidden><div class="ai-history-heading"><h4>${escAttr(tr('Conversations'))}</h4><button id="ai-history-back" type="button">${escAttr(tr('Back to conversation'))}</button></div><p>${escAttr(tr('Saved in this browser only. Clearing site data removes this history. Reopening a conversation does not restore its board or attached files.'))}</p><input id="ai-history-search" type="search" placeholder="${escAttr(tr('Search conversations'))}" aria-label="${escAttr(tr('Search conversations'))}" autocomplete="off"><ul id="ai-history-list"></ul></section>`
       + `<p id="ai-resumed-note" class="ai-history-notice" hidden>${escAttr(tr('Reopened conversation. New requests use the board currently open. Add source files again if needed.'))}</p>`
-      + '<form id="ai-settings" hidden>'
-      + `<label><span>${escAttr(tr('Provider'))}</span><select id="ai-provider">${Object.entries(PROVIDERS).map(([id, p]) => `<option value="${id}">${escAttr(p.name)}</option>`).join('')}</select></label>`
-      + `<label><span>${escAttr(tr('Model'))}</span><input id="ai-model" type="text" list="ai-models" spellcheck="false" autocomplete="off"><datalist id="ai-models"></datalist></label>`
-      + `<label><span>${escAttr(tr('Base URL'))}</span><input id="ai-base" type="url" list="ai-base-urls" spellcheck="false" autocomplete="off"><datalist id="ai-base-urls"></datalist></label>`
-      + `<label><span>${escAttr(tr('API key'))}</span><span class="ai-keywrap"><input id="ai-key" type="password" autocomplete="off" placeholder="${escAttr(tr('paste your key'))}"><button id="ai-key-eye" class="ai-icon-btn" type="button" title="${escAttr(tr('Show key'))}" aria-label="${escAttr(tr('Show key'))}">${icon('eye')}</button></span></label>`
-      + `<label class="row"><input id="ai-remember" type="checkbox"> ${escAttr(tr('Remember the key on this device'))}</label>`
-      + `<label><span>${escAttr(tr('Effort'))}</span><select id="ai-effort">${EFFORTS.map((e) => `<option value="${e}">${escAttr(trd(e))}</option>`).join('')}</select></label>`
-      + `<div class="ai-buttons"><button id="ai-save" type="submit">${escAttr(tr('Save'))}</button><button id="ai-test" type="button">${escAttr(tr('Test connection'))}</button>`
-      + `<button id="ai-models-btn" type="button">${escAttr(tr('List models'))}</button><button id="ai-forget" type="button">${escAttr(tr('Forget key'))}</button></div>`
-      + '<div id="ai-test-result" class="ai-result" hidden></div>'
-      + `<div class="ai-note" id="ai-help"></div><div class="ai-note"><a id="ai-provider-docs" target="_blank" rel="noopener noreferrer" hidden>${escAttr(tr('Provider setup guide'))}</a></div><div class="ai-note ai-privacy">${escAttr(privacy())}</div>`
-      + '</form>'
+      + settingsFormMarkup({ keyless: !!importer })
       + '<div id="ai-thread" role="log" aria-live="polite"></div>'
       + `<div id="ai-actions" class="cards"><p class="ai-intro">${escAttr(intro())}</p>`
       + actionCards().map((c) => `<button type="button" data-act="${c.act}" title="${escAttr(c.desc)}"><i class="ai-act-ic">${icon(c.icon)}</i><span><b>${escAttr(c.title)}</b><small>${escAttr(c.desc)}</small></span></button>`).join('')
       + '</div>'
       + '</div>'
        + `<div id="ai-foot"><details id="ai-options" open><summary>${escAttr(tr('Options & sources'))}<span id="ai-source-count"></span></summary><div class="ai-options-content"><label class="ai-preview-option"><input id="ai-preview-enabled" type="checkbox"${previewEnabled ? ' checked' : ''}>${escAttr(tr('Preview changes before applying'))}</label><p class="ai-web-state">${escAttr(BACKEND ? tr('Web sources available — paste a public URL in your message.') : tr('Web sources need the Node-backed site. You can attach downloaded documents here.'))}</p><div id="ai-documents"></div>`
-      + (importer ? `<div class="ai-composer-row ai-build-row"><span>${escAttr(tr('Build from a source'))}</span><span class="ai-build-actions"><button type="button" data-build="log" title="${escAttr(tr('Rebuild an incident from timestamped actions and replay it'))}">${escAttr(tr('Incident log'))}</button><button type="button" data-build="cve" title="${escAttr(tr('Draw a published CVE from its record'))}">${escAttr(tr('CVE id'))}</button><button type="button" data-build="poc" title="${escAttr(tr('Read a document for its CVE and steps; nothing is run'))}">${escAttr(tr('Write-up'))}</button></span></div>` : '')
+      + (importer ? `<div class="ai-composer-row ai-build-row"><span title="${escAttr(tr('No API key needed'))}">${escAttr(tr('Build from a source (no API key)'))}</span><span class="ai-build-actions"><button type="button" data-build="log" title="${escAttr(tr('Rebuild an incident from timestamped actions and replay it'))}">${escAttr(tr('Incident log'))}</button><button type="button" data-build="cve" title="${escAttr(tr('Draw a published CVE from its record'))}">${escAttr(tr('CVE id'))}</button><button type="button" data-build="poc" title="${escAttr(tr('Read a document for its CVE and steps; nothing is run'))}">${escAttr(tr('Write-up'))}</button></span></div>` : '')
       + `<div class="ai-composer-row ai-skill-row"><label>${escAttr(tr('Skill'))} <select id="ai-skill"><option value="auto">${escAttr(tr('Automatic'))}</option>${SKILLS.map(s => `<option value="${s.id}"${activeSkill === s.id ? ' selected' : ''}>${escAttr(trd(s.name))}</option>`).join('')}</select></label><button id="ai-blueprint" type="button">${escAttr(tr('Blueprint'))}</button></div>`
       + '</div></details><div id="ai-composer">'
       + `<textarea id="ai-input" rows="1" placeholder="${escAttr(tr('Describe a board, or ask for a change'))}" aria-label="${escAttr(tr('Message the assistant'))}"></textarea>`
@@ -134,11 +123,9 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     for (const b of panel.querySelectorAll('[data-build]')) b.onclick = () => importer?.start(b.dataset.build);
     el('ai-blueprint').onclick = () => { if (!busy && !pendingPreview) showBlueprint(store); };
     el('ai-preview-enabled').onchange = e => { previewEnabled = e.target.checked; };
-    form = el('ai-settings');
     meta = el('ai-meta');
     metaText = meta.querySelector('span');
     metaState = meta.querySelector('.ai-state');
-    result = el('ai-test-result');
     thread = el('ai-thread');
     actions = el('ai-actions');
     composer = el('ai-composer');
@@ -152,14 +139,7 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     documentsEl = el('ai-documents');
     if (keptDocuments) { documentsEl.replaceWith(keptDocuments); documentsEl = keptDocuments; }
 
-    form.addEventListener('input', invalidateDraft);
-    form.addEventListener('change', invalidateDraft);
-    form.addEventListener('submit', saveSettings);
-    el('ai-provider').addEventListener('change', changeProvider);
-    el('ai-key-eye').addEventListener('click', showKey);
-    el('ai-forget').addEventListener('click', forgetKey);
-    el('ai-test').addEventListener('click', testConnection);
-    el('ai-models-btn').addEventListener('click', listModels);
+    form = sheet.bind();
     el('ai-gear').addEventListener('click', () => showSettings(!settingsOpen));
     meta.addEventListener('click', () => showSettings(true));
     el('ai-close').addEventListener('click', close);
@@ -201,6 +181,13 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     el('ai-new').disabled = el('ai-history-toggle').disabled = !!busy || pendingPreview;
   }
 
+  // The provider form. A connection change drops the provider-facing turns:
+  // raw thinking blocks and tool-call ids must not replay to another model.
+  const sheet = createSettingsSheet({
+    settings, el, refreshMeta,
+    onConnectionChange: () => { history = []; saveThread(); },
+    onSaved: () => showSettings(false),
+  });
   renderChrome();
 
   function refreshMeta() {
@@ -213,61 +200,6 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     meta.title = tr('{meta} · {state}. Click for settings.', { meta: metaText.textContent, state: states()[state] });
   }
 
-  function showResult(kind, text) {
-    result.className = `ai-result ${kind}`;
-    result.innerHTML = `${icon(kind === 'ok' ? 'ok' : 'alert')}<span>${escAttr(text)}</span>`;
-    result.hidden = false;
-  }
-
-  let formVersion = 0;
-  let testedConnection = null;
-  const formSettings = () => ({
-    provider: el('ai-provider').value, model: el('ai-model').value.trim(),
-    baseUrl: el('ai-base').value.trim(), effort: el('ai-effort').value,
-  });
-  const sameConnection = (a, b) => ['provider', 'model', 'baseUrl', 'effort'].every((k) => a[k] === b[k]);
-  function invalidateDraft() {
-    formVersion++;
-    testedConnection = null;
-    result.hidden = true;
-  }
-
-  // What the sheet holds, saved or not, so a chrome rebuild can put it back.
-  const formDraft = () => ({ ...formSettings(), key: el('ai-key').value, remember: el('ai-remember').checked });
-
-  // Fills the sheet from the saved settings, or from a draft taken with
-  // formDraft() when unsaved edits must survive a rebuild.
-  function fillForm(draft = null) {
-    const s = draft ? { ...settings.get(), ...draft } : settings.get();
-    el('ai-provider').value = s.provider;
-    el('ai-model').value = s.model;
-    el('ai-base').value = s.baseUrl;
-    el('ai-key').value = draft ? draft.key : settings.getKey();
-    el('ai-remember').checked = s.remember;
-    el('ai-effort').value = s.effort;
-    const p = PROVIDERS[s.provider];
-    el('ai-key').disabled = !p.needsKey;
-    el('ai-key-eye').disabled = !p.needsKey;
-    el('ai-key').placeholder = p.needsKey ? tr('paste your key') : tr('no key needed');
-    el('ai-effort').disabled = p.adapter !== 'anthropic';
-    el('ai-models-btn').hidden = p.adapter === 'anthropic' || p.modelList === false;
-    el('ai-base-urls').innerHTML = [p.baseUrl, ...(p.baseUrls || [])].map(url => `<option value="${escAttr(url)}">`).join('');
-    const notes = [trd(p.help || '')];
-    if (p.modelList === false) notes.push(tr('Choose a suggested model or enter a model ID from your account.'));
-    if (!BACKEND && p.docsUrl) notes.push(tr('If browser access is blocked, use the Node-backed site to connect to this provider.'));
-    el('ai-help').textContent = notes.join(' ');
-    el('ai-provider-docs').hidden = !p.docsUrl;
-    if (p.docsUrl) el('ai-provider-docs').href = p.docsUrl;
-    else el('ai-provider-docs').removeAttribute('href');
-    suggestModels(p.models);
-  }
-
-  // The Model field's datalist: the provider's suggested ids until "List
-  // models" replaces them with what the endpoint actually serves.
-  function suggestModels(names) {
-    el('ai-models').innerHTML = names.map((n) => `<option value="${escAttr(n)}">`).join('');
-  }
-
   // The settings are a sheet over the body: the thread, actions, and composer
   // step aside while it is open so the form has the whole height to scroll in.
   function showSettings(on) {
@@ -276,105 +208,8 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     form.hidden = !on;
     panel.classList.toggle('settings', on);
     el('ai-gear').classList.toggle('active', on);
-    if (on) { invalidateDraft(); fillForm(); } else { grow(); input.focus(); }
+    if (on) { sheet.invalidate(); sheet.fill(); } else { grow(); input.focus(); }
     refreshMeta();
-  }
-
-  function changeProvider() {
-    const provider = el('ai-provider').value;
-    settings.set({ provider, model: '', baseUrl: '', tools: null });
-    // Model-facing turns from one provider must not replay to another (raw
-    // thinking blocks, tool-call ids); the visible thread stays.
-    history = [];
-    saveThread();
-    result.hidden = true;
-    fillForm();
-    refreshMeta();
-  }
-
-  function showKey() {
-    const k = el('ai-key');
-    const shown = k.type === 'password';
-    k.type = shown ? 'text' : 'password';
-    el('ai-key-eye').innerHTML = icon(shown ? 'eyeOff' : 'eye');
-    el('ai-key-eye').title = shown ? tr('Hide key') : tr('Show key');
-  }
-
-  function saveSettings(e) {
-    e.preventDefault();
-    const s = formSettings();
-    const key = el('ai-key').value.trim();
-    const previous = settings.get();
-    settings.set(s);
-    settings.setKey(key, el('ai-remember').checked);
-    if (testedConnection && sameConnection(testedConnection.settings, s) && testedConnection.key === key) settings.set({ tools: testedConnection.ok });
-    if (!sameConnection(previous, s)) { history = []; saveThread(); }
-    refreshMeta();
-    if (settings.configured()) { showSettings(false); toast(tr('Assistant settings saved.')); } else showResult('warn', tr('Add a model and, for this provider, a key.'));
-  }
-
-  function forgetKey() {
-    invalidateDraft();
-    settings.forgetKey();
-    el('ai-key').value = '';
-    el('ai-remember').checked = false;
-    settings.set({ remember: false });
-    refreshMeta();
-    toast(tr('Key forgotten.'));
-  }
-
-  async function testConnection() {
-    const s = formSettings();
-    const key = el('ai-key').value.trim();
-    const version = formVersion;
-    const current = () => version === formVersion && sameConnection(s, formSettings()) && key === el('ai-key').value.trim();
-    testedConnection = null;
-    if (sameConnection(s, settings.get()) && key === settings.getKey()) settings.set({ tools: null });
-    el('ai-test').disabled = true;
-    showResult('wait', tr('Connecting to {model}…', { model: s.model || tr('the model') }));
-    try {
-      const ok = await probeTools(makeProvider(s, key));
-      if (!current()) return;
-      testedConnection = { settings: s, key, ok };
-      if (sameConnection(s, settings.get()) && key === settings.getKey()) settings.set({ tools: ok });
-      const msg = ok ? tr('Connected. This model calls tools.') : tr('Connected. This model cannot call tools; the assistant will use single-shot mode.');
-      showResult(ok ? 'ok' : 'warn', msg);
-      toast(msg);
-      refreshMeta();
-    } catch (err) {
-      if (!current()) return;
-      const msg = tr('Test failed: {error}', { error: `${err.message}${err.hint ? `\n${err.hint}` : ''}` });
-      showResult('err', msg);
-      toast(msg);
-    } finally {
-      el('ai-test').disabled = false;
-    }
-  }
-
-  async function listModels() {
-    const version = formVersion;
-    const p = PROVIDERS[el('ai-provider').value];
-    const baseUrl = el('ai-base').value.trim();
-    const apiKey = p.needsKey ? el('ai-key').value.trim() : '';
-    // One listing at a time, and an endpoint that never answers gives up
-    // like Test connection does rather than leaving the button dead.
-    el('ai-models-btn').disabled = true;
-    try {
-      const names = await listOpenAIModels({ baseUrl, apiKey, signal: AbortSignal.timeout(20000) });
-      if (version !== formVersion) return;
-      if (names.length) suggestModels(names);
-      const msg = names.length ? tr('{n} models listed; pick one in the Model field.', { n: names.length }) : tr('The endpoint listed no models. Choose a suggestion or enter a model ID from your account.');
-      showResult(names.length ? 'ok' : 'warn', msg);
-      toast(msg);
-    } catch (err) {
-      if (version !== formVersion) return;
-      const msg = tr('Could not list models: {error}', { error: `${err.message}${err.hint ? `\n${err.hint}` : ''}` });
-      showResult('err', msg);
-      toast(msg);
-    } finally {
-      // Re-resolved: a language change may have rebuilt the form meanwhile.
-      el('ai-models-btn').disabled = false;
-    }
   }
 
   function isOpen() { return !panel.hidden; }
@@ -435,12 +270,12 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
 
   onLanguageChange(() => {
     // The rebuild replaces the form; unsaved edits in an open sheet come back.
-    const draft = settingsOpen ? formDraft() : null;
+    const draft = settingsOpen ? sheet.draft() : null;
     renderChrome();
     repaintUsage();
     attachments.relabel();
     refreshMeta();
-    if (settingsOpen) fillForm(draft);
+    if (settingsOpen) sheet.fill(draft);
     renderThread();
   });
 
@@ -667,12 +502,6 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     grow();
   }
 
-  function usageText(u, cost) {
-    let s = tr('{in} in · {out} out', { in: fmtNumber(u.input), out: fmtNumber(u.output) });
-    if (u.cacheRead) s += tr(' · {n} cached', { n: fmtNumber(u.cacheRead) });
-    if (cost !== null) s += tr(' · ≈ ${cost} (estimate)', { cost: cost.toFixed(cost < 0.01 ? 4 : 2) });
-    return s;
-  }
   function setUsage(text) {
     usageEl.textContent = text;
     usageEl.title = text;
@@ -680,12 +509,7 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
   // The one place the usage line is written: nothing before the first reply,
   // the thread total alone for a restored thread, both halves after a reply.
   function repaintUsage() {
-    if (!lastUsage) { setUsage(''); return; }
-    if (!lastUsage.usage) { setUsage(tr('thread: {thread}', { thread: usageText(totals, null) })); return; }
-    setUsage(tr('last: {last} · thread: {thread}', {
-      last: usageText(lastUsage.usage, lastUsage.lastCost),
-      thread: usageText(totals, lastUsage.threadCost),
-    }));
+    setUsage(usageLine(lastUsage, totals));
   }
 
   function confirmChange(reason, detail = {}) {
@@ -723,7 +547,7 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
       confirm: preview ? () => true : confirmChange,
     });
     const board = boardText(store.doc, { selection: [...store.selection], findings: checkDoc(store.doc) });
-    const system = [stable, perRequestSystem({ date: new Date().toISOString().slice(0, 10), effort: s.effort, singleShot: s.tools === false, language: getLang(), userText, skill: activeSkill })];
+    const system = [stable, perRequestSystem({ date: new Date().toISOString().slice(0, 10), effort: usesEffort(s) ? s.effort : '', singleShot: s.tools === false, language: getLang(), userText, skill: activeSkill })];
     const sources = attachments.context();
     const sourceSummary = sources.entries.length
       ? '\n\n' + tr('Sources: {list}', { list: sources.entries.map((e) => tr('{name} ({used}/{total} chars{partial})', { name: e.name, used: fmtNumber(e.used), total: fmtNumber(e.total), partial: e.partial ? tr(', partial') : '' })).join('; ') })

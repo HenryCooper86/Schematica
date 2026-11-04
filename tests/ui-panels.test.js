@@ -299,6 +299,9 @@ function textControl(doc, prop, value) {
 
 test('every state chip in the node panel reports its state with aria-pressed', t => {
   const store = new Store(), id = addNode(store, 'mcu', 0, 0);
+  // A threat on the board makes it a threat model, so the MCU shows its
+  // Disposition and Condition chips too.
+  addNode(store, 'threatactor', 300, 0);
   store.doc.nodes[0].status = 'tested';
   store.doc.nodes[0].flags = ['thermal'];
   store.selection.add(id);
@@ -313,6 +316,25 @@ test('every state chip in the node panel reports its state with aria-pressed', t
   assert.match(html, /data-cond="[^"]+" aria-pressed="false"/);
   const chips = html.match(/<button class="chip[^>]*>/g);
   for (const chip of chips) assert.match(chip, /aria-pressed="(true|false)"/, chip);
+});
+
+test('the node panel leaves out fields that mean nothing for the part, unless they hold a value', t => {
+  const store = new Store();
+  const bat = addNode(store, 'battery', 0, 0), temp = addNode(store, 'temp', 200, 0), plc = addNode(store, 'ot', 400, 0);
+  const show = (id) => { store.selection.clear(); store.selection.add(id); const { props, render } = panelDocument(t, store); render(); return props.innerHTML; };
+  const battery = show(bat);
+  assert.doesNotMatch(battery, /data-prop="addr"/, 'a battery has no bus address');
+  assert.doesNotMatch(battery, /data-disp=/, 'no disposition on a plain hardware board');
+  assert.doesNotMatch(battery, /data-cond=/, 'no condition on a plain hardware board');
+  assert.match(battery, /placeholder="e\.g\. TPS7A02"/, 'a power part suggests a power part number');
+  assert.match(show(temp), /data-prop="addr"/, 'an I2C sensor keeps its address');
+  assert.match(show(plc), /placeholder="e\.g\. Siemens S7-1200"/, 'a PLC suggests a PLC, not a microcontroller');
+  assert.match(show(plc), /data-disp=/, 'IT and OT parts keep their security chips');
+  store.doc.nodes.find((n) => n.id === bat).addr = '0x0B';
+  store.doc.nodes.find((n) => n.id === bat).condition = 'issue';
+  const filled = show(bat);
+  assert.match(filled, /data-prop="addr"/, 'a filled-in address is never hidden');
+  assert.match(filled, /data-cond="issue" aria-pressed="true"/, 'a set condition is never hidden');
 });
 
 test('wire and swimlane chips carry aria-pressed too', t => {

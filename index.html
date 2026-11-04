@@ -26,8 +26,12 @@
   <link rel="modulepreload" href="src/kicad.js">
   <link rel="modulepreload" href="src/i18n.js">
   <link rel="modulepreload" href="src/i18n/zh.js">
+  <link rel="modulepreload" href="src/board-limits.js">
   <link rel="modulepreload" href="src/state.js">
   <link rel="modulepreload" href="src/part-change.js">
+  <link rel="modulepreload" href="src/custom.js">
+  <link rel="modulepreload" href="src/palette.js">
+  <link rel="modulepreload" href="src/buses.js">
   <link rel="modulepreload" href="src/engineering.js">
   <link rel="modulepreload" href="src/workflows.js">
   <link rel="modulepreload" href="src/architecture-scopes.js">
@@ -36,9 +40,6 @@
   <link rel="modulepreload" href="src/report-settings.js">
   <link rel="modulepreload" href="src/interface-checks.js">
   <link rel="modulepreload" href="src/rdk/profiles.js">
-  <link rel="modulepreload" href="src/custom.js">
-  <link rel="modulepreload" href="src/palette.js">
-  <link rel="modulepreload" href="src/buses.js">
   <link rel="modulepreload" href="src/rdk/catalogue.js">
   <link rel="modulepreload" href="src/geometry.js">
   <link rel="modulepreload" href="src/lanes.js">
@@ -55,6 +56,7 @@
   <link rel="modulepreload" href="src/scene-index.js">
   <link rel="modulepreload" href="src/render-animation.js">
   <link rel="modulepreload" href="src/explore.js">
+  <link rel="modulepreload" href="src/html-escape.js">
   <link rel="modulepreload" href="src/pdf.js">
   <link rel="modulepreload" href="src/ui/team-review.js">
   <link rel="modulepreload" href="src/team-client.js">
@@ -119,10 +121,10 @@
   <link rel="modulepreload" href="src/tools-layout.js">
   <link rel="modulepreload" href="src/ui/clipboard-commands.js">
   <link rel="modulepreload" href="src/clipboard.js">
+  <link rel="modulepreload" href="src/presets.js">
   <link rel="modulepreload" href="src/share.js">
   <link rel="modulepreload" href="src/library.js">
   <link rel="modulepreload" href="src/ui/props.js">
-  <link rel="modulepreload" href="src/presets.js">
   <link rel="modulepreload" href="src/ui/collapsible.js">
   <link rel="modulepreload" href="src/ui/rdk-details.js">
   <link rel="modulepreload" href="src/rdk/guide.js">
@@ -155,6 +157,13 @@
   <link rel="modulepreload" href="src/ui/assistant-thread.js">
   <link rel="modulepreload" href="src/ui/linked-text.js">
   <link rel="modulepreload" href="src/ui/assistant-chrome.js">
+  <link rel="modulepreload" href="src/ui/assistant-settings.js">
+  <link rel="modulepreload" href="src/ai/providers/index.js">
+  <link rel="modulepreload" href="src/ai/providers/anthropic.js">
+  <link rel="modulepreload" href="src/ai/providers/stream.js">
+  <link rel="modulepreload" href="src/ai/providers/errors.js">
+  <link rel="modulepreload" href="src/ai/providers/transport.js">
+  <link rel="modulepreload" href="src/ai/providers/openai.js">
   <link rel="modulepreload" href="src/ai/skills.js">
   <link rel="modulepreload" href="src/ui/blueprint-ui.js">
   <link rel="modulepreload" href="src/ai/preview.js">
@@ -163,12 +172,6 @@
   <link rel="modulepreload" href="src/ai/session.js">
   <link rel="modulepreload" href="src/ai/conversations.js">
   <link rel="modulepreload" href="src/ui/assistant-history.js">
-  <link rel="modulepreload" href="src/ai/providers/index.js">
-  <link rel="modulepreload" href="src/ai/providers/anthropic.js">
-  <link rel="modulepreload" href="src/ai/providers/stream.js">
-  <link rel="modulepreload" href="src/ai/providers/errors.js">
-  <link rel="modulepreload" href="src/ai/providers/transport.js">
-  <link rel="modulepreload" href="src/ai/providers/openai.js">
   <link rel="modulepreload" href="src/ai/agent.js">
   <link rel="modulepreload" href="src/ai/web.js">
   <link rel="modulepreload" href="src/ai/tools.js">
@@ -177,6 +180,7 @@
   <link rel="modulepreload" href="src/ui/panel-drag.js">
   <link rel="modulepreload" href="src/ui/assistant-documents.js">
   <link rel="modulepreload" href="src/ai/documents.js">
+  <link rel="modulepreload" href="src/ai/document-limits.js">
   <link rel="modulepreload" href="src/ui/i18n-dom.js">
   <!-- /modulepreload -->
 </head>
@@ -260,14 +264,14 @@
       <div class="group push-right">
         <button id="btn-rec" title="Record the canvas"><span class="rec-dot"></span>Rec</button>
         <button id="btn-export" title="Export PNG, SVG, PDF, or a seamless loop GIF">Export</button>
-        <button id="btn-save" title="Download backup (.schematica.json)">
+        <button id="btn-save" title="Save (download .schematica.json)" aria-label="Save (download .schematica.json)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
         <button id="btn-open" title="Open a .schematica.json file">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
         <button id="btn-examples" aria-haspopup="true" aria-expanded="false" aria-controls="examples-menu" title="Load an example board">Examples</button>
-        <button id="btn-check" title="Run design rule checks">
+        <button id="btn-check" data-i18n-attrs="off" title="Check (run design rule checks)" aria-label="Check (run design rule checks)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg></button>
-        <button id="btn-bom" title="Bill of materials">BOM</button>
+        <button id="btn-bom" data-i18n-attrs="off" title="Bill of materials">BOM</button>
         <button id="btn-engineering" title="Engineering" aria-label="Engineering">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg></button>
         <button id="btn-lang" data-i18n="off" title="Switch language" aria-label="Switch language">中文</button>
@@ -338,7 +342,7 @@
            aria-hidden keeps a screen reader off a decorative copy of the ?
            overlay, which carries the same keys with fuller wording. -->
       <div id="hintbar" aria-hidden="true" data-i18n="off"></div>
-      <dialog id="story-link-dialog"><p>Story moment link</p><input id="story-link-value" readonly aria-label="Story moment link"><p>Copy this link to open this chapter and stop.</p><button id="story-link-close">Close</button></dialog>
+      <dialog id="story-link-dialog" aria-labelledby="story-link-heading"><div class="rec-card story-link-card"><h3 id="story-link-heading">Story moment link</h3><p>Copy this link to open this chapter and stop.</p><input id="story-link-value" readonly aria-label="Story moment link"><div class="rec-buttons"><button id="story-link-close">Close</button></div></div></dialog>
       <div id="present-overlay" hidden>
         <strong id="present-title"></strong>
         <nav id="present-chapters" aria-label="Story chapters"></nav>
@@ -500,7 +504,7 @@
       <p>Shortcuts act on the canvas; none of them fire while you are typing in a field.</p>
       <div id="shortcuts-list"></div>
       <div class="rec-buttons">
-        <button id="shortcuts-close">Close</button>
+        <button id="shortcuts-close" autofocus>Close</button>
       </div>
     </div>
   </dialog>

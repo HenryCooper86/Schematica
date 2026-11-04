@@ -63,6 +63,8 @@ export function initImport({ store, storage = null, confirmReplace = () => true 
       store.generation++;
     });
     store.setSelection([]);
+    // A built board is a new drawing: frame all of it, as Fit would.
+    document.getElementById('btn-fit')?.click();
     return true;
   }
   const readFile = (file) => new Promise((resolve, reject) => {

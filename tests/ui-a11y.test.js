@@ -15,6 +15,23 @@ import { initI18n, setLang } from '../src/i18n.js';
 const SRC = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+// The declarations of the first rule whose selector is exactly `selector`,
+// read whatever the formatting: comments, line breaks and spacing are ignored.
+// get() is the last value of a property, all() every value in source order.
+function cssDecls(css, selector) {
+  const flat = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of flat.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (m[1].trim().replace(/\s+/g, ' ') !== selector) continue;
+    const decls = m[2].split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+      const i = d.indexOf(':');
+      return [d.slice(0, i).trim(), d.slice(i + 1).trim().replace(/\s+/g, ' ')];
+    });
+    const all = (prop) => decls.filter(([k]) => k === prop).map(([, v]) => v);
+    return { all, get: (prop) => all(prop).at(-1) };
+  }
+  return assert.fail(`no CSS rule for ${selector}`);
+}
+
 function install(t, key, value) {
   const original = Object.getOwnPropertyDescriptor(globalThis, key);
   Object.defineProperty(globalThis, key, { configurable: true, value });
@@ -45,7 +62,15 @@ test('the replay stream is not a live region; one status line announces the newe
   assert.ok(!/<ol data-r="stream"[^>]*aria-live/.test(src), 'the rebuilt list is silent');
   assert.match(src, /data-r="announce" role="status" aria-live="polite"/);
   assert.match(src, /q\('announce'\)\.setAttribute\('aria-busy', String\(playing\)\)/);
-  assert.ok(!src.includes('.toLocaleString()'), 'counters go through fmtNumber');
+});
+
+test('every panel formats counts and dates in the interface language', async () => {
+  const { readdirSync } = await import('node:fs');
+  for (const file of readdirSync(new URL('../src/ui/', import.meta.url)).filter((f) => f.endsWith('.js'))) {
+    const src = SRC(`src/ui/${file}`);
+    assert.ok(!/\.toLocaleString\(/.test(src), `${file}: counters and dates go through fmtNumber / fmtDate`);
+    assert.ok(!/\.toLocaleDateString\(|\.toLocaleTimeString\(|new Intl\./.test(src), `${file}: dates go through fmtDate`);
+  }
 });
 
 // ---- Examples menu ----
@@ -198,11 +223,20 @@ test('palette headings fold through a button that reports aria-expanded, and a l
 
 test('the stylesheet carries the per-theme strong accent and link tokens and no stray pale blue text', () => {
   const css = SRC('css/style.css');
-  assert.ok(!/color: #7dd3fc/.test(css), 'active text uses var(--accent-strong)');
-  assert.match(css, /--accent-strong: #7dd3fc;/);
-  assert.match(css, /html\[data-theme="light"\] \{[^}]*--accent-strong: #0369a1;[^}]*--link: #0369a1;/);
-  assert.match(css, /\.ai-note a \{ color: var\(--link\)/);
-  assert.match(css, /#app \{\n  height: 100vh;\n  height: 100dvh;/);
-  assert.match(css, /#legend \{\n  position: absolute;\n  z-index: 22;/);
-  assert.match(css, /@media \(max-width: 900px\)/);
+  assert.ok(!/color\s*:\s*#7dd3fc/i.test(css), 'active text uses var(--accent-strong)');
+  const root = cssDecls(css, ':root'), light = cssDecls(css, 'html[data-theme="light"]');
+  assert.equal(root.get('--accent-strong'), '#7dd3fc');
+  assert.equal(light.get('--accent-strong'), '#0369a1');
+  assert.equal(light.get('--link'), '#0369a1');
+  assert.equal(cssDecls(css, '.ai-note a').get('color'), 'var(--link)');
+  // 100vh first as the fallback; 100dvh after it wins where it is supported.
+  assert.deepEqual(cssDecls(css, '#app').all('height'), ['100vh', '100dvh']);
+  // The legend shares a corner with the assistant; raisePanel() stacks the
+  // floating panels up to 29, so the legend must sit above that ceiling.
+  const legend = cssDecls(css, '#legend');
+  assert.equal(legend.get('position'), 'absolute');
+  const legendZ = Number(legend.get('z-index'));
+  const ceiling = Number(/if \(topZ >= (\d+)\)/.exec(SRC('src/ui/panel-drag.js'))?.[1]);
+  assert.ok(legendZ > ceiling, `legend z-index ${legendZ} is above the panel stack (${ceiling})`);
+  assert.match(css, /@media\s*\(\s*max-width\s*:\s*900px\s*\)/);
 });

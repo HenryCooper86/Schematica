@@ -4,7 +4,10 @@ import {reviewHTML} from '../review.js';
 import {buildExportSVG} from '../export.js';
 import {download} from '../export.js';
 import {escAttr as esc,openModal} from './press.js';
-import {tr,onLanguageChange} from '../i18n.js';
+import {tr,fmtDate,onLanguageChange} from '../i18n.js';
+
+// A recorded decision's status id, in words; an unknown id shows as stored.
+export const reviewStatus=status=>({approved:tr('Approved'),'changes-requested':tr('Changes requested')})[status]??status;
 
 // Shared snapshots never replace the editor document. Auth lives only in this closure.
 export function initTeamReview({navigation}){
@@ -48,10 +51,10 @@ export function initTeamReview({navigation}){
   if(!project)return;
   const panel=body.querySelector('#team-project'),rev=revision(),canEdit=project.members[user.id]==='editor';
   panel.innerHTML=`<h3>${esc(project.title)}</h3><p>${esc(tr('Project version'))}: ${esc(project.version)}</p>
-   <label>${esc(tr('Review snapshot'))}<select id="team-revision">${project.revisions.map(r=>`<option value="${esc(r.id)}"${r.id===selected?' selected':''}>${esc(r.title||r.id)} · ${esc(r.createdAt)} · ${esc(actor(r.author))}</option>`).join('')}</select></label>
+   <label>${esc(tr('Review snapshot'))}<select id="team-revision">${project.revisions.map(r=>`<option value="${esc(r.id)}"${r.id===selected?' selected':''}>${esc(r.title||r.id)} · ${esc(fmtDate(r.createdAt)||r.createdAt)} · ${esc(actor(r.author))}</option>`).join('')}</select></label>
    ${action('team-publish',tr('Publish local board as new revision'),!canEdit)} ${action('team-export',tr('Export shared review'))}
    ${rev?`<p class="team-hash">${esc(tr('Snapshot hash'))}: ${esc(rev.hash)}</p><p id="team-local-state" role="status"></p><div id="team-diagram" class="team-diagram"></div>${action('team-report',tr('Download snapshot review package'))}
-   <h4>${esc(tr('Review decisions'))}</h4><ul>${project.reviews.filter(r=>r.revisionId===selected).map(r=>`<li>${esc(actor(r.author))}: ${esc(r.status)} · ${esc(r.createdAt)} ${esc(r.comment||'')}</li>`).join('')}</ul>
+   <h4>${esc(tr('Review decisions'))}</h4><ul>${project.reviews.filter(r=>r.revisionId===selected).map(r=>`<li>${esc(actor(r.author))}: ${esc(reviewStatus(r.status))} · ${esc(fmtDate(r.createdAt)||r.createdAt)} ${esc(r.comment||'')}</li>`).join('')}</ul>
    <form id="team-decision"><label>${esc(tr('Decision'))}<select name="status"><option value="changes-requested">${esc(tr('Changes requested'))}</option><option value="approved">${esc(tr('Approved'))}</option></select></label><label>${esc(tr('Review note'))}<textarea name="comment" maxlength="2000"></textarea></label><button${selected!==project.latestRevisionId?' disabled':''}>${esc(tr('Record decision on this revision'))}</button></form>
    ${selected!==project.latestRevisionId?`<p>${esc(tr('This is an older revision. Select the latest revision to record a decision.'))}</p>`:''}
    <h4>${esc(tr('Discussion'))}</h4><ul>${project.comments.filter(c=>c.revisionId===selected).map(c=>`<li><strong>${esc(actor(c.author))}</strong> ${esc(c.target||'')}<p>${esc(c.text)}</p><button type="button" data-comment="${esc(c.id)}" data-resolved="${!!c.resolved}">${esc(c.resolved?tr('Reopen'):tr('Resolve'))}</button></li>`).join('')}</ul>

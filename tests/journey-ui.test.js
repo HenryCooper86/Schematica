@@ -134,6 +134,6 @@ test('a selection change while a step field is focused commits the field and ref
   h.store.setSelection(['mcu1']);
   assert.equal(caption.blurred, 1, 'the pending field change commits before the rebuild');
   assert.doesNotMatch(panel.innerHTML, /data-jact="stops" disabled/);
-  assert.match(panel.innerHTML, /data-jact="stops">/);
+  assert.match(panel.innerHTML, /data-jact="stops" title="[^"]+">/, 'enabled, with its tooltip');
   assert.equal(caption.focused, 1, 'focus returns to the same field after the rebuild');
 });

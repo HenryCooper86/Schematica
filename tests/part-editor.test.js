@@ -1,27 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { CATEGORIES } from '../src/palette.js';
-import { initials, optionList, normalizePart, definitionFrom } from '../src/custom.js';
+import { normalizePart, definitionFrom, editorDraft, draftDefinition, rowCounter, freshRowId } from '../src/custom.js';
 import { nodePart } from '../src/rdk/profiles.js';
 import { Store, addNode, newDoc } from '../src/state.js';
 import { initPartEditor } from '../src/ui/part-editor.js';
 
-// The editor's draft conversion lives inside initPartEditor, which needs a
-// document to build. The two pure functions are lifted out of the module
-// source and run against their real dependencies, so this exercises the
-// shipped code rather than a copy of it.
-const SRC = readFileSync(new URL('../src/ui/part-editor.js', import.meta.url), 'utf8');
-const lift = (re) => SRC.match(re)[0];
-
+// The editor's draft conversion is pure (custom.js): a definition becomes
+// the editor's shape and goes back to raw input for normalizePart.
 function draftPair() {
-  const make = new Function('CATEGORIES', 'initials', 'optionList', `
-    let nextPort = 0, nextField = 0, draft = null;
-    ${lift(/  function toDraft\(def\) \{[\s\S]*?\n  \}/)}
-    ${lift(/  function rawDraft\(\) \{[\s\S]*?\n  \}/)}
-    return { toDraft, rawDraft, load: (d) => { draft = d; }, edit: (fn) => fn(draft) };
-  `);
-  return make(CATEGORIES, initials, optionList);
+  let draft = null;
+  return {
+    toDraft: editorDraft,
+    rawDraft: () => draftDefinition(draft),
+    load: (d) => { draft = d; },
+    edit: (fn) => fn(draft),
+  };
 }
 
 test('a field placeholder survives the editor draft round trip', () => {
@@ -45,6 +38,29 @@ test('a field placeholder survives the editor draft round trip', () => {
   const { part, warnings } = normalizePart(raw);
   assert.deepEqual(warnings, []);
   assert.deepEqual(part.fields.map((f) => f.placeholder), ['e.g. hobot_dnn', 'pick one', undefined]);
+});
+
+test('a new part with no name and no initials reports one problem, not two', async () => {
+  const { draftProblems } = await import('../src/custom.js');
+  const pe = draftPair();
+  const d = pe.toDraft({ name: '', category: 'misc', accent: null, icon: { text: '' }, ports: [], fields: [] });
+  pe.load(d);
+  const problems = draftProblems(pe.rawDraft());
+  assert.ok(problems.some((p) => /Name is required/.test(p)), problems.join(' | '));
+  assert.ok(!problems.some((p) => /Initials/.test(p)), `no initials complaint: ${problems.join(' | ')}`);
+});
+
+test('new editor rows are numbered past the highest p<n>/f<n> already present', () => {
+  const d = editorDraft({ name: 'X', category: 'misc', icon: { text: 'X' },
+    ports: [{ id: 'vcc', name: 'VCC', side: 'left', bus: 'power' }, { id: 'p4', name: 'A', side: 'left', bus: 'gpio' }],
+    fields: [{ id: 'f2', label: 'Mode' }] });
+  assert.equal(rowCounter(d.ports, 'p'), 4, 'vcc keeps its id and does not count');
+  assert.equal(rowCounter(d.fields, 'f'), 2);
+  assert.deepEqual(freshRowId('p', d.ports, rowCounter(d.ports, 'p')), { id: 'p5', n: 5 });
+  // A counter behind a row that already took the next number skips past it.
+  assert.deepEqual(freshRowId('p', [{ id: 'p1' }, { id: 'p2' }], 0), { id: 'p3', n: 3 });
+  assert.equal(d.category, 'misc');
+  assert.deepEqual(editorDraft({ category: 'nope' }).category, 'misc', 'an unknown category falls back to misc');
 });
 
 test('Customize… on a built-in part keeps the placeholders its schema fields carry', () => {

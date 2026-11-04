@@ -45,7 +45,7 @@ test('references render catalogue ports, searchable matches and translated conte
   assert.match(panelReference(), /DEPRECATED/);
   setLang('zh');
   assert.match(paletteReference('微控制器'), /data-guide-part="mcu"/);
-  assert.match(toolbarReference(false), /选择与移动/);
+  assert.match(toolbarReference(false), /选择 \/ 移动/);
   assert.match(panelReference(), /助手图标与选项/);
   setLang('en');
 });
@@ -63,4 +63,18 @@ test('no two guide controls share an icon', async () => {
     assert.ok(!seen.has(key), `${title} reuses the icon of ${seen.get(key)}`);
     seen.set(key, title);
   }
+});
+
+// The guide names a control the way the interface does: wherever the
+// interface translates the guide's English name, the guide's Chinese name is
+// that same translation, so 便签 in the toolbar is not 备注 in the guide.
+test('guide control names agree with the interface translation', async () => {
+  const { default: zh } = await import('../src/i18n/zh.js');
+  const disagree = [];
+  for (const row of [...TOOLBAR_HELP, ...PALETTE_HELP, ...PANEL_HELP, ...ASSISTANT_HELP]) {
+    if (Object.hasOwn(zh, row[1]) && zh[row[1]] !== row[2]) disagree.push(`${row[1]}: guide ${row[2]}, interface ${zh[row[1]]}`);
+  }
+  assert.deepEqual(disagree, []);
+  const save = TOOLBAR_HELP.find((row) => row[0] === 'btn-save');
+  assert.equal(save[1], 'Save', 'the Save button is named as the toolbar names it');
 });
