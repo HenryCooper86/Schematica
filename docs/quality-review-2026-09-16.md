@@ -1,5 +1,9 @@
 # Project review — 16 September 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Implementation follow-up: [recovery and review workflow release](workflow-release-2026-09-16.md).
 
 Reviewed local commit `58ad990`. This is a source and automated-workflow review,

@@ -1,5 +1,9 @@
 # Engineering roadmap implementation
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Authorized 15 September 2026. Preserve the existing plain-JavaScript architecture
 and the in-progress reliability fixes. Deliver in dependency order.
 
@@ -46,5 +50,5 @@ one-way. No deployment or publication is included in this delivery.
 ## Follow-up validation
 
 Native Safari/Firefox testing, real KiCad example exports, and the resulting
-64-port preservation fix are recorded in [local validation](local-validation.md).
+64-port preservation fix are recorded in [local validation results](local-validation-results.md).
 That report supersedes the browser/fixture verification boundaries above.

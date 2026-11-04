@@ -45,7 +45,7 @@ Simplified Chinese while keeping your board open in its original tab.
 - [Backend setup](backend.md): provider requests, supported endpoints and server configuration.
 - [Lightsail deployment](lightsail-deployment.md): the existing release pipeline, health checks and rollback.
 - [Team-review operator guide](team-reviews.md): private storage, credentials, membership and recovery.
-- [Native-browser and KiCad validation](local-validation.md): environment setup and fixture verification.
+- [Native-browser and KiCad validation](local-validation.md): environment setup and how to run the fixture checks.
 
 A static copy of the application supports local drawing, checks and exports. Public URL reading
 and shared-review storage require the Node server; shared reviews also require
@@ -66,6 +66,7 @@ They are dated records, not the primary usage instructions.
 - [Engineer study kit](engineer-study-kit.md) and its [session materials](validation/study/README.md): facilitator script, seeded board, answer key, recipient quiz
 - [Earlier engineering release notes](architecture-release-2026-09-15.md)
 - [Review and rendering improvements](enhancements-2026-10-06.md)
+- [Design specs and implementation plans](superpowers/README.md): the planning records behind each feature, kept as history
 
 ### Project history
 
@@ -85,6 +86,7 @@ commit it examined; later work may have changed what it reports.
 
 **September 2026**
 
+- [Native-browser and KiCad results, 15 September and 15 October](local-validation-results.md): browser versions, check counts and the KiCad fixture outcomes from those runs.
 - [Recovery and review workflows, 16 September](workflow-release-2026-09-16.md): the three fixes and five features that answered the 16 September review.
 - [Project review, 16 September](quality-review-2026-09-16.md): a source and automated-workflow review of commit 58ad990.
 - [Code validation, 15 September](code-validation-2026-09-15.md): Engineering analysis, power calculations, part changes, document state, revisions and assistant edits checked against the test suite.

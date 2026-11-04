@@ -8,7 +8,7 @@
 
 Autosave belongs to the browser and site where you worked. Each website
 address and localhost have separate storage. Open the original site in the
-original browser, use **Save**, then open that `.schematica.json` file at the
+original browser, use **Save** (the download icon in the toolbar), then open that `.schematica.json` file at the
 new location. My parts templates have a separate library export/import.
 
 ### I opened the wrong example or board

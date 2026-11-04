@@ -1,5 +1,9 @@
 # Quality review — 15 September 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 This is the initial audit. For the subsequently implemented roadmap and current
 validation status, see [roadmap implementation](roadmap-implementation.md).
 

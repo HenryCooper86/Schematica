@@ -24,7 +24,8 @@ The instructions use English button names. Toolbar icons show their names on hov
 
 ### Make a small controller-and-sensor sketch
 
-1. Save any current work, choose **New** in the toolbar and confirm.
+1. Choose **New project** (the page-with-plus icon in the toolbar). Your current
+   board stays in its own project; return to it from the folder beside the title.
 2. Enter a title such as `Temperature monitor` in the top-left title field.
 3. Search the left palette for `MCU`. Click or drag the part onto the canvas.
 4. Search for `Temp sensor` and add it beside the controller.
@@ -36,7 +37,7 @@ The instructions use English button names. Toolbar icons show their names on hov
 
 This is an architecture sketch, not a completed circuit. Power, ground and
 interface declarations still need attention. Add the actual supplies and return
-paths appropriate to your design; use **Check** to identify incomplete work.
+paths appropriate to your design; use **Check** (the check-mark icon in the toolbar) to identify incomplete work.
 
 ### Connect ports using the keyboard
 
@@ -103,10 +104,19 @@ custom-part and subsystem-related controls.
 
 ### Check drawings and interface declarations
 
-Choose **Check** in the toolbar. Inspect its findings, then select an affected
+Choose **Check** (the check-mark icon) in the toolbar. Inspect its findings, then select an affected
 item to locate it. **Layout quality** concerns readability; **Power** lists rail
 estimates; **Review readiness** shows the coverage of applicable connections.
-The badge on **Check** counts errors and warnings on the current board.
+The badge on **Check** counts errors and warnings on the current board, and
+when there are any, Check opens on **Design rules** whatever tab you used last.
+
+Design rules cover I2C address conflicts, unwired supply pins, floating parts,
+bus mismatches (two ports of different buses on one wire; GPIO, flow and
+relationship links, power into USB VBUS, and CAN with CAN FD are allowed), a
+second wire on a point-to-point UART, USB, camera or T1 port, a part whose
+marked rail voltage disagrees with its supply, two hosts sharing an IP address,
+lifecycle risks and power budgets. The
+[editor reference](editor-reference.md#design-rule-checks) lists each rule.
 
 Unwired VCC and GND pins are reported only once a board draws power or ground
 wires; an architecture or threat-model board that never draws them is not
@@ -208,7 +218,7 @@ replace the folder's project-count badge with **!** until resolved.
 | Method | What it keeps | When to use it |
 | --- | --- | --- |
 | Browser autosave | The working board for this site in this browser | Continue after a normal reload |
-| **Download backup** / **Ctrl/Cmd+S** | An editable `.schematica.json` download | Keep a portable backup or move to another computer |
+| **Save** in the toolbar, **Download backup** in the projects menu, or **Ctrl/Cmd+S** | An editable `.schematica.json` download | Keep a portable backup or move to another computer |
 | **Engineering → Revisions → Save revision** | A named snapshot in this browser's recovery storage | Mark a milestone before experimenting |
 | Revision **Export** | A file copy of that snapshot | Retain an important milestone outside browser storage |
 
@@ -380,6 +390,11 @@ incident, or you can pick it in the **Skill** selector.
   condition}]}` or
   a bare array of actions; only `ts`, `actor` and `action` are required.
   `command` is what was run and `evidence` what the log shows came of it.
+  `ts` is epoch seconds or milliseconds, or a date-time with a four-digit
+  year (`2026-03-11T08:00:00Z`, `2026/03/11 09:40`, `Mar 11 2026 09:40`). A
+  time that names no zone is read as UTC, the zone every replay label uses.
+  An all-digit date such as `11/03/2026` is refused, because it means March
+  in some countries and November in others; so is a date with no year.
   Repeated actions within five minutes collapse into one step, each phase
   becomes a presentation chapter, and a note marks the board as reconstructed
   from a log. The board is laid out with the attacker on the left and each

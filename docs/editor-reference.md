@@ -12,50 +12,52 @@ start with [Getting started](getting-started.md).
 | Add a part | Drag it from the palette, or click it |
 | Wire two parts | Drag from a port to another port (any tool), or select a card and choose **Connect…** (Shift+C) for keyboard endpoint selection |
 | Pick the bus type | Automatic when both ports agree; popover otherwise |
-| Re-attach a wire | Select it, then drag either end handle onto another port (the bus follows the new ports, or asks) |
+| Re-attach a wire | Click the wire to select it, then drag either end handle onto another port (the bus follows the new ports, or asks). Right after you draw a wire, pressing one of its pins starts another wire from that pin instead, for a fan-out; click the wire first when you mean to move its end |
 | Select / move | `V`, click or drag; marquee on empty canvas; shift-click adds |
 | Select all | `Ctrl/Cmd-A` — every card, zone, and note, exactly what a marquee across the whole board picks up |
 | Zone | `Z`, drag a rectangle (select it by its border or title); drag a corner handle to resize; dragging a zone carries the cards inside it |
+| Swimlane | `L`, drag a rectangle to create a lane container. Name the lanes, add or remove them and switch between horizontal and vertical lanes in the properties panel. Lanes share the swimlane equally until you drag the divider between two of them on the canvas or type a lane's share (%) beside its name; **Equalise lanes** returns to equal shares. With snapping on, a card dropped inside a lane centres on it |
 | Find a part | Type in the palette search — names, categories, buses, vendors (RDK, Journey), and the words engineers use for them (esp32, raspberry, k8s, lte, postgres, pfsense, wi-fi with or without the hyphen). Hover a tile for the guide's one-paragraph explanation of the part |
-| Palette layout | Seventeen categories: Compute, Sensors, Actuators, Power, Connectivity, Robotics and Automotive for hardware; Endpoints, System & Cloud, Operating Systems, Network, Security & Edge, Facilities and People for IT and site diagrams; Process Flow for flowchart shapes; Threats; Storage / Misc. Click a heading to fold it (remembered in this browser). A **Recent** row above the catalogue holds the last eight kinds you placed and hides while you search |
+| Palette layout | Seventeen categories: Compute, Sensors, Actuators, Power, Connectivity, Robotics and Automotive for hardware; Endpoints, System & Cloud, Operating Systems, Network, Security & Edge, Facilities and People for IT and site diagrams; Process Flow for flowchart shapes; Threats; Storage / Misc. Power also holds two schematic markers, **Rail label** and **Ground symbol** (see [Power estimates](#power-estimates)); Connectivity has a **Level shifter** and a **USB-UART bridge**; the MCU has an SWD debug pin. Click a heading to fold it (remembered in this browser). A **Recent** row above the catalogue holds the last eight kinds you placed and hides while you search |
 | Explore the board | **Explore** or `/` searches placed parts by name, part number, address, fields, or supported bus. Enter focuses the first result; Arrow Down moves to results. Filter drawn connections by bus, then select a part to highlight immediate neighbors or its connected network. Unrelated items are dimmed and remain editable. |
 | Reading detail | In Explore, choose Overview, Normal, Detailed, or Automatic with zoom. Overview hides secondary card text and wire labels; Normal keeps part numbers and wire labels; Detailed shows everything. Selection and highlighted connections reveal their details at every zoom. Geometry, ports, status tags, and warning badges stay in place. Reset exploration restores the full view. |
-| Nudge | Arrow keys move the selection 1px; `Shift` + arrow moves a grid step |
+| Nudge | Arrow keys move the selection 1px; `Shift` + arrow moves a grid step. Holding an arrow key down is one undo step for the whole move |
 | Align / distribute | Select two or more items — the Align group in the properties panel lines up their left, horizontal-centre, right, top, vertical-middle, or bottom edges. Three or more can be spread to equal gaps across or down. Tidy spacing packs the selection to one gap you choose along the axis it already runs on |
 | Fold a panel | The ▾ in the properties or journey panel header folds it to a bar; remembered across reloads |
 | Hide the panels | `P` or the panels button hides the properties and journey panels entirely; press again (or open Journey) to bring them back; remembered across reloads |
 | Hide the palette | `B` or the palette button hides the parts palette so the canvas takes the full width; press again to bring it back; remembered across reloads |
 | Sticky note | `N`, click |
 | Rename anything | Double-click its text, or use the properties panel |
+| Interface address | The properties field for a bus address (`0x76`, `CAN ID 0x120`) appears on parts with an I2C, CAN, CAN FD or RS-485 port, and on any part where one is already filled in |
 | Pan / zoom | Space-drag or middle-drag; scroll wheel |
 | Undo / redo | `Ctrl/Cmd-Z`, `Ctrl/Cmd-Shift-Z` |
 | Duplicate | `Ctrl/Cmd-D` |
 | Copy / cut / paste | `Ctrl/Cmd-C`, `Ctrl/Cmd-X`, `Ctrl/Cmd-V` — within a board, into another board, or into another tab; a cut keeps locked items and says how many |
 | Lock | `K`, or the Lock toggle in the properties panel (Lock all / Unlock all for a multi-selection) — a locked node, zone, or note cannot be dragged, nudged, resized, or deleted, and wears a small padlock |
 | Delete | `Delete` / `Backspace` — a mixed selection loses its unlocked items and a notice says how many locked ones were kept |
-| Keyboard shortcuts | `?` or the **?** button in the zoom group — every shortcut, grouped, with ⌘ or Ctrl to match the platform |
+| Keyboard shortcuts | `?`, or **Keyboard shortcuts** in the toolbar's **More** menu — every shortcut, grouped, with ⌘ or Ctrl to match the platform |
 | How to use | Book icon and **How to use** in the toolbar — opens the website guide in another tab, with a quick start, common tasks, troubleshooting and the same shortcut reference |
 | Projects | Folder button beside the title — the boards kept in this browser, each with its own autosave slot and revision history; switch, create or remove a project (the editor reloads on the chosen one); shows when each was last saved to a file and whether it changed since |
 | Save / open | Toolbar — downloads/reads `*.schematica.json` |
 | Export | Export button — PNG at any pixel size, SVG, single-page PDF, or a seamless loop GIF, cropped to content |
 | Record | Rec button — WebM/MP4 video (optional mic or music audio) or animated GIF |
 | Journey | Save chapters and ordered part stops with captions; Present has chapter navigation, play/pause, speed, restart, show all, and exact moment links (arrow keys, Space, Esc) |
-| Examples | Examples menu — built-in boards from sensor nodes to edge-to-cloud, including D-Robotics RDK X3, X5 and S100 robots and perception nodes, Horizon Mono 2, Journey 6 and SuperDrive HSD 600 ADAS stacks, a sensor starter for general design checks, vehicle OTA and ADAS security boards that mix threat actors, controls, and response flowcharts with the hardware, an EV battery management system, a plant network segmented by Purdue level on a swimlane, and a secure boot chain, journeys included. Additional boards cover signed AI model delivery, robot command trust boundaries, RDK X3 USB vision, RDK X5 visual inspection, Horizon Journey 6 sensor replay and diagnostic access, plus three source-only PoC teaching boards (C stack copy, C++ dangling reference, Python queue gateway) with retained source, authored findings and mechanism illustrations, and two figure-composition boards — a hypothetical PHP memory-snapshot attack scene and parallel application-outcome rows — built from synthetic scenario sources with grounded asset hints and conditional outcomes, clearly labelled teaching material rather than product claims. The Security group also holds four CVE explainers (Log4Shell CVE-2021-44228, Heartbleed CVE-2014-0160, Spring4Shell CVE-2022-22965, Follina CVE-2022-30190), three incident replays rebuilt from fictional logs (Robot Fleet, Cloud Data Breach, Plant Intrusion), the Enterprise Network: Phishing to Ransomware board, and two clean network topologies (Three-Tier Web App with a DMZ, Cloud VPC); see [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident) |
+| Examples | Examples menu — built-in boards from sensor nodes to edge-to-cloud, including D-Robotics RDK X3, X5 and S100 robots and perception nodes, Horizon Mono 2, Journey 6 and SuperDrive HSD 600 ADAS stacks, a sensor starter for general design checks, vehicle OTA and ADAS security boards that mix threat actors, controls, and response flowcharts with the hardware, an EV battery management system, and a secure boot chain, journeys included. The menu groups them as Embedded, Vehicle, Network and Security; Network holds the Three-Tier Web App with a DMZ, the Cloud VPC and the OT plant network segmented by Purdue level on a swimlane. Additional boards cover signed AI model delivery, robot command trust boundaries, RDK X3 USB vision, RDK X5 visual inspection, Horizon Journey 6 sensor replay and diagnostic access, plus four declared-interface teaching references (UART, Power, I2C and CAN) whose illustrative assumptions are labelled on the board. The Security group also holds four CVE explainers (Log4Shell CVE-2021-44228, Heartbleed CVE-2014-0160, Spring4Shell CVE-2022-22965, Follina CVE-2022-30190), three incident replays rebuilt from fictional logs (Robot Fleet, Cloud Data Breach, Plant Intrusion) and the Enterprise Network: Phishing to Ransomware board; see [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident) |
 | Language | 中文 / EN button in the toolbar — switches the interface, palette, checker messages, the copilot's replies, and the built-in example boards between English and Simplified Chinese; English by default; remembered on this device; your own boards' text is never translated |
 | Presets | Part number field — on AI SBCs, automotive SoCs, ADAS controllers, cameras, depth cameras, LiDARs, and serial servos, pick a vendor part (D-Robotics RDK boards and camera modules, Horizon Journey chips and Mono / SuperDrive tiers, and more) to fill the rail and a spec note |
-| Threat details | Threat parts carry their own fields instead of the part-number trio: STIX vocabularies (actor type, sophistication, motivation, malware type), references (CVE, CVSS, ATT&CK technique), and a severity from info to critical that shows as a colored tag. Every part can also carry a disposition (friendly, partner, neutral, unknown, suspicious, adversary, victim), shown as a tag beside the lifecycle status; adversaries and suspicious objects glow with a halo that pulses whatever the Animate toggle says, victims wear a steady one, and the properties panel is headed by the part's name. Network, Security & Edge, and System & Cloud host parts (server, database, cloud, host PC, edge gateway) carry IP address and DNS name fields under their part number; people and places (Person, Email, Organisation, City, Location, Place of interest) carry role, email, address and coordinates and link to what they use or contain |
+| Threat details | Threat parts carry their own fields instead of the part-number trio: STIX vocabularies (actor type, sophistication, motivation, malware type), references (CVE, CVSS, ATT&CK technique), and a severity from info to critical that shows as a colored tag. A part can also carry a disposition (friendly, partner, neutral, unknown, suspicious, adversary, victim), shown as a tag beside the lifecycle status. The Disposition and Condition chips appear on IT, network, security, people and other non-hardware parts, and on hardware parts once the board holds a threat or any part with a disposition or condition; a value already set always shows; adversaries and suspicious objects glow with a halo that pulses whatever the Animate toggle says, victims wear a steady one, and the properties panel is headed by the part's name. Network, Security & Edge, and System & Cloud host parts (server, database, cloud, host PC, edge gateway) carry IP address and DNS name fields under their part number; people and places (Person, Email, Organisation, City, Location, Place of interest) carry role, email, address and coordinates and link to what they use or contain |
 | Condition | What is happening to a part in an incident, separate from lifecycle and disposition: issue, vulnerable, outage, suspicious activity, under DDoS, exploited, infected, exfiltrating, breached or compromised. Set it in the properties panel; it shows as a tag in the top-left row and as a halo that outranks the disposition glow and flags (active attack states pulse, standing states ring). Saved with the board; the assistant can set it through part operations |
 | Animate | Animate toggle — traffic dashes flow along wires and Bug/Thermal alerts pulse; off by default, so a freshly opened board's wires are still, and a wire's own "Always" flow setting keeps just that wire moving; adversary glows pulse regardless; captured in recordings |
 | Pan | `H` or hold Space — dedicated hand tool |
 | Fullscreen | ⛶ button in the zoom group |
 | Export dialog | Pixel dimensions with aspect lock and a transparent-background option that PNG and SVG both honor |
-| BOM | BOM button — bill of materials grouped by part number (qty, refs, addresses, rails, typical current, status, flags), with a board total; CSV download or Markdown copy |
+| BOM | BOM button — bill of materials grouped by part number (qty, refs, addresses, rails, typical current, status, flags), with a **Sum of part currents** foot row; CSV download or Markdown copy. Only physical components are listed: threats, people, flowchart steps, figures, rail and ground labels, places and abstract network items (the Internet, an AS, an IP address, a cloud) are left out. The button is disabled, and its tooltip says why, while the board has no physical parts |
 | Power budget | Give consumers a Typical and Peak current, supplies and regulators an Output current limit, fuses a Current rating, and batteries a Capacity. Check adds them up per power rail and lists every rail under its Power tab; the BOM totals them. Written as `250mA`, `0.25 A`, `3.6uA`, `2 Ah`, or a bare number meaning milliamps |
 | Share | Share button — the whole board compressed into a copyable URL; opening the link loads it, no backend. Opened over a board you were working on, the link loads at once, keeps your board as a backup, and the notice offers to restore it |
-| Check | Check button — design rule checks: I2C address conflicts, unconnected power pins, floating parts, bus mismatches, lifecycle risks, power budgets (the sensor starter still needs structured interface declarations), plus Layout quality and a read-only Power tab listing every rail |
-| Assistant | `A` or the sparkle button — describe a board and it builds it, ask for a change and it edits the board, press Fix on a check finding or "Fix checks" and it resolves them, "Fill in details" fills part numbers from presets. Add files, a folder, or drop individual files to use local documents as sources; review, select, preview, or remove them before Send. Bring your own key: Anthropic (Claude) by default, OpenRouter, any OpenAI-compatible endpoint, and presets for the GLM family (Z.AI and BigModel, API and Coding Plan), Kimi (Moonshot and Kimi Code), DeepSeek, MiniMax (API and Token Plan / M Plan), Qwen (DashScope), Google Gemini, Groq and Mistral AI; every preset and its base URL is listed in [Assistant providers](assistant-providers.md). With `npm start`, your own backend calls the official provider URLs and streams replies, including Ollama Cloud via `https://ollama.com/v1`. The static edition still supports the optional worker in `relay/`. Each reply is one undo step and what it touched glows until your next click. The key is forwarded to your configured provider, saved in this browser only if you tick remember, and never included in the board, autosave, or share links |
+| Check | Check button — design rule checks (listed under [Design rule checks](#design-rule-checks)), plus Layout quality, Review readiness and a read-only Power tab listing every rail. It reopens on the tab you used last, except that a board with an error or warning always opens on Design rules |
+| Assistant | `A` or the sparkle button — describe a board and it builds it, ask for a change and it edits the board, press Fix on a check finding or "Fix checks" and it resolves them, "Fill in details" fills part numbers from presets. Add files, a folder, or drop individual files to use local documents as sources; review, select, preview, or remove them before Send. Bring your own key: Anthropic (Claude) by default, OpenRouter, any OpenAI-compatible endpoint, and presets for the GLM family (Z.AI and BigModel, API and Coding Plan), Kimi (Moonshot and Kimi Code), DeepSeek, MiniMax (API and Token Plan / M Plan), Qwen (DashScope), Google Gemini, Groq and Mistral AI; every preset and its base URL is listed in [Assistant providers](assistant-providers.md). With `npm start`, your own backend calls the official provider URLs and streams replies, including Ollama Cloud via `https://ollama.com/v1`. The static edition still supports the optional worker in `relay/`. Each reply is one undo step and what it touched glows until your next click. Swimlanes are yours: the assistant does not create, edit, move or remove them, and says so when a request would need it to. The key is forwarded to your configured provider, saved in this browser only if you tick remember, and never included in the board, autosave, or share links |
 | Explain an attack | Ask the Assistant — it draws a vulnerability, attack or incident with threat parts, zones and labelled wires and adds a step-by-step presentation; attach a JSON incident log to rebuild it as a board with one chapter per phase. See [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident). |
-| Build from a source | In the Assistant's **Options & sources** — build a board with no provider configured: an incident log (JSON) becomes a replayable board; a CVE id fetches the record from CVE.org and NVD, or from a private record source, and draws attacker, boundary, affected system, flaw, impact and fix with a five-chapter story; a write-up or proof-of-concept document is read for the CVE it names and the steps it describes, quoted as stops. Nothing is run or tested. See [Build a board from a log, a CVE or a write-up](user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up). |
+| Build from a source | In the Assistant's **Options & sources** — build a board with no provider configured: an incident log (JSON) becomes a replayable board; a CVE id fetches the record from CVE.org and NVD, or from a private record source, and draws attacker, boundary, affected system, flaw, impact and fix with a five-chapter story; a write-up or proof-of-concept document is read for the CVE it names and the steps it describes, quoted as stops. Nothing is run or tested. The empty-canvas card offers the CVE build too, as **Explain a CVE (no API key)**. See [Build a board from a log, a CVE or a write-up](user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up). |
 | Wire options | Select a wire — bus, label, arrowheads (→ or ↔), line style (solid, dashed, dotted, air gap), traffic flow, delete |
 | Custom parts | **+ New** under My parts in the palette defines a part: name, category, accent, an icon (a built-in one, initials, or an SVG path), typed ports on any side, and extra fields. It is saved to My parts (this browser) and placed on the board. **Customize…** on any built-in card starts from its definition, so an MCU with a second CAN port keeps its wires. **Edit part…** on a custom card changes it and, when it came from a template, offers to update its siblings. Export and Import move My parts between machines as a JSON file. Custom parts in a board file travel with it; an older build of the app opens them as custom boxes |
 
@@ -65,11 +67,24 @@ are reported; save a board file for a portable copy.
 
 ## Connection geometry
 
-Connections follow smooth curves with straight departures from card edges.
-They try to take a clear path around nearby cards and notes. Parallel wires
-keep their order and spread across the available edge space. Labels slide
-along the curve to avoid cards and other labels; on short or crowded
-connections, a small leader links the label to its wire.
+A wire drawn to a port ends exactly on that port's pin: on the card's drawn
+edge, or on the outline of a shaped card such as a flowchart decision or
+terminator. It leaves and enters each pin straight out along a short lead
+(16px, shorter when two pins face each other closely), then curves, so an
+arrowhead always points square into its pin. Wires that share a pin meet at
+that pin. Routes bend around other cards, notes and zone captions; a wire whose
+end names no port (an older file) keeps a card-edge anchor instead.
+
+Built-in parts place their pins by role. A controller such as the MCU has its
+bus pins on the right; peripherals (sensors, cameras, radios, storage, RTC,
+encoders, LiDAR and similar parts) have theirs on the left, facing a
+controller placed to their left. Port ids do not depend on the side, so older
+board files open unchanged.
+
+Wire label pills draw above every wire and slide along the curve to avoid cards
+and other labels. A typed label on a short or crowded connection moves off the
+wire on a small leader; an automatic bus-name pill on a connection too short to
+hold it is left off, since the legend and the wire's panel still name the bus.
 
 Moving a part updates its connections and labels automatically. Routing leaves
 your part positions intact. Fit and exports include the detours and labels,
@@ -84,7 +99,8 @@ editable and existing wires keep routing. Selecting it works as usual, but it
 grows no drag or resize handles. The **Connect ports** dialog excludes locked
 parts; unlock them before creating a connection through that dialog. Dragging a
 zone carries its unlocked cards and passes over the locked ones. The lock is
-saved in the file, in share links, and on a duplicate. Asking the assistant to
+saved in the file and in share links; a duplicate or a pasted copy of a locked
+item arrives unlocked, so it can be placed. Asking the assistant to
 rearrange the board leaves locked cards, zones, and notes where they are and
 lays the rest out clear of them; the assistant refuses to remove a locked item
 and says so, and it can set or clear a lock when you ask it to.
@@ -179,6 +195,27 @@ the current board by stable item IDs. Before/after previews and an expandable
 field report separate additions, removals, configuration edits, rewiring, and
 layout changes. Download comparison saves the change report as JSON.
 
+## Design rule checks
+
+**Check → Design rules** reports, in order of severity:
+
+| Rule | What it flags |
+| --- | --- |
+| I2C address conflict | Two parts with the same address on one connected I2C bus |
+| Unconnected supply pins | A built-in part's VCC or GND left unwired once the board draws any power or ground wire, and a custom part's required ports |
+| Floating parts | Parts with no wire at all, once the board has a wire |
+| Bus mismatch | A wire whose bus matches neither port, or two ports of different buses that cannot share a wire. GPIO pins, flow and relationship links connect anything; a power port may feed a USB port (VBUS), and CAN and CAN FD ports may share a wire |
+| Port overloaded | A second wire on a UART, USB, MIPI CSI-2, GMSL / FPD-Link or Automotive Ethernet (T1) port, whose link has exactly two ends. Shared buses (power, ground, I2C, CAN, CAN FD, RS-485) take any number of wires; Ethernet and SPI ports are not judged |
+| Rail voltage | A part whose rail field (for example `3.3V`) disagrees with the voltage its supply provides on the same power rail: a plain supply's rail field, or a regulator's declared output voltage |
+| Duplicate IP address | Two hosts with the same IP address, unless they are wired directly to each other (a machine and the operating system card that runs on it) |
+| Lifecycle | Deprecated parts and parts flagged end-of-life |
+| Power budget | Rails whose declared loads exceed their supply limit, peaks, unknown loads, fuse ratings, and (as information) battery runtime; see [Power estimates](#power-estimates) |
+| Threat model | A threat linked to nothing, a victim no threat reaches, and (as information) a threat with no severity |
+
+Subsystems are checked as one flattened board, and a subsystem whose exposed
+ports are missing or incompatible is reported on its card. RDK boards add their
+own rules; see [RDK architecture references](#rdk-architecture-references).
+
 ## Layout checks
 
 **Check → Layout quality** reports overlapping cards, labels obscured by cards,
@@ -194,6 +231,11 @@ is capped at 200 findings per check; curve checks use a half-pixel tolerance.
 **Check → Power budget** follows the drawn power wires and compares declared
 loads with supply limits. **Check → Power** lists the same rail data without
 judging it. Select a rail to highlight its parts.
+
+Power rails follow drawn power and ground wires. A **Rail label** stands in
+for a net instead of a wire: every rail label with the same name (`3V3`, `5V`)
+joins one rail, the way a net label does on a schematic, and **Ground symbol**
+cards with the same name join one ground. Neither appears in the BOM.
 
 Enter **Typical current** and **Peak current** for loads, **Output current limit**
 for supplies, **Current rating** for fuses and **Capacity** for batteries. Units
@@ -282,6 +324,11 @@ Without a linked selection, the chapter overview frames all its stops. Present
 visits each chapter overview and its stops, with manual navigation or timed
 playback at 0.5×, 1×, or 2× speed. Playback stops at the end and pauses when the
 tab is hidden. Reduced-motion preferences disable camera tweening.
+While presenting, and during an incident replay, the toolbar and panels are
+hidden, so the board takes only **Ctrl/Cmd+Z** (undo), **Ctrl/Cmd+Shift+Z** or
+**Ctrl/Cmd+Y** (redo), **Ctrl/Cmd+S** (save) and Escape; tool, delete and
+camera keys are ignored until you leave. The presentation follows an undo or
+redo to wherever the board now is.
 
 Between stops, Schematica highlights only directly connecting wires and names
 the actual endpoint ports and buses. Multiple wires stay visible; saved arrows

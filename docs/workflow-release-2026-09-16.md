@@ -1,5 +1,9 @@
 # Recovery and review workflows — 16 September 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 This implements the three fixes and five feature additions from the
 [project review](quality-review-2026-09-16.md). Changes are local; this work does
 not publish or deploy the application.

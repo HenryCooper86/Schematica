@@ -1,5 +1,9 @@
 # Local validation — 6 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Validated the Schematica working tree based on `1516061`, including the local
 Pages CI gate, interface-direction preservation, and cross-tab recovery fixes.
 These changes have not been deployed. This record describes tested behavior;

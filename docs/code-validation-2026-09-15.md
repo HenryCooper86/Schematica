@@ -1,5 +1,9 @@
 # Code validation — 15 September 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 ## Scope and findings
 
 Reviewed Engineering analysis, power calculations, part changes, document state,
@@ -34,7 +38,7 @@ before the fixes.
 The Chrome run includes four official KiCad example projects and checks imported
 connectivity against independently exported netlists. Browser runs reported no
 captured console errors or unhandled exceptions. Native browser suites cover a
-targeted subset of Chrome's workflows; see [local validation](local-validation.md).
+targeted subset of Chrome's workflows; see [local validation results](local-validation-results.md).
 
 These results cover the automated scenarios and reviewed code paths. They do not
 establish that every possible board or workflow is bug-free. No new human usability

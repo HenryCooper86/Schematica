@@ -1,5 +1,9 @@
 # Workflow behavior review — 25 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Bounded follow-up to the project lifecycle fixes at `be73bed`. Reviewed source
 imports, asynchronous file handling, review progress, nested finding links,
 revision durability and document export naming. This is not an exhaustive audit.

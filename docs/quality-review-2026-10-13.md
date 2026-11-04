@@ -1,5 +1,9 @@
 # Project bug audit — 13 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Reviewed the working tree based on commit `b33bdcd`. This pass examined editor
 gestures and document replacement, undo and selection, startup recovery,
 revision storage and conflicts, subsystem reviews, CSV interchange, Engineering

@@ -1,5 +1,9 @@
 # Project bug audit — 8 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Reviewed the working tree based on commit `2d4a059`. This audit covered document
 state and history, serialization, subsystem analysis, engineering checks,
 recovery, asynchronous editor actions, assistant operations, imports, and server

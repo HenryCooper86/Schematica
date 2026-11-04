@@ -1,5 +1,9 @@
 # Category readiness review — 7 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Reviewed application commit `f165df7cecc1a32b51930ad09e23c90e33f4ff77`.
 Assessment: a credible foundation for fast embedded-system architecture reviews,
 with significant adoption and validation gaps. Category leadership is not yet

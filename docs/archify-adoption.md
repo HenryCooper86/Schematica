@@ -1,5 +1,9 @@
 # Archify-inspired improvements
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Scope agreed in the September 9 review. Implement the interaction patterns in
 Schematica's own document model; keep hardware connectivity distinct from simulation.
 

@@ -1,5 +1,9 @@
 # Project bug audit — 12 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 Reviewed the working tree based on commit `1ccde202`. This pass examined document
 notifications, undo/redo and autosave, assistant conversation persistence and
 input handling, interface checks and review output, presentation relationships,

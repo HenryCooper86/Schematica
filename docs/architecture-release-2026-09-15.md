@@ -1,5 +1,9 @@
 # Architecture change and review release — 2026-09-15
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 ## Delivered
 
 - Change-impact previews for part-number and voltage-rail edits, with direct and

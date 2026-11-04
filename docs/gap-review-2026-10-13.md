@@ -1,5 +1,9 @@
 # Schematica gap review — 13 October 2026
 
+> **Historical record.** This report describes the code as it was when it was
+> written; later releases may have changed what it reports. For current
+> instructions start at the [documentation home](README.md).
+
 **Implementation update:** The first two priorities below are implemented locally: startup recovery and Engineering draft/focus retention. See the follow-up results at the end. The guided Prepare → Check → Resolve → Handoff path (P2) shipped on 24 October 2026 as a **Review path** panel and was removed again on 26 October 2026 (commit 2114ae1) because it only pointed at controls that already exist. The guided route today is **Examples → Guided walkthrough** and the core tabs of the **Engineering** dialog; see [Guided walkthrough](engineering-workflows.md#guided-walkthrough) and the [tutorial](getting-started.md). The local project switcher (P2) shipped the same day as the **Projects** menu with per-project autosave slots and revision histories; see [Work on several projects](user-guide.md#work-on-several-projects). The Assistant's **Build from a source** row, also 24 October 2026, builds a CVE explainer, a write-up explainer or an incident-log replay without a provider; see [Build a board from a log, a CVE or a write-up](user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up). The remaining priorities are still open.
 
 Reviewed commit fec15ad6adf4db82cce1a2e3735415b5f3b7ed7c. The working tree was clean at the start. Findings and baseline evidence below describe that commit. The follow-up implementation is recorded at the end of this document.

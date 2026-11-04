@@ -25,7 +25,7 @@ need an operator-configured server.
 1. Open Schematica and choose **Examples → Guided walkthrough**.
 2. Choose **Start UART review walkthrough** to learn how to find and repair an
    interface mismatch, or **Load sensor starter** to explore a larger board.
-3. Follow the guide, then use **Save** to download your editable board and
+3. Follow the guide, then use **Save** (the download icon in the toolbar) to download your editable board and
    **Engineering → Review package** to produce a review for a colleague.
 
 The [first-use tutorial](docs/getting-started.md) explains every step, including
@@ -81,7 +81,9 @@ For static hosting, serve the same directory with a static web server. The
 - [Contributing](CONTRIBUTING.md): requirements, checks, the no-dependencies policy and string conventions.
 - [Security policy](SECURITY.md): how to report a vulnerability privately and what is in scope.
 
-For measured results and known gaps, see the [October implementation report](docs/category-release-2026-10-07.md).
+Dated reviews, validation records and measurements are listed under
+[Evidence and project history](docs/README.md#evidence-and-project-history);
+each describes the commit it examined, not necessarily the current release.
 
 ## Licence
 

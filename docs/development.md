@@ -174,4 +174,4 @@ on both sides as described in the [Lightsail runbook](lightsail-deployment.md#ke
 Use the [Lightsail runbook](lightsail-deployment.md) for release gates and rollback,
 the [backend guide](backend.md) for server settings and the
 [team-review operator guide](team-reviews.md) for private persistent storage.
-Source design notes and historical plans remain under [superpowers](superpowers).
+Design specs and implementation plans from earlier work are kept, as history, under [superpowers](superpowers/README.md).

@@ -29,7 +29,7 @@ these shortcuts.
 
 ## 2. Protect any existing work
 
-If a board is already open, use **Save** in the toolbar, or **Ctrl+S** on Windows
+If a board is already open, use **Save** (the download icon in the toolbar), or **Ctrl+S** on Windows
 and Linux / **Cmd+S** on macOS. Keep the downloaded `.schematica.json` file.
 
 The walkthrough also saves a recovery revision before replacing the board. If
@@ -89,7 +89,7 @@ the mismatch was introduced. Exporting the review did not add an undo step.
 
 To recover the board you had before the tutorial, choose **Review versions** in
 the guide, or **Engineering → Revisions**. Find the recovery snapshot with your
-previous board's title and choose **Restore**. You can also use **Open** to load
+previous board's title and choose **Restore**. You can also use **Open** (the upload icon beside **Save**) to load
 the `.schematica.json` file you saved at the start.
 
 ## Next: draw your own board
