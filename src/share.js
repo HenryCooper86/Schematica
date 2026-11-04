@@ -1,4 +1,5 @@
 import { tr } from './i18n.js';
+import { MAX_BOARD_BYTES } from './board-limits.js';
 
 // Share links: the whole document deflated into a URL fragment. Zero dependencies.
 // Fragment schemes: "d=<base64url deflate-raw>" (compressed) or "j=<base64url>" (raw fallback).
@@ -32,7 +33,7 @@ export async function encodeShare(doc) {
 
 // The largest a decoded board may be. Real boards are tens of kilobytes; the
 // cap exists because a few kilobytes of deflated zeros inflate to gigabytes.
-export const MAX_SHARE_BYTES = 16 * 1024 * 1024;
+export const MAX_SHARE_BYTES = MAX_BOARD_BYTES;
 
 const tooLargeMessage = () => tr('This share link is too large to open.');
 

@@ -11,6 +11,7 @@ import { movableSelection, selectionRects, applyMoves, hitMarquee } from './tool
 import { createClipboardCommands } from './ui/clipboard-commands.js';
 import { BUSES, BUS_ORDER } from './buses.js';
 import { nodePart } from './rdk/profiles.js';
+import { presetPatch } from './presets.js';
 import { esc } from './render.js';
 import { toast } from './ui/press.js';
 import { tr, trd } from './i18n.js';
@@ -35,6 +36,12 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   let drag = null;
   let dragPointerId = null;
   let hotPort = null; // the port under a wire being dragged, marked via data-hot
+  // The wire this tool just drew and selected for the panel. Its end handles
+  // sit on the very pins it joins, so while it is only selected because it
+  // was drawn, a press on one of them starts another wire from that pin (an
+  // I2C, power or Ethernet fan-out) instead of re-attaching it. Clicking the
+  // wire, or any other change of selection, makes its handles re-attach again.
+  let freshWire = null;
 
   function capturePointer(e) {
     dragPointerId = e.pointerId;
@@ -126,10 +133,16 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     setLock(store, ids, next);
   }
 
-  // Arrow keys move the selection by a pixel, or a grid step with Shift.
-  function nudgeSelection(dx, dy) {
+  // Arrow keys move the selection by a pixel, or a grid step with Shift. A
+  // held key (auto-repeat) is one undo step for the whole run, so it cannot
+  // push the rest of the history off the bounded undo stack; each fresh tap
+  // starts a new step.
+  let nudgeRun = 0;
+  function nudgeSelection(dx, dy, repeat = false) {
     const { orig } = movableSelection(store.doc, store.selection);
     if (!orig.size) return;
+    if (!repeat) nudgeRun += 1;
+    const merge = `nudge:${nudgeRun}:${[...orig.keys()].sort().join(',')}`;
     store.apply((doc) => {
       for (const [id, o] of orig) {
         const found = findItem(doc, id);
@@ -137,7 +150,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
         found.item.x = o.x + dx;
         found.item.y = o.y + dy;
       }
-    });
+    }, { merge });
   }
 
   // ---- Align, distribute, tidy ----
@@ -206,6 +219,15 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
 
   svg.addEventListener('pointerdown', (e) => {
     if (ui.busy || drag) return;
+    // A rename still open in the inline editor, or a panel field still being
+    // typed in, commits now as its own step: its blur would otherwise land
+    // inside the drag this press may start, and cancelling that drag
+    // (Escape, a lost pointer) would silently take the edit with it.
+    if (editing) commitInlineEditor();
+    const active = document.activeElement;
+    if (active && active !== document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) active.blur?.();
+    const fresh = freshWire;
+    freshWire = null;
     if (ui.highlight.size) {
       ui.highlight.clear();
       requestRender('overlay');
@@ -250,6 +272,18 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (wendEl) {
       const wireEl = wendEl.closest('[data-type="wire"]');
       const found = wireEl && findItem(store.doc, wireEl.dataset.id);
+      if (found?.type === 'wire' && found.item.id === fresh) {
+        // The just-drawn wire's handle covers its pin: draw from that pin.
+        const ref = found.item[wendEl.dataset.wend === 'to' ? 'to' : 'from'];
+        if (portBus(ref)) {
+          ui.wireDraft = { from: { node: ref.node, port: ref.port }, cursor: pt };
+          drag = { mode: 'wire', fresh };
+          svg.classList.add('drafting');
+          capturePointer(e);
+          requestRender('overlay');
+          return;
+        }
+      }
       if (found?.type === 'wire') {
         const end = wendEl.dataset.wend;
         const fixed = end === 'to' ? found.item.from : found.item.to;
@@ -420,7 +454,9 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (drag.mode === 'wire') {
       // Like the rewire branch: the gesture ends before the wire is made, so
       // a throw in finishWire cannot leave a stale drag that swallows every
-      // later pointerdown.
+      // later pointerdown. A fan-out that lands nowhere leaves the drawn wire
+      // as fresh as it was.
+      if (drag.fresh && store.selection.size === 1 && store.selection.has(drag.fresh)) freshWire = drag.fresh;
       drag = null;
       const el = portUnder(e);
       const draft = ui.wireDraft;
@@ -528,6 +564,21 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     // or a tool switch would corrupt history or pull the draft from under a
     // pointermove that is still in flight.
     if (drag && e.key !== 'Escape') return;
+    // A presentation or an incident replay hides the toolbar and the panels,
+    // so a key that edits the board, switches a tool or moves the camera
+    // would act out of sight. Undo, redo and save stay live (the
+    // presentation re-syncs to them) and Escape still abandons a gesture.
+    if (ui.presenting) {
+      const k = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y')) {
+        e.preventDefault();
+        if (k === 'y' || e.shiftKey) store.redo(); else store.undo();
+      } else if ((e.metaKey || e.ctrlKey) && k === 's') {
+        e.preventDefault();
+        onSave?.();
+      } else if (e.key === 'Escape') abandonDrag();
+      return;
+    }
     if (e.key === ' ') {
       // Space is the pan modifier only when focus sits on the canvas or the
       // page itself; a focused button must still activate on Space.
@@ -604,6 +655,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       nudgeSelection(
         e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
         e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0,
+        !!e.repeat,
       );
       return;
     }
@@ -658,12 +710,14 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (busFrom === busTo) {
       const id = addWire(store, busFrom, from, to);
       store.setSelection([id]);
+      freshWire = id;
       return;
     }
     const suggested = [...new Set([busFrom, busTo])];
     openBusPopover(e.clientX, e.clientY, suggested, (bus) => {
       const id = addWire(store, bus, from, to);
       store.setSelection([id]);
+      freshWire = id;
     });
   }
 
@@ -766,6 +820,10 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   }
 
   function fieldPatch(item, field, value) {
+    // The part number reads presets exactly as the panel's field does: the
+    // canonical name, rail and note filled in, an RDK stage's package kept
+    // in step and its board link left alone.
+    if (field === 'sublabel') return presetPatch(item, value);
     if (!field.startsWith('fields.')) return { [field]: value };
     const fields = { ...(item.fields || {}) };
     if (value.trim()) fields[field.slice(7)] = value.trim();
@@ -795,6 +853,11 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (e.key === 'Escape') cancelInlineEditor();
   });
   editor.addEventListener('blur', commitInlineEditor);
+
+  // A drawn wire stays fresh only while it is the whole selection.
+  store.subscribe(() => {
+    if (freshWire && !(store.selection.size === 1 && store.selection.has(freshWire))) freshWire = null;
+  });
 
   let generation = store.generation;
   store.subscribe(() => {

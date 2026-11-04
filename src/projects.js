@@ -6,6 +6,7 @@
 import { fingerprint } from './workflows.js';
 import { deserialize } from './serialize.js';
 import { uid } from './state.js';
+import { tr } from './i18n.js';
 
 export const REGISTRY_KEY = 'schematica.projects';
 const LEGACY_PROJECT = 'main';
@@ -18,15 +19,24 @@ const titleOf = text => { try { return deserialize(text).doc.title; } catch { re
 
 export function createProjects(storage, { now = Date.now, untitled = () => 'Untitled Board', onError = () => {} } = {}) {
   let registry = null, readError = false;
+  // Entries this build cannot read (another build's, or damaged) are set
+  // aside rather than costing every other project: they are written back
+  // untouched with each registry write, and `problem()` lets the page say so.
+  let unreadable = [];
   const read = () => {
     readError = false;
     try {
       const raw = storage?.getItem(REGISTRY_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const projects = parsed?.projects;
-        if (!Array.isArray(projects) || !projects.length || !projects.every(validProject)
-          || new Set(projects.map(p => p.id)).size !== projects.length) throw new Error('The project list is invalid.');
+        const listed = parsed?.projects;
+        if (!Array.isArray(listed)) throw new Error(tr('The project list is invalid.'));
+        const ids = new Set(), projects = [], skipped = [];
+        for (const p of listed) {
+          if (validProject(p) && !ids.has(p.id)) { ids.add(p.id); projects.push(p); } else skipped.push(p);
+        }
+        if (!projects.length) throw new Error(tr('The project list is invalid.'));
+        unreadable = skipped;
         return { active: projects.some(p => p.id === parsed.active) ? parsed.active : projects[0].id, projects };
       }
     } catch (error) { readError = true; onError(error); }
@@ -39,8 +49,8 @@ export function createProjects(storage, { now = Date.now, untitled = () => 'Unti
   let startup = null;
   const write = (next = registry, { adopt = true } = {}) => {
     try {
-      if (!storage) throw new Error('Storage unavailable');
-      storage.setItem(REGISTRY_KEY, JSON.stringify(next));
+      if (!storage) throw new Error(tr('Storage unavailable'));
+      storage.setItem(REGISTRY_KEY, JSON.stringify(unreadable.length ? { ...next, projects: [...next.projects, ...unreadable] } : next));
       startup = next.active;
       // A mirror write (title, backup) keeps this tab on its own project.
       registry = adopt ? next : { ...next, active: registry.active };
@@ -75,10 +85,16 @@ export function createProjects(storage, { now = Date.now, untitled = () => 'Unti
   }, { adopt: false });
   const requireReadable = () => {
     reload();
-    if (readError) throw new Error('The project list could not be read.');
+    if (readError) throw new Error(tr('The project list could not be read.'));
   };
   return {
     activeId: () => registry.active,
+    // What the page should tell the user about the registry it read, or ''.
+    problem() {
+      if (readError) return tr('The list of projects in this browser could not be read, so this board opened on its own. Your other projects are still stored here.');
+      if (unreadable.length) return tr('{n} project entries in this browser could not be read and were left untouched.', { n: unreadable.length });
+      return '';
+    },
     active,
     key: () => slotFor(registry.active),
     list: () => registry.projects.map(p => ({ ...p, slot: slotFor(p.id), active: p.id === registry.active })),
@@ -86,24 +102,24 @@ export function createProjects(storage, { now = Date.now, untitled = () => 'Unti
     reload,
     create(title = untitled()) {
       requireReadable();
-      if (registry.projects.length >= MAX_PROJECTS) throw new Error(`At most ${MAX_PROJECTS} projects can be kept in this browser.`);
+      if (registry.projects.length >= MAX_PROJECTS) throw new Error(tr('At most {max} projects can be kept in this browser.', { max: MAX_PROJECTS }));
       const project = { id: uid('p'), title: String(title).slice(0, 200) || untitled(), createdAt: now(), updatedAt: now(), backup: null };
-      if (!write({ active: project.id, projects: [...registry.projects, project] })) throw new Error('The project list could not be saved.');
+      if (!write({ active: project.id, projects: [...registry.projects, project] })) throw new Error(tr('The project list could not be saved.'));
       return project;
     },
     switchTo(id) {
       requireReadable();
-      if (!find(id)) throw new Error('Project not found');
-      if (!write({ ...registry, active: id })) throw new Error('The project list could not be saved.');
+      if (!find(id)) throw new Error(tr('Project not found'));
+      if (!write({ ...registry, active: id })) throw new Error(tr('The project list could not be saved.'));
       return find(id);
     },
     remove(id) {
       requireReadable();
-      if (!find(id)) throw new Error('Project not found');
-      if (registry.projects.length === 1) throw new Error('The last project cannot be removed.');
+      if (!find(id)) throw new Error(tr('Project not found'));
+      if (registry.projects.length === 1) throw new Error(tr('The last project cannot be removed.'));
       const kept = registry.projects.filter(p => p.id !== id);
       const next = { active: registry.active === id ? kept[0].id : registry.active, projects: kept };
-      if (!write(next)) throw new Error('The project list could not be saved.');
+      if (!write(next)) throw new Error(tr('The project list could not be saved.'));
       try { storage.removeItem(slotFor(id)); } catch (error) { onError(error); }
       return next.active;
     },

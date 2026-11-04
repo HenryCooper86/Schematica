@@ -12,6 +12,7 @@ import { nodeSize, LANE_MIN } from './geometry.js';
 import { normalizePart, partOf, LIMITS, HEX_COLOR } from './custom.js';
 import { laneShares } from './lanes.js';
 import { tr, trd } from './i18n.js';
+import { MAX_BOARD_BYTES, assertBoardSize } from './board-limits.js';
 
 export function serialize(doc) {
   return JSON.stringify(doc, null, 2);
@@ -40,8 +41,12 @@ export const MAX_COORD = 1e6;
 // a reload keeps.
 export { HEX_COLOR };
 
+// The board size limit lives in a leaf module; re-exported for callers that
+// already read the loader.
+export { MAX_BOARD_BYTES, assertBoardSize };
+
 export async function deserializeFile(file) {
-  if (file.size > 16 * 1024 * 1024) throw new Error(tr('Board file exceeds 16 MiB.'));
+  assertBoardSize(file.size);
   return deserialize(await file.text());
 }
 

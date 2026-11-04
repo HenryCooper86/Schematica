@@ -320,3 +320,25 @@ test('purging a project removes its conflict sidecar and a corrupt sidecar is ig
   await revisions.purge('p2');
   assert.equal(storage.getItem(conflictKeyFor(key)), null);
 });
+
+test('another tab that keeps editing during an open conflict does not flood the revision history', () => {
+  const storage = memory(), key = 'schematica.autosave';
+  storage.setItem(key, JSON.stringify(newDoc('Original')));
+  const revisions = createRevisions(storage, { project: 'main', conflictKey: conflictKeyFor(key) });
+  for (let i = 0; i < 10; i++) revisions.save(newDoc('Manual ' + i), 'Manual ' + i, 'manual');
+  let conflicts = 0;
+  const p = conflictStorage(storage, { getDoc: () => newDoc('Mine'), revisions, onConflict() { conflicts += 1; }, key });
+  for (let i = 0; i < 20; i++) {
+    const text = JSON.stringify(newDoc('Theirs ' + i));
+    storage.setItem(key, text);
+    p.observe(text);
+  }
+  const list = revisions.list();
+  assert.equal(list.filter(r => r.reason === 'manual').length, 10, 'earlier history survives');
+  assert.equal(list.filter(r => r.reason === 'conflict-local').length, 1, 'one local snapshot per conflict');
+  assert.equal(list.filter(r => r.reason === 'conflict-remote').length, 1, 'one remote snapshot per conflict');
+  assert.equal(conflicts, 1, 'the user is told once');
+  assert.equal(p.pending().doc.title, 'Theirs 19', 'the pending conflict follows the newest remote board');
+  p.resolve();
+  assert.equal(p.pending(), null);
+});

@@ -2,6 +2,21 @@ import { nodePart } from './rdk/profiles.js';
 import { uid, newDoc } from './state.js';
 import { normalizePart, LIMITS } from './custom.js';
 import { selectedEngineering } from './engineering.js';
+import { tr } from './i18n.js';
+
+// An exposed port is named after the inner port it stands for ("UART"), with
+// a number only when that name is already taken ("UART 2"), all within the
+// custom-part name limit, so the wrapper never loses the port's identity to
+// truncation and normalizePart never drops a duplicate.
+function exposedName(base, taken) {
+  const clean = String(base).slice(0, LIMITS.portName);
+  if (!taken.has(clean.toLowerCase())) return clean;
+  for (let k = 2; ; k += 1) {
+    const suffix = ` ${k}`;
+    const name = clean.slice(0, LIMITS.portName - suffix.length).trimEnd() + suffix;
+    if (!taken.has(name.toLowerCase())) return name;
+  }
+}
 
 // Existing scope IDs survive grouping; new wrappers only add path segments.
 // Search newly introduced wrappers, never unrelated existing scopes that may
@@ -53,13 +68,13 @@ function relocateViews(views = [], before, after, prefix = []) {
 export function groupSubsystem(store, ids, name, { depth: parentDepth = 0 } = {}) {
   const selected = new Set(ids), doc = store.doc;
   const nodes = doc.nodes.filter(n => selected.has(n.id));
-  if (!nodes.length || nodes.some(n => n.locked)) throw new Error('Select unlocked parts to create a subsystem');
+  if (!nodes.length || nodes.some(n => n.locked)) throw new Error(tr('Select unlocked parts to create a subsystem'));
   const depth = n => n.subsystem ? 1 + Math.max(0, ...n.subsystem.doc.nodes.map(depth)) : 0;
-  if (parentDepth + Math.max(...nodes.map(depth)) + 1 > 8) throw new Error('Subsystem nesting is limited to eight levels');
+  if (parentDepth + Math.max(...nodes.map(depth)) + 1 > 8) throw new Error(tr('Subsystem nesting is limited to eight levels'));
   const members = new Set(nodes.map(n => n.id));
   const inside = doc.wires.filter(w => members.has(w.from.node) && members.has(w.to.node));
   const boundary = doc.wires.filter(w => members.has(w.from.node) !== members.has(w.to.node));
-  const ports = [], exposed = [], portMap = new Map();
+  const ports = [], exposed = [], portMap = new Map(), taken = new Set();
   for (const wire of boundary) {
     const end = members.has(wire.from.node) ? wire.from : wire.to;
     const key = JSON.stringify(end);
@@ -67,11 +82,13 @@ export function groupSubsystem(store, ids, name, { depth: parentDepth = 0 } = {}
     const node = nodes.find(n => n.id === end.node);
     const port = nodePart(node).ports.find(p => p.id === end.port);
     const id = 'p' + (ports.length + 1);
-    ports.push({ id, name: `${ports.length + 1} ${node.label} ${port?.name || end.port}`.slice(0, 40), side: port?.side || 'right', bus: wire.bus });
+    const portName = exposedName(port?.name || end.port, taken);
+    taken.add(portName.toLowerCase());
+    ports.push({ id, name: portName, side: port?.side || 'right', bus: wire.bus });
     exposed.push({ port: id, node: end.node, childPort: end.port });
     portMap.set(key, id);
   }
-  if (ports.length > LIMITS.ports) throw new Error(`A subsystem supports at most ${LIMITS.ports} exposed ports`);
+  if (ports.length > LIMITS.ports) throw new Error(tr('A subsystem supports at most {max} exposed ports', { max: LIMITS.ports }));
   const id = uid('n'), x = Math.min(...nodes.map(n => n.x)), y = Math.min(...nodes.map(n => n.y));
   const child = newDoc(name);
   child.nodes = structuredClone(nodes).map(n => ({ ...n, x: n.x - x, y: n.y - y }));
@@ -79,7 +96,7 @@ export function groupSubsystem(store, ids, name, { depth: parentDepth = 0 } = {}
   const engineering = selectedEngineering(doc, [...members, ...inside.map(w => w.id)]);
   if (engineering || doc.engineering?.budget) child.engineering = { ...engineering, ...(doc.engineering?.budget ? { budget: structuredClone(doc.engineering.budget) } : {}) };
   const part = normalizePart({ name, category: 'system', icon: { text: 'SYS' }, ports, fields: [] }).part;
-  if (!part) throw new Error('Invalid subsystem name');
+  if (!part) throw new Error(tr('Invalid subsystem name'));
   const before = { nodes: doc.nodes, wires: doc.wires };
   store.apply(d => {
     d.nodes = d.nodes.filter(n => !members.has(n.id));
@@ -137,8 +154,8 @@ export function createSubsystemNavigation(store) {
     group: (ids, name) => groupSubsystem(store, ids, name, { depth: stack.length }),
     enter(id) {
       const node = store.doc.nodes.find(n => n.id === id);
-      if (!node?.subsystem) throw new Error('Select a subsystem');
-      if (stack.length >= 8) throw new Error('Subsystem nesting is limited to eight levels');
+      if (!node?.subsystem) throw new Error(tr('Select a subsystem'));
+      if (stack.length >= 8) throw new Error(tr('Subsystem nesting is limited to eight levels'));
       stack.push({ id, doc: structuredClone(store.doc), undo: store.undoStack.slice(), redo: store.redoStack.slice() });
       replace(structuredClone(node.subsystem.doc));
     },
@@ -163,14 +180,14 @@ export function exposePort(store, id, ref, name) {
   const wrapper = store.doc.nodes.find(n => n.id === id);
   const child = wrapper?.subsystem?.doc.nodes.find(n => n.id === ref.node);
   const port = child && nodePart(child).ports.find(p => p.id === ref.port);
-  if (!port) throw new Error('Choose an existing internal port');
+  if (!port) throw new Error(tr('Choose an existing internal port'));
   const existing = wrapper.subsystem.exposed.find(p => p.node === ref.node && p.childPort === ref.port);
   if (existing) return existing.port;
-  if (wrapper.part.ports.length >= LIMITS.ports) throw new Error(`A subsystem supports at most ${LIMITS.ports} exposed ports`);
+  if (wrapper.part.ports.length >= LIMITS.ports) throw new Error(tr('A subsystem supports at most {max} exposed ports', { max: LIMITS.ports }));
   let n = 1; while (wrapper.part.ports.some(p => p.id === 'p' + n)) n++;
   const portId = 'p' + n;
   const result = normalizePart({ ...wrapper.part, ports: [...wrapper.part.ports, { id: portId, name: String(name || port.name).slice(0, 40), side: port.side, bus: port.bus }] });
-  if (!result.part?.ports.some(p => p.id === portId)) throw new Error('That port name is already used on this side');
+  if (!result.part?.ports.some(p => p.id === portId)) throw new Error(tr('That port name is already used on this side'));
   store.apply(doc => {
     const node = doc.nodes.find(n => n.id === id);
     node.part = result.part;

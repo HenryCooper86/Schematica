@@ -1,6 +1,7 @@
 // Import KiCad’s documented intermediate XML netlist with stable source identities.
 // Named nets become explicit junctions; no protocol or electrical limits guessed.
 import { tr } from './i18n.js';
+import { MAX_BOARD_BYTES } from './board-limits.js';
 import { newDoc } from './state.js';
 import { nodeSize } from './geometry.js';
 import { normalizePart, LIMITS } from './custom.js';
@@ -94,7 +95,7 @@ export function fromKiCadData({ title = 'KiCad architecture', source, components
   return doc;
 }
 export function importKiCad(xml, Parser = globalThis.DOMParser) {
-  if (typeof xml !== 'string' || xml.length > 16 * 1024 * 1024 || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error(tr('Unsupported or oversized KiCad XML'));
+  if (typeof xml !== 'string' || xml.length > MAX_BOARD_BYTES || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error(tr('Unsupported or oversized KiCad XML'));
   if (!Parser) throw new Error(tr('XML import requires a browser DOMParser'));
   const parsed = new Parser().parseFromString(xml, 'application/xml');
   if (parsed.querySelector('parsererror') || parsed.documentElement.tagName !== 'export') throw new Error(tr('Expected a KiCad intermediate XML netlist'));

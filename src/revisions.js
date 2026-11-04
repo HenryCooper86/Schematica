@@ -1,6 +1,7 @@
 import { openRevisionDB, validRevision, revisionBytes, MAX_REVISION_TIME, MAX_REVISIONS, MAX_BYTES } from "./revision-db.js";
 import { uid } from "./state.js";
 import { deserialize } from "./serialize.js";
+import { tr } from "./i18n.js";
 
 export const REVISION_PREFIX = "schematica.revision.";
 
@@ -126,7 +127,7 @@ export function createRevisions(
     let wrote = false;
     for (const entry of entries) {
       try {
-        if (!storage) throw new Error("Revision storage unavailable");
+        if (!storage) throw new Error(tr("Revision storage unavailable"));
         storage.setItem(REVISION_PREFIX + entry.id, JSON.stringify(entry));
         entry.durable = true;
         // Memory holds pending writes only; other writers can rotate storage.
@@ -175,7 +176,7 @@ export function createRevisions(
   }
   const restore = (id) => {
     const entry = list().find((item) => item.id === id);
-    if (!entry) throw new Error("Revision not found");
+    if (!entry) throw new Error(tr("Revision not found"));
     return deserialize(entry.text).doc;
   };
   return {
@@ -225,26 +226,39 @@ export function conflictStorage(storage, { getDoc, revisions, onConflict, key = 
     const stranded = storage?.getItem(sidecar);
     if (stranded && JSON.parse(stranded)?.text === observed) storage.removeItem(sidecar);
   } catch { /* an unreadable sidecar stays for the revision list to judge */ }
-  function observe(value) {
+  const remoteDoc = (value) => {
+    try { return value ? deserialize(value).doc : null; } catch { return null; }
+  };
+  // A conflict opens once: one snapshot of each side, one notice. While it
+  // stays open the other tab may keep autosaving; each write only refreshes
+  // the pending remote board (the slot itself still holds it), so a busy
+  // second tab cannot rotate the project's revision history away. `remember`
+  // is the resolve path: the user is choosing now, so the newest remote is
+  // kept as a revision too.
+  function observe(value, { remember = false } = {}) {
     if (value === observed) return;
     observed = value;
+    const doc = remoteDoc(value);
+    if (conflict) {
+      conflict.doc = doc;
+      if (remember && doc) {
+        try { revisions.save(doc, doc.title, "conflict-remote"); } catch { /* the slot still holds it */ }
+      }
+      return;
+    }
+    conflict = { doc };
     try {
       const local = getDoc();
       revisions.save(local, local.title, "conflict-local");
-      const doc = value ? deserialize(value).doc : null;
       if (doc) revisions.save(doc, doc.title, "conflict-remote");
-      conflict = { doc };
-      onConflict(conflict);
-    } catch {
-      conflict = { doc: null };
-      onConflict(conflict);
-    }
+    } catch { /* the conflict is still reported; the slot and sidecar keep both boards */ }
+    onConflict(conflict);
   }
   return {
     key,
     getItem: (name) => storage?.getItem(name),
     setItem(name, value) {
-      if (!storage) throw new Error("Storage unavailable");
+      if (!storage) throw new Error(tr("Storage unavailable"));
       if (name === key) {
         observe(storage.getItem(key));
         if (conflict) {
@@ -253,7 +267,7 @@ export function conflictStorage(storage, { getDoc, revisions, onConflict, key = 
           // otherwise exist only in memory until the user resolves it.
           try { storage.setItem(sidecar, JSON.stringify({ at: Date.now(), text: value })); }
           catch { /* the refusal below is the report; the slot is still safe */ }
-          throw new Error("Another tab changed this board");
+          throw new Error(tr("Another tab changed this board."));
         }
       }
       storage.setItem(name, value);
@@ -263,8 +277,8 @@ export function conflictStorage(storage, { getDoc, revisions, onConflict, key = 
     resolve() {
       const current = storage?.getItem(key) ?? null;
       if (current !== observed) {
-        observe(current);
-        throw new Error("Another tab changed this board");
+        observe(current, { remember: true });
+        throw new Error(tr("Another tab changed this board."));
       }
       conflict = null;
       try { storage?.removeItem(sidecar); } catch { /* nothing durable depends on it now */ }

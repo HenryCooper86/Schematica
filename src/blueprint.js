@@ -1,3 +1,5 @@
+import { tr } from './i18n.js';
+
 // Portable project intent. Text is reference data, never executable instructions.
 export const BLUEPRINT_FIELDS = {
   goal: 'Goal', audience: 'Audience', components: 'Components', relationships: 'Relationships',
@@ -15,19 +17,19 @@ export const BLUEPRINT_SCHEMA = {
     : { type: 'string', maxLength: BLUEPRINT_TEXT_MAX }])), required: ['goal'],
 };
 export function validateBlueprint(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Blueprint must be an object.');
-  if (Object.keys(value).some(k => !Object.hasOwn(BLUEPRINT_FIELDS, k))) throw new Error('Unknown Blueprint field.');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(tr('Blueprint must be an object.'));
+  if (Object.keys(value).some(k => !Object.hasOwn(BLUEPRINT_FIELDS, k))) throw new Error(tr('Unknown Blueprint field.'));
   const text = v => {
-    if (typeof v !== 'string' || v.length > BLUEPRINT_TEXT_MAX) throw new Error(`Blueprint text must be at most ${BLUEPRINT_TEXT_MAX} characters per entry.`);
+    if (typeof v !== 'string' || v.length > BLUEPRINT_TEXT_MAX) throw new Error(tr('Blueprint text must be at most {max} characters per entry.', { max: BLUEPRINT_TEXT_MAX }));
     return v.trim();
   };
   const result = { goal: text(value.goal), audience: text(value.audience ?? '') };
-  if (!result.goal) throw new Error('A Blueprint needs a goal.');
+  if (!result.goal) throw new Error(tr('A Blueprint needs a goal.'));
   for (const k of BLUEPRINT_LISTS) {
     const rows = value[k] ?? [];
-    if (!Array.isArray(rows) || rows.length > BLUEPRINT_LIST_MAX) throw new Error(`Blueprint lists support at most ${BLUEPRINT_LIST_MAX} entries.`);
+    if (!Array.isArray(rows) || rows.length > BLUEPRINT_LIST_MAX) throw new Error(tr('Blueprint lists support at most {max} entries.', { max: BLUEPRINT_LIST_MAX }));
     result[k] = rows.map(text).filter(Boolean);
   }
-  if (JSON.stringify(result).length > BLUEPRINT_TOTAL_MAX) throw new Error(`Blueprint must be at most ${BLUEPRINT_TOTAL_MAX} characters in total.`);
+  if (JSON.stringify(result).length > BLUEPRINT_TOTAL_MAX) throw new Error(tr('Blueprint must be at most {max} characters in total.', { max: BLUEPRINT_TOTAL_MAX }));
   return result;
 }

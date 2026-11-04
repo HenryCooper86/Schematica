@@ -365,14 +365,6 @@ test('lockedKeptMessage counts, and says nothing when nothing was kept', () => {
   assert.match(lockedKeptMessage(3), /^3 locked items were kept/);
 });
 
-test('duplicateItems carries the lock onto the copy', () => {
-  const store = new Store();
-  const a = addNode(store, 'mcu', 0, 0);
-  setLock(store, [a], true);
-  const [copy] = duplicateItems(store, [a]);
-  assert.equal(findItem(store.doc, copy).item.locked, true);
-});
-
 test('duplicateItems clones nodes, remaps internal wires, offsets copies', () => {
   const store = new Store();
   const a = addNode(store, 'mcu', 0, 0);
@@ -745,4 +737,36 @@ test('updateItem never writes prototype-polluting keys', () => {
   assert.equal(Object.hasOwn(node, 'constructor'), false);
   assert.equal(Object.hasOwn(node, 'prototype'), false);
   assert.equal({}.polluted, undefined);
+});
+
+test('a duplicate of a locked item arrives unlocked, so it can be placed', () => {
+  const store = new Store();
+  const a = addNode(store, 'mcu', 0, 0);
+  const z = addZone(store, { x: 0, y: 0, w: 100, h: 100 });
+  setLock(store, [a, z], true);
+  const ids = duplicateItems(store, [a, z]);
+  for (const id of ids) assert.equal(isLocked(findItem(store.doc, id).item), false, id);
+  assert.equal(isLocked(findItem(store.doc, a).item), true, 'the original keeps its lock');
+});
+
+test('merged applies share one undo step until something else is recorded', () => {
+  const store = new Store();
+  const a = addNode(store, 'mcu', 0, 0);
+  const before = store.undoStack.length;
+  for (let i = 0; i < 150; i += 1) store.apply((doc) => { doc.nodes[0].x += 1; }, { merge: 'nudge:1' });
+  assert.equal(store.undoStack.length, before + 1, 'one step for the whole run');
+  store.apply((doc) => { doc.title = 'Other edit'; });
+  store.apply((doc) => { doc.nodes[0].x += 1; }, { merge: 'nudge:1' });
+  assert.equal(store.undoStack.length, before + 3, 'a run after another edit is a new step');
+  store.undo();
+  assert.equal(store.doc.nodes[0].x, 150);
+  store.undo();
+  store.undo();
+  assert.equal(store.doc.nodes[0].x, 0, 'undo reaches the state before the run');
+  assert.equal(findItem(store.doc, a).item.x, 0);
+  store.redo();
+  store.apply((doc) => { doc.nodes[0].x += 1; }, { merge: 'nudge:1' });
+  assert.equal(store.doc.nodes[0].x, 151);
+  store.undo();
+  assert.equal(store.doc.nodes[0].x, 150, 'redo then merge does not swallow the redone step');
 });

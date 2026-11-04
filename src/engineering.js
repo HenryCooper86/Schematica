@@ -76,17 +76,17 @@ export const interfaceCSV = doc => toCSV([ICD_COLUMNS, ...interfaceRows(doc).map
 
 export function importInterfaces(doc, csv) {
   const [headers, ...rows] = parseCSV(csv);
-  if (!headers || ICD_COLUMNS.some((key, i) => headers[i] !== key) || headers.length !== ICD_COLUMNS.length) throw new Error('Expected the Schematica ICD column headers');
+  if (!headers || ICD_COLUMNS.some((key, i) => headers[i] !== key) || headers.length !== ICD_COLUMNS.length) throw new Error(tr('Expected the Schematica ICD column headers'));
   const known = new Map(interfaceRows(doc).map(r => [r.id, r]));
   const patches = new Map();
   for (const cells of rows) {
-    if (cells.length !== headers.length) throw new Error('An ICD row has the wrong number of cells');
+    if (cells.length !== headers.length) throw new Error(tr('An ICD row has the wrong number of cells'));
     // Undo the spreadsheet formula guard used by our exporter.
     const row = Object.fromEntries(headers.map((key, i) => [key, cells[i].replace(/^'(?='*[=+\-@\t\r])/, '')]));
     const existing = known.get(row.id);
-    if (!existing || patches.has(row.id)) throw new Error('Unknown or duplicate interface ID: ' + row.id);
-    if (['from', 'to', 'bus'].some(k => row[k] !== existing[k])) throw new Error('Interface endpoints or bus differ: ' + row.id);
-    if (row.direction && !['from-to', 'to-from', 'bidirectional'].includes(row.direction)) throw new Error('Invalid interface direction: ' + row.id);
+    if (!existing || patches.has(row.id)) throw new Error(tr('Unknown or duplicate interface ID: {id}', { id: row.id }));
+    if (['from', 'to', 'bus'].some(k => row[k] !== existing[k])) throw new Error(tr('Interface endpoints or bus differ: {id}', { id: row.id }));
+    if (row.direction && !['from-to', 'to-from', 'bidirectional'].includes(row.direction)) throw new Error(tr('Invalid interface direction: {id}', { id: row.id }));
     const wire = doc.wires.find(w => w.id === row.id);
     const current = normalizeSpec(wire.spec);
     // A blank direction cell leaves the wire's direction and arrow alone, and

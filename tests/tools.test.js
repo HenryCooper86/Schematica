@@ -938,3 +938,120 @@ test('a wire finish that throws does not wedge the canvas', async () => {
   svg.dispatch('pointerup', ev(svg));
   assert.equal(store.doc.wires.length, 1);
 });
+
+// ---- 2026-11-04 audit fixes ----
+
+test('a second wire from the pin a just-drawn wire starts on fans out instead of re-attaching it', async () => {
+  const { svg, store, doc, ev } = await setup();
+  const a = addNode(store, 'mcu', 0, 0);
+  const b = addNode(store, 'temp', 300, 0);
+  const c = addNode(store, 'temp', 300, 200);
+  doc.elementFromPoint = () => portEl(b, 'i2c');
+  svg.dispatch('pointerdown', ev(portEl(a, 'i2c')));
+  svg.dispatch('pointerup', ev(svg));
+  assert.equal(store.doc.wires.length, 1);
+  const w = store.doc.wires[0].id;
+  assert.deepEqual([...store.selection], [w], 'the new wire is selected for the panel');
+  // Its end handle sits on the MCU's I2C pin; pressing there draws another wire.
+  const wireEl = makeEl({ dataset: { type: 'wire', id: w } });
+  const fromHandle = makeEl({ dataset: { wend: 'from' }, parent: wireEl });
+  doc.elementFromPoint = () => portEl(c, 'i2c');
+  svg.dispatch('pointerdown', ev(fromHandle));
+  svg.dispatch('pointerup', ev(svg));
+  assert.equal(store.doc.wires.length, 2, 'fan-out: a second wire');
+  assert.deepEqual(store.doc.wires[0].to, { node: b, port: 'i2c' }, 'the first wire stays put');
+  assert.deepEqual(store.doc.wires[1].from, { node: a, port: 'i2c' });
+  assert.deepEqual(store.doc.wires[1].to, { node: c, port: 'i2c' });
+});
+
+test('a wire the user clicked keeps its end handles for re-attaching', async () => {
+  const { svg, store, doc, ev } = await setup();
+  const a = addNode(store, 'mcu', 0, 0);
+  const b = addNode(store, 'temp', 300, 0);
+  const c = addNode(store, 'temp', 300, 200);
+  doc.elementFromPoint = () => portEl(b, 'i2c');
+  svg.dispatch('pointerdown', ev(portEl(a, 'i2c')));
+  svg.dispatch('pointerup', ev(svg));
+  const w = store.doc.wires[0].id;
+  const wireEl = makeEl({ dataset: { type: 'wire', id: w } });
+  svg.dispatch('pointerdown', ev(makeEl({ tag: 'text', parent: wireEl }), { clientX: 500, clientY: 500 }));
+  svg.dispatch('pointerup', ev(svg));
+  const toHandle = makeEl({ dataset: { wend: 'to' }, parent: wireEl });
+  doc.elementFromPoint = () => portEl(c, 'i2c');
+  svg.dispatch('pointerdown', ev(toHandle));
+  svg.dispatch('pointerup', ev(svg));
+  assert.equal(store.doc.wires.length, 1, 'no new wire');
+  assert.deepEqual(store.doc.wires[0].to, { node: c, port: 'i2c' }, 'the clicked wire was re-attached');
+});
+
+test('a press on the canvas commits a pending inline rename before the next gesture can cancel it', async () => {
+  const { svg, store, editor, ev, win, key } = await setup();
+  const a = addNode(store, 'mcu', 0, 0);
+  const b = addNode(store, 'temp', 300, 0);
+  const line = makeEl({ dataset: { edit: 'label' }, parent: nodeEl(a) });
+  svg.dispatch('pointerdown', ev(line));
+  svg.dispatch('pointerup', ev(line));
+  svg.dispatch('pointerdown', ev(line));
+  editor.value = 'Renamed';
+  const bEl = nodeEl(b);
+  svg.dispatch('pointerdown', ev(bEl, { clientX: 10, clientY: 10 }));
+  svg.dispatch('pointermove', ev(bEl, { clientX: 60, clientY: 10 }));
+  win.dispatch('keydown', key('Escape'));
+  assert.equal(store.doc.nodes[0].label, 'Renamed', 'the rename survives the cancelled drag');
+  assert.equal(store.doc.nodes[1].x, 300, 'the drag itself is undone');
+  assert.equal(editor.hidden, true);
+});
+
+test('editing a part number on the canvas applies the preset like the panel and keeps a stage\'s board link', async () => {
+  const { svg, store, editor, ev } = await setup();
+  const board = addNode(store, 'aisbc', 0, 0);
+  const stage = addNode(store, 'rdksoftware', 300, 0);
+  updateItem(store, stage, { fields: { target: board } });
+  const line = makeEl({ dataset: { edit: 'sublabel' }, parent: nodeEl(stage) });
+  svg.dispatch('pointerdown', ev(line));
+  svg.dispatch('pointerup', ev(line));
+  svg.dispatch('pointerdown', ev(line));
+  editor.value = '  hobot_dnn ';
+  editor.dispatch('keydown', { key: 'Enter', stopPropagation() {} });
+  const node = store.doc.nodes[1];
+  assert.equal(node.sublabel, 'hobot_dnn');
+  assert.equal(node.fields?.target, board, 'the board link survives');
+  assert.equal(node.fields?.package, 'hobot_dnn');
+  assert.ok(node.notes, 'the preset note is filled');
+});
+
+test('while presenting or replaying, board keys stay quiet and undo still works', async () => {
+  const { store, tools, win, key, toolChanges } = await setup();
+  const a = addNode(store, 'mcu', 0, 0);
+  store.apply((doc) => { doc.title = 'Edited'; });
+  store.setSelection([a]);
+  tools.ui.presenting = true;
+  for (const k of ['Delete', 'Backspace', 'z', 'c', 'f', 'k', 'ArrowRight']) win.dispatch('keydown', key(k));
+  for (const k of ['x', 'd', 'v', 'a']) win.dispatch('keydown', key(k, { ctrlKey: true }));
+  assert.equal(store.doc.nodes.length, 1, 'nothing deleted or cut');
+  assert.equal(store.doc.nodes[0].x, 0, 'nothing nudged');
+  assert.equal(store.doc.nodes[0].locked, undefined, 'nothing locked');
+  assert.deepEqual(toolChanges, [], 'no hidden tool switch');
+  win.dispatch('keydown', key('z', { ctrlKey: true }));
+  assert.equal(store.doc.title, 'Untitled Board', 'undo stays live');
+  tools.ui.presenting = false;
+  win.dispatch('keydown', key('Delete'));
+  assert.equal(store.doc.nodes.length, 0, 'keys come back after presenting');
+});
+
+test('holding an arrow key is one undo step; separate taps are separate steps', async () => {
+  const { store, win, key } = await setup();
+  addNode(store, 'mcu', 0, 0);
+  store.setSelection([store.doc.nodes[0].id]);
+  const before = store.undoStack.length;
+  win.dispatch('keydown', key('ArrowRight'));
+  for (let i = 0; i < 120; i += 1) win.dispatch('keydown', key('ArrowRight', { repeat: true }));
+  assert.equal(store.doc.nodes[0].x, 121);
+  assert.equal(store.undoStack.length, before + 1, 'the held key is one step');
+  win.dispatch('keydown', key('ArrowRight'));
+  assert.equal(store.undoStack.length, before + 2, 'a fresh tap is its own step');
+  store.undo();
+  store.undo();
+  assert.equal(store.doc.nodes[0].x, 0);
+  assert.equal(store.undoStack.length, before, 'the earlier history is intact');
+});

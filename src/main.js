@@ -280,7 +280,7 @@ const recorder = initRecording({ svg, store });
 const journeyUI = initJourney({ svg, store, tools, render, recorder, propsPanel });
 initExamplesMenu({ store });
 const importer = initImport({ store, storage, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
-initEmptyState({ store });
+initEmptyState({ store, importer });
 initLayoutToggles();
 initShortcuts();
 const aiSettings = createSettings(storage);
@@ -296,6 +296,10 @@ onLanguageChange(() => render());
 
 render();
 syncAnimation();
+
+// A registry this tab could not fully read must not pass for an empty one:
+// the board on screen may not be the project the user last had open.
+if (projects.problem()) toast(projects.problem());
 
 // A share link in the URL loads the shared board at once. It never loses the
 // visitor's own work: a non-empty board is kept under a backup key and the

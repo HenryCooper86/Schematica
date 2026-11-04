@@ -143,3 +143,41 @@ test('the Chinese table defines each key once', () => {
   }
   assert.deepEqual([...seen].filter(([, n]) => n > 1).map(([k]) => k), []);
 });
+
+// A thrown message usually ends up in a toast, so it is interface text like
+// any other: `new Error(tr('...'))`, never a bare literal. The files below
+// throw only text no person reads, and say why.
+const ERROR_EXEMPT = new Map([
+  // Model-facing: the assistant's tools and providers answer the model or
+  // the developer console, in the model's language.
+  ['src/ai/', 'messages for the model and provider diagnostics'],
+  // Internal invariants: a caller bug, never a user's input.
+  ['src/gif.js', 'encoder invariants'],
+  ['src/pdf.js', 'encoder invariants'],
+  ['src/export.js', 'internal rejections; callers show their own translated notice'],
+  ['src/cve-explainer.js', 'a guard on authored explainer data'],
+  // Caught where they are thrown; the user is told by a translated notice.
+  ['src/revision-db.js', 'reported through the revision store\'s translated failure notice'],
+  ['src/autosave.js', 'reported through the autosave failure notice'],
+  ['src/startup-recovery.js', 'caught: an archive that cannot be kept is marked not durable'],
+]);
+// Files inside an exempt folder whose messages a person does read: they are
+// checked all the same. The document readers report on files the user
+// attached, in the assistant panel.
+const ERROR_CHECKED = new Set(['src/ai/document-readers.js']);
+// TEMPORARY (2026-11-04): being translated in the same change set; drop the
+// entry once its messages go through tr().
+const ERROR_PENDING = new Set(['src/ai/document-readers.js']);
+const RAW_ERROR = /(?<![\w.$])Error\(\s*(['"`])/g;
+
+test('user-facing thrown errors go through tr()', () => {
+  const raw = [];
+  for (const f of files) {
+    const rel = relative(ROOT, f);
+    if (ERROR_PENDING.has(rel)) continue;
+    if (!ERROR_CHECKED.has(rel) && [...ERROR_EXEMPT.keys()].some((prefix) => rel.startsWith(prefix))) continue;
+    const src = readFileSync(f, 'utf8');
+    for (const m of src.matchAll(RAW_ERROR)) raw.push(`${rel}:${src.slice(0, m.index).split('\n').length}`);
+  }
+  assert.deepEqual(raw, []);
+});

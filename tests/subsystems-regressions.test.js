@@ -115,3 +115,22 @@ test('regrouped saved views stay in the intended scope when reusable subsystems 
   assert.equal(scopeDoc(store.doc, view.scope).nodes[0].id, leaf);
   assert.doesNotThrow(() => deserialize(serialize(store.doc)));
 });
+
+test('exposed subsystem ports keep the inner port name and stay unique per side', async () => {
+  const { Store, newDoc, addNode, addWire, updateItem } = await import('../src/state.js');
+  const { groupSubsystem: group } = await import('../src/subsystems.js');
+  const store = new Store(newDoc('T'));
+  const a = addNode(store, 'mcu', 0, 0), b = addNode(store, 'mcu', 300, 0), c = addNode(store, 'temp', 600, 0), d = addNode(store, 'mcu', 900, 0);
+  updateItem(store, a, { label: 'Main controller' });
+  updateItem(store, b, { label: 'Motor controller' });
+  addWire(store, 'uart', { node: a, port: 'uart' }, { node: d, port: 'uart' });
+  addWire(store, 'uart', { node: b, port: 'uart' }, { node: d, port: 'i2c' });
+  addWire(store, 'i2c', { node: b, port: 'i2c' }, { node: c, port: 'i2c' });
+  const id = group(store, [a, b], 'Controllers');
+  const wrapper = store.doc.nodes.find(n => n.id === id);
+  assert.deepEqual(wrapper.part.ports.map(p => p.name), ['UART', 'UART 2', 'I2C']);
+  assert.equal(wrapper.subsystem.exposed.length, 3);
+  for (const w of store.doc.wires) for (const end of [w.from, w.to]) if (end.node === id) {
+    assert.ok(wrapper.part.ports.some(p => p.id === end.port), `wire ${w.id} lands on a real port`);
+  }
+});

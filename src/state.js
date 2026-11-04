@@ -38,6 +38,9 @@ export class Store {
     this.beforeReplace = new Set();
     this._batchSnap = null;
     this._applying = false;
+    // The merge key of the step on top of the undo stack, while nothing else
+    // has been recorded since (see apply's `merge`).
+    this._mergeKey = null;
     // Bumped by replaceDoc so subscribers can tell "a different board" from
     // "the same board edited" (the assistant clears its thread on the former).
     this.generation = 0;
@@ -53,13 +56,19 @@ export class Store {
     for (const fn of this.listeners) fn(change);
   }
 
-  _push(snap) {
+  _push(snap, merge = null) {
+    this.redoStack.length = 0;
+    // A run of edits with the same merge key (a held arrow key) keeps the
+    // snapshot taken before its first edit: one undo step for the whole run.
+    if (merge && merge === this._mergeKey && this.undoStack.length) return;
+    this._mergeKey = merge;
     this.undoStack.push(snap);
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
-    this.redoStack.length = 0;
   }
 
-  apply(fn) {
+  // `merge` names a run of edits that should cost one undo step together, as
+  // long as nothing else is recorded between them.
+  apply(fn, { merge = null } = {}) {
     // An apply issued from inside another apply's callback (addNode called
     // while the outer edit runs) joins the outer edit: the outer snapshot is
     // its undo step, the outer apply notifies, and an inner throw unwinds the
@@ -89,7 +98,7 @@ export class Store {
         if (selection.size !== this.selection.size || [...selection].some(id => !this.selection.has(id))) this.emit('selection');
         return;
       }
-      this._push(snap);
+      this._push(snap, merge);
     }
     this.emit();
   }
@@ -137,6 +146,7 @@ export class Store {
 
   undo() {
     if (!this.canUndo()) return;
+    this._mergeKey = null;
     this.redoStack.push(structuredClone(this.doc));
     this.doc = this.undoStack.pop();
     this._pruneSelection();
@@ -145,6 +155,7 @@ export class Store {
 
   redo() {
     if (!this.canRedo()) return;
+    this._mergeKey = null;
     this.undoStack.push(structuredClone(this.doc));
     this.doc = this.redoStack.pop();
     this._pruneSelection();
@@ -154,6 +165,7 @@ export class Store {
   replaceDoc(doc) {
     for (const fn of this.beforeReplace) if (fn(this.doc, doc) === false) return false;
     this._batchSnap = null;
+    this._mergeKey = null;
     this.doc = doc;
     this.undoStack = [];
     this.redoStack = [];
@@ -374,6 +386,14 @@ export function deleteItems(store, ids) {
   return { removed: dead.size, kept };
 }
 
+// A copy is new: it lands beside its original and has to be placed, so it
+// never inherits the original's lock (clipboard.js pastes the same way).
+function unlockedCopy(item, id) {
+  const copy = { ...structuredClone(item), id, x: item.x + 16, y: item.y + 16 };
+  delete copy.locked;
+  return copy;
+}
+
 export function duplicateItems(store, ids) {
   if (!ids.length) return [];
   const src = new Set(ids);
@@ -384,7 +404,7 @@ export function duplicateItems(store, ids) {
       const id = uid('n');
       map.set(n.id, id);
       newIds.push(id);
-      doc.nodes.push({ ...structuredClone(n), id, x: n.x + 16, y: n.y + 16 });
+      doc.nodes.push(unlockedCopy(n, id));
     }
     for (const n of doc.nodes.filter((n) => newIds.includes(n.id) && n.kind === 'rdksoftware')) {
       if (map.has(n.fields?.target)) n.fields.target = map.get(n.fields.target);
@@ -393,13 +413,13 @@ export function duplicateItems(store, ids) {
       const id = uid('z');
       map.set(z.id, id);
       newIds.push(id);
-      doc.zones.push({ ...structuredClone(z), id, x: z.x + 16, y: z.y + 16 });
+      doc.zones.push(unlockedCopy(z, id));
     }
     for (const t of doc.notes.filter((t) => src.has(t.id))) {
       const id = uid('t');
       map.set(t.id, id);
       newIds.push(id);
-      doc.notes.push({ ...structuredClone(t), id, x: t.x + 16, y: t.y + 16 });
+      doc.notes.push(unlockedCopy(t, id));
     }
     for (const w of doc.wires.filter((w) => src.has(w.from.node) && src.has(w.to.node))) {
       const id = uid('w');

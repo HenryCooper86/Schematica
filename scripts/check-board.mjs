@@ -2,6 +2,7 @@
 // The same validator and design rules as the editor, usable in review/CI.
 import { readFile, stat } from 'node:fs/promises';
 import { deserialize } from '../src/serialize.js';
+import { assertBoardSize } from '../src/board-limits.js';
 import { validationCoverage, reviewReadiness, coverageSummary, coverageScope } from '../src/validation-coverage.js';
 import { checkDoc } from '../src/drc.js';
 
@@ -17,7 +18,7 @@ if (!files.length || files.some(file => file.startsWith('--'))) {
   const reports = [];
   for (const file of files) {
     try {
-      if ((await stat(file)).size > 16 * 1024 * 1024) throw new Error('Board file exceeds 16 MiB.');
+      assertBoardSize((await stat(file)).size);
       const { doc, warnings } = deserialize(await readFile(file, 'utf8'));
       const findings = checkDoc(doc);
       const coverage = validationCoverage(doc);

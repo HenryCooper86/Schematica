@@ -221,3 +221,20 @@ test('touch and markBackup preserve the startup default another tab set', () => 
   assert.equal(JSON.parse(storage.getItem(REGISTRY_KEY)).active, fromB.id, 'markBackup does not either');
   assert.equal(JSON.parse(storage.getItem(REGISTRY_KEY)).projects.find(p => p.id === 'main').title, 'Edited in A');
 });
+
+test('one unreadable registry entry is set aside instead of hiding every project', () => {
+  const storage = memory();
+  const first = createProjects(storage);
+  const made = first.create('Second board');
+  const raw = JSON.parse(storage.getItem(REGISTRY_KEY));
+  raw.projects.push({ id: 'broken entry!', title: null });
+  storage.setItem(REGISTRY_KEY, JSON.stringify(raw));
+  const next = createProjects(storage);
+  assert.equal(next.activeId(), made.id, 'the active project still opens');
+  assert.deepEqual(next.list().map(p => p.id), ['main', made.id]);
+  assert.match(next.problem(), /1/, 'the page can say what it set aside');
+  assert.equal(next.touch(newDoc('Renamed')), true);
+  const written = JSON.parse(storage.getItem(REGISTRY_KEY));
+  assert.ok(written.projects.some(p => p.id === 'broken entry!'), 'the unreadable entry is written back untouched');
+  assert.equal(createProjects(memory()).problem(), '', 'a healthy registry reports nothing');
+});

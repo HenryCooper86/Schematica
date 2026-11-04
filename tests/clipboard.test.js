@@ -395,3 +395,12 @@ test('a template with different power semantics must not capture a pasted part',
   assert.equal(made.nodes[0].part.lib, undefined);
   assert.deepEqual(made.nodes[0].part.feeds, ['p1']);
 });
+
+test('a pasted copy of a locked item arrives unlocked', () => {
+  const store = new Store();
+  const a = addNode(store, 'mcu', 0, 0);
+  setLock(store, [a], true);
+  const { clip } = readClip(encodeClip(buildClip(store.doc, [a])));
+  const [id] = pasteInto(store, clip);
+  assert.equal(store.doc.nodes.find((n) => n.id === id).locked, undefined);
+});

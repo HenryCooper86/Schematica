@@ -185,9 +185,13 @@ export function materializeClip(clip, {
     ids.push(id);
     return id;
   };
-  const moved = (item, id) => ({
-    ...structuredClone(item), id, x: item.x + offset.dx, y: item.y + offset.dy,
-  });
+  // A pasted copy is new and still has to be placed, so it never arrives
+  // locked (duplicateItems drops the lock the same way).
+  const moved = (item, id) => {
+    const copy = { ...structuredClone(item), id, x: item.x + offset.dx, y: item.y + offset.dy };
+    delete copy.locked;
+    return copy;
+  };
 
   const nodes = clip.nodes.map((n) => {
     const id = fresh('n');
