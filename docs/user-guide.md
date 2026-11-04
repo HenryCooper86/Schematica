@@ -287,7 +287,7 @@ Choose the format for the recipient's task:
 | Insert a picture into a document | **Export → PNG**, **Copy PNG** or **SVG** | Raster or vector artwork |
 | Print a static diagram | **Export → PDF** | A single-page PDF |
 | Inspect the parts list | **BOM** | Grouped bill of materials with CSV/Markdown options |
-| Watch a tour | **Present → Record video**, or **Present → Export animation** for a Loop GIF | A recording or animated image |
+| Watch a tour | **Present → Record video**, or **Export → Loop GIF** for a short seamless animation | A recording or animated image |
 
 For a client report, enter the project context and document details, choose the
 sections, and use **Save and preview report**. HTML opens independently offline.
@@ -540,8 +540,8 @@ its moment fragment. A recording captures the presented camera and captions.
 
 The toolbar's **Present** menu holds every way of showing a board: **Present
 story**, **Edit story steps**, **Replay incident** (on a board rebuilt from a
-log), **Record video** and **Export animation**, which opens Export at Loop GIF
-and Interactive HTML. While a recording runs, the **Present** button turns red
+log) and **Record video**. Files you take away, including the Loop GIF and
+Interactive HTML, stay under **Export**. While a recording runs, the **Present** button turns red
 and shows the running time, and **Stop recording** is the first row of its menu.
 See [presentation behavior](presentation-stories.md) for details.
 

@@ -89,8 +89,8 @@ export function initPresentMenu({ store, story, replay, toast = showToast }) {
   const row = (id) => document.getElementById(id);
   const timer = row('present-timer');
   const recBtn = row('btn-rec');
-  // Where Record video sits when nothing is recording.
-  const recHome = recBtn?.nextElementSibling || null;
+  // Record video goes back after the row it followed when the recording ends.
+  const recAfter = recBtn?.previousElementSibling || null;
   let rec = { recording: false, encoding: false, clock: '0:00' };
 
   function label() {
@@ -100,7 +100,6 @@ export function initPresentMenu({ store, story, replay, toast = showToast }) {
     row('present-story')?.setAttribute('data-menu-label', tr('Present story'));
     row('btn-journey')?.setAttribute('data-menu-label', tr('Edit story steps'));
     row('present-replay')?.setAttribute('data-menu-label', tr('Replay incident'));
-    row('present-export')?.setAttribute('data-menu-label', tr('Export animation'));
     if (recBtn) {
       const text = rec.recording ? tr('Stop recording ({time})', { time: rec.clock })
         : rec.encoding ? tr('Encoding…') : tr('Record video');
@@ -114,7 +113,7 @@ export function initPresentMenu({ store, story, replay, toast = showToast }) {
   function placeRecorder() {
     if (!recBtn) return;
     if (rec.recording) { if (menu.children[0] !== recBtn) menu.prepend(recBtn); }
-    else if (recHome && recBtn.nextElementSibling !== recHome) recHome.before(recBtn);
+    else if (recAfter && recAfter.nextElementSibling !== recBtn) recAfter.after(recBtn);
   }
 
   const syncReplay = () => {
@@ -135,10 +134,6 @@ export function initPresentMenu({ store, story, replay, toast = showToast }) {
     toast(tr('Add a story step first: frame the view and choose + Add step from current view.'));
   });
   row('present-replay')?.addEventListener('click', () => replay.enter());
-  row('present-export')?.addEventListener('click', () => {
-    row('btn-export')?.click();
-    row('export-gifloop-go')?.focus();
-  });
 
   return {
     ...menuApi,

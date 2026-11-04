@@ -36,7 +36,7 @@ test('the Present menu and its rows ship in index.html, in the order the script 
   const toolbar = section(index, '<header id="toolbar">', '</header>');
   const menu = toolbar.match(/<div id="present-menu"[\s\S]*?<\/button>\s*<\/div>/)?.[0] || '';
   const ids = [...menu.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['present-story', 'btn-journey', 'present-replay', 'btn-rec', 'present-export']);
+  assert.deepEqual(ids, ['present-story', 'btn-journey', 'present-replay', 'btn-rec']);
   assert.match(menu, /id="present-menu" hidden/, 'the menu starts closed');
   assert.match(menu, /<button id="present-replay"[^>]* hidden>/, 'Replay incident waits for an incident board');
   assert.match(menu, /<div class="more-sep"><\/div>\s*<button id="btn-rec"/, 'a separator before the recording rows');
@@ -45,7 +45,7 @@ test('the Present menu and its rows ship in index.html, in the order the script 
   assert.match(toolbar, /id="btn-present"[\s\S]*?<span class="rec-dot" aria-hidden="true"><\/span><span id="present-timer" data-i18n="off"><\/span>\s*<\/button>/, 'the recording timer slot is in the markup');
   const present = toolbar.indexOf('id="btn-present"'), exportAt = toolbar.indexOf('id="btn-export"');
   assert.ok(present > 0 && present < exportAt && toolbar.slice(present, exportAt).includes('id="present-menu"'), 'Present sits just before Export');
-  for (const id of ['present-story', 'present-replay', 'present-export']) assert.match(menu, new RegExp(`id="${id}"[^>]*>\\s*<svg`), `${id} has an icon`);
+  for (const id of ['present-story', 'present-replay']) assert.match(menu, new RegExp(`id="${id}"[^>]*>\\s*<svg`), `${id} has an icon`);
 });
 
 test('the buttons other scripts used to insert ship in index.html at the same places', () => {

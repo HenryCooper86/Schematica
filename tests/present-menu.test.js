@@ -47,8 +47,10 @@ function fakeDom(t) {
     append(...els) { for (const el of els) { el.remove(); el.parentElement = this; this.children.push(el); } }
     prepend(el) { el.remove(); el.parentElement = this; this.children.unshift(el); }
     before(el) { const p = this.parentElement; el.remove(); el.parentElement = p; p.children.splice(p.children.indexOf(this), 0, el); }
+    after(el) { const p = this.parentElement; el.remove(); el.parentElement = p; p.children.splice(p.children.indexOf(this) + 1, 0, el); }
     remove() { const p = this.parentElement; if (p) p.children.splice(p.children.indexOf(this), 1); this.parentElement = null; }
     get nextElementSibling() { const p = this.parentElement; return p ? p.children[p.children.indexOf(this) + 1] || null : null; }
+    get previousElementSibling() { const p = this.parentElement; return p ? p.children[p.children.indexOf(this) - 1] || null : null; }
     querySelectorAll(sel) {
       const all = [];
       const walk = (el) => { for (const c of el.children) { all.push(c); walk(c); } };
@@ -64,7 +66,7 @@ function fakeDom(t) {
   button.append(timer);
   const menu = new El('present-menu', 'DIV');
   menu.hidden = true;
-  const rows = ['present-story', 'btn-journey', 'present-replay', 'sep', 'btn-rec', 'present-export'].map((id) => (id === 'sep' ? new El('', 'DIV') : new El(id)));
+  const rows = ['present-story', 'btn-journey', 'present-replay', 'sep', 'btn-rec'].map((id) => (id === 'sep' ? new El('', 'DIV') : new El(id)));
   menu.append(...rows);
   wrap.append(button, menu);
   const exportBtn = new El('btn-export');
@@ -101,10 +103,10 @@ test('the Present button names itself and every row reads its label in the inter
   const { button, get } = setup(t);
   assert.equal(button.title, 'Present');
   assert.equal(button.getAttribute('aria-label'), 'Present');
-  const labels = () => ['present-story', 'btn-journey', 'present-replay', 'btn-rec', 'present-export'].map((id) => get(id).getAttribute('data-menu-label'));
-  assert.deepEqual(labels(), ['Present story', 'Edit story steps', 'Replay incident', 'Record video', 'Export animation']);
+  const labels = () => ['present-story', 'btn-journey', 'present-replay', 'btn-rec'].map((id) => get(id).getAttribute('data-menu-label'));
+  assert.deepEqual(labels(), ['Present story', 'Edit story steps', 'Replay incident', 'Record video']);
   setLang('zh');
-  assert.deepEqual(labels(), ['演示导览', '编辑导览步骤', '回放事件', '录制视频', '导出动画']);
+  assert.deepEqual(labels(), ['演示导览', '编辑导览步骤', '回放事件', '录制视频']);
   assert.equal(button.getAttribute('aria-label'), '演示');
 });
 
@@ -155,16 +157,9 @@ test('Present story starts the story; with no steps yet it opens the steps inste
   assert.equal(empty.calls.journeyClicks, 1, 'an open panel is not toggled shut');
 });
 
-test('Export animation opens the export dialog on the animation formats', (t) => {
-  const { get, calls, doc, loopGif } = setup(t);
-  get('present-export').click();
-  assert.equal(calls.exportClicks, 1);
-  assert.equal(doc.activeElement, loopGif);
-});
-
 test('while recording, Present shows the live timer and the menu leads with Stop recording', (t) => {
   const { api, button, timer, get, ids, menu, doc } = setup(t);
-  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec', 'present-export']);
+  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec']);
   api.recording({ recording: true, encoding: false, starting: false, elapsed: 75, clock: '1:15' });
   assert.ok(button.classList.contains('recording'));
   assert.equal(timer.textContent, '1:15');
@@ -182,5 +177,10 @@ test('while recording, Present shows the live timer and the menu leads with Stop
   assert.equal(timer.textContent, '');
   assert.equal(button.title, 'Present');
   assert.equal(get('btn-rec').getAttribute('data-menu-label'), 'Record video');
-  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec', 'present-export'], 'Record video goes back to its place');
+  assert.deepEqual(ids(), ['present-story', 'btn-journey', 'present-replay', '—', 'btn-rec'], 'Record video goes back to its place');
+});
+
+test('the Present menu has no export row: files stay under Export', (t) => {
+  const { ids } = setup(t);
+  assert.ok(!ids().includes('present-export'));
 });
