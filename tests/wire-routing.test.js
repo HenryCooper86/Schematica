@@ -26,13 +26,25 @@ function points(geo) {
       y: u ** 3 * geo.p1.y + 3 * u * u * t * geo.c1.y + 3 * u * t * t * geo.c2.y + t ** 3 * geo.p2.y };
   });
 }
+// A wire path is `M start [L lead] C c1, c2, end-of-curve [L end]`: pinned
+// wires leave and enter their pins along straight leads. The returned cubic
+// is the curve between the leads; start/end are the wire's own ends.
 function pathGeo(d) {
-  const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  return { p1: { x: n[0], y: n[1] }, c1: { x: n[2], y: n[3] }, c2: { x: n[4], y: n[5] }, p2: { x: n[6], y: n[7] } };
+  const cmds = [...d.matchAll(/([MLC])([^MLC]*)/g)].map(m => {
+    const n = m[2].match(/-?\d+(?:\.\d+)?/g).map(Number);
+    return { cmd: m[1], pts: Array.from({ length: n.length / 2 }, (_, i) => ({ x: n[2 * i], y: n[2 * i + 1] })) };
+  });
+  const at = cmds.findIndex(c => c.cmd === 'C');
+  const before = cmds[at - 1].pts.at(-1);
+  const [c1, c2, p2] = cmds[at].pts;
+  return { p1: before, c1, c2, p2, start: cmds[0].pts[0], end: cmds.at(-1).pts.at(-1) };
 }
+// A wire's path group plus its label group (drawn in the labels layer).
 function group(markup, id) {
   const at = markup.indexOf(`data-id="${id}" data-type="wire"`);
-  return markup.slice(markup.lastIndexOf('<g class="wire', at), markup.indexOf('</g>', at));
+  const label = markup.indexOf(`data-id="${id}" data-type="wire"`, at + 1);
+  const pathGroup = markup.slice(markup.lastIndexOf('<g class="wire', at), markup.indexOf('</g>', at));
+  return label < 0 ? pathGroup : pathGroup + markup.slice(markup.lastIndexOf('<g class="wire', label), markup.indexOf('</g>', label));
 }
 const path = g => g.match(/class="vis[^"]*" d="([^"]+)"/)[1];
 const overlaps = (r, s) => r.x < s.x + s.w && r.x + r.w > s.x && r.y < s.y + s.h && r.y + r.h > s.y;
@@ -52,7 +64,7 @@ test('a dense parallel fan retains distinct routes attached to the shared pin', 
   const board = doc(); board.nodes = board.nodes.slice(0, 2);
   board.wires = Array.from({ length: 10 }, (_, i) => wire(`w${i}`));
   const markup = diagramMarkup(board);
-  const starts = board.wires.map(w => pathGeo(path(group(markup, w.id))).p1);
+  const starts = board.wires.map(w => pathGeo(path(group(markup, w.id))).start);
   assert.equal(new Set(board.wires.map(w => path(group(markup, w.id)))).size, 10);
   assert.ok(starts.every(p => p.x === 104 && p.y === 14.8), 'all attachments meet the I2C pin');
 });
@@ -86,7 +98,8 @@ test('exports keep a routed wire inside their viewBox and match the canvas path'
   const [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
   const d = path(group(svg, 'w'));
   assert.equal(d, path(group(diagramMarkup(board), 'w')));
-  assert.ok(points(pathGeo(d)).every(p => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h));
+  const geo = pathGeo(d);
+  assert.ok([...points(geo), geo.start, geo.end].every(p => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h));
   assert.ok(y < -24, 'export grows to include the detour above the cards');
 });
 
@@ -123,18 +136,18 @@ test('a crowded connection uses a compact clear turn instead of a wide outside l
 
 test('moving, adding and removing unrelated obstacles refreshes the visible route', () => {
   const board = doc();
-  board.nodes[2].y = -100;
+  board.nodes[2].y = 300;
   const freshMarkup = () => assert.equal(diagramMarkup(board), diagramMarkup(structuredClone(board)), 'an edited board matches a fresh geometry calculation');
   const initial = path(group(diagramMarkup(board), 'w'));
-  board.nodes[2].y = 300;
+  board.nodes[2].y = -60;
   freshMarkup();
   assert.notEqual(path(group(diagramMarkup(board), 'w')), initial);
-  board.nodes[2].y = -100;
+  board.nodes[2].y = 300;
   freshMarkup();
   assert.equal(path(group(diagramMarkup(board), 'w')), initial, 'undoing the move restores the original route');
   board.nodes.pop();
   freshMarkup();
-  board.notes.push({ id: 'note', x: 280, y: -100, text: 'Keep this note clear' });
+  board.notes.push({ id: 'note', x: 280, y: -40, text: 'Keep this note clear' });
   freshMarkup();
   assert.notEqual(path(group(diagramMarkup(board), 'w')), path(group(diagramMarkup({ ...board, notes: [] }), 'w')));
   board.notes[0].y = 300;
@@ -191,7 +204,7 @@ test('an automatic bus pill on a too-short wire is left off; a typed label keeps
 });
 
 test('wire ends stay on their exact pins across example layouts and moves', async () => {
-  const { nodeRect, wireScene, portPosition } = await import('../src/geometry.js');
+  const { nodeRect, wireScene, pinPoint } = await import('../src/geometry.js');
   let seed = 11;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   let checked = 0;
@@ -208,7 +221,7 @@ test('wire ends stay on their exact pins across example layouts and moves', asyn
         const node = d.nodes.find(n => n.id === ref.node);
         const pin = displayPart(node, d.wires).ports.find(p => p.id === ref.port);
         assert.ok(pin, `${ex.id}/${w.id} has a resolvable pin`);
-        const expected = portPosition(rects.get(ref.node), pin);
+        const expected = pinPoint(rects.get(ref.node), pin, displayPart(node, d.wires).shape);
         assert.ok(Math.abs(point.x - expected.x) <= .0051 && Math.abs(point.y - expected.y) <= .0051,
           `${ex.id}/${w.id} meets ${ref.node}:${ref.port}`);
       }

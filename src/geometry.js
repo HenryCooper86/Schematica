@@ -536,12 +536,200 @@ function straightOrigins(a, b, ca, cb, offset) {
     : [{ x: v, y: ca.y }, { x: v, y: cb.y }];
 }
 
-const portNormal = port => ({ left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
-  top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 } })[port.side];
+// ---- Pins ----
+// A wire on a known port ends on that port's pin. The pin sits on the drawn
+// card: the box edge for cards and figures, the silhouette for process-flow
+// shapes (a parallelogram's slanted side, a manual input's sloped top, a
+// document's wavy foot, a cylinder's rims), so neither the port dot nor the
+// wire end floats beside the shape. render.js draws the dots on the same
+// points.
+const PIN_NORMALS = Object.freeze({
+  left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 },
+});
+export const portNormal = (port) => PIN_NORMALS[port.side] || PIN_NORMALS.bottom;
 
-// Resolved pins stay fixed through every routing candidate. Callers without
-// pins retain silhouette anchoring (including unknown legacy endpoints).
+// The document's wavy foot (render.js shapeMarkup), at x across the card.
+function documentFoot(r, x) {
+  const { w, h } = r;
+  const bez = (t, a, b, c, d) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    // x runs from the right corner (t = 0) to the left one (t = 1).
+    if (r.x + bez(mid, w, w * 0.7, w * 0.3, 0) > x) lo = mid; else hi = mid;
+  }
+  return r.y + bez((lo + hi) / 2, h - 10, h - 22, h + 10, h - 8);
+}
+
+export function pinPoint(rect, port, shape = rect.shape) {
+  const p = portPosition(rect, port);
+  const n = portNormal(port);
+  if (shape && SHAPED.has(shape)) {
+    // Cast from the box's centre line at the pin's own lateral coordinate
+    // out along the pin's normal onto the silhouette.
+    const outline = shapeOutline({ ...rect, shape });
+    const origin = n.x ? { x: rect.x + rect.w / 2, y: p.y } : { x: p.x, y: rect.y + rect.h / 2 };
+    const hit = outline && outlineAnchor(outline, origin, p, 0);
+    if (hit) return { x: r2(hit.x), y: r2(hit.y) };
+  } else if (shape === 'document' && port.side === 'bottom') {
+    return { x: r2(p.x), y: r2(documentFoot(rect, p.x)) };
+  } else if (shape === 'storage' && (port.side === 'top' || port.side === 'bottom')) {
+    const u = Math.max(-1, Math.min(1, (p.x - rect.x - rect.w / 2) / (rect.w / 2 || 1)));
+    const rim = 8 * Math.sqrt(1 - u * u);
+    return { x: r2(p.x), y: r2(port.side === 'top' ? rect.y + 8 - rim : rect.y + rect.h - 8 + rim) };
+  }
+  return { x: r2(p.x), y: r2(p.y) };
+}
+
+// A wire leaves a pin straight out along the pin's normal for a short lead
+// (PIN_LEAD) and only then curves, so it never skims the card's edge and an
+// arrowhead always points square into the pin. Between the two leads runs a
+// single cubic; every routing candidate shares the leads.
+const PIN_LEAD = 16;
+// Tangent lengths tried past each lead: smooth candidates keep the lead's
+// direction, turned candidates leave the lead at 45° or 90° when no smooth
+// one clears the cards in between. Bounded so a detour never balloons.
+const PIN_REACHES = [24, 48, 80, 120, 180, 260, 360];
+const PIN_TURN_REACHES = [48, 120, 240, 360];
+const PIN_TURNS = [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2];
+// Length a turned lead costs in the ranking, per 45°: a smooth curve wins
+// unless the turn saves real distance.
+const PIN_TURN_COST = 40;
+const PIN_REACH_LIMIT = 360;
+
+// A path that runs pin → lead → cubic → lead → pin. p1/p2 are the wire's
+// ends (the pins), s1/s2 the ends of the cubic; curvePoint and the hit tests
+// read the cubic and treat the leads as straight runs.
+function leadGeometry(start, c1, c2, end) {
+  const lead = (e) => e.p.x !== e.q.x || e.p.y !== e.q.y;
+  const core = cubicGeometry(start.q, c1, c2, end.q);
+  return {
+    d: `M ${start.p.x} ${start.p.y}${lead(start) ? ` L ${start.q.x} ${start.q.y}` : ''}`
+      + ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${end.q.x} ${end.q.y}${lead(end) ? ` L ${end.p.x} ${end.p.y}` : ''}`,
+    mid: core.mid, p1: start.p, c1, c2, p2: end.p, s1: start.q, s2: end.q,
+  };
+}
+
+// The tangent a box card's anchor leaves along (see wireGeom).
+function edgeNormal(r, p, origin = rectCenter(r)) {
+  if (r.shape && SHAPED.has(r.shape)) {
+    const len = Math.hypot(p.x - origin.x, p.y - origin.y) || 1;
+    return { x: (p.x - origin.x) / len, y: (p.y - origin.y) / len };
+  }
+  return p.x <= r.x - ANCHOR_PAD + .02 ? { x: -1, y: 0 }
+    : p.x >= r.x + r.w + ANCHOR_PAD - .02 ? { x: 1, y: 0 }
+      : { x: 0, y: p.y < r.y ? -1 : 1 };
+}
+
+const rotate = (n, angle) => ({
+  x: n.x * Math.cos(angle) - n.y * Math.sin(angle), y: n.x * Math.sin(angle) + n.y * Math.cos(angle),
+});
+
+// Candidates are ranked by a cheap length (the mean of the chord and the
+// control polygon, within a few percent of the arc) and carry no path
+// string until one is chosen.
+const bare = (p1, c1, c2, p2) => ({ p1, c1, c2, p2 });
+const roughLength = ({ p1, c1, c2, p2 }) => (Math.hypot(p2.x - p1.x, p2.y - p1.y)
+  + Math.hypot(c1.x - p1.x, c1.y - p1.y) + Math.hypot(c2.x - c1.x, c2.y - c1.y) + Math.hypot(p2.x - c2.x, p2.y - c2.y)) / 2;
+
+function pinnedWireGeom(a, b, offset, obstacles, pins) {
+  const ca = rectCenter(a), cb = rectCenter(b);
+  const outA = shapeOutline(a), outB = shapeOutline(b);
+  // An end without a resolved pin (a legacy endpoint) keeps the card anchor
+  // toward the other card and no lead.
+  const fixed = (r, pin, shape) => pin && { p: pinPoint(r, pin, shape), n: portNormal(pin) };
+  let A = fixed(a, pins.from, pins.fromShape), B = fixed(b, pins.to, pins.toShape);
+  const loose = (r, outline, c, toward) => {
+    const p = cardAnchor(r, outline, c, toward, ANCHOR_PAD);
+    const q = { x: r2(p.x), y: r2(p.y) };
+    return { p: q, n: edgeNormal(r, q, c), q, free: true };
+  };
+  if (!A) A = loose(a, outA, ca, B ? B.p : cb);
+  if (!B) B = loose(b, outB, cb, A.p);
+  // The lead shortens when the other pin sits close in front of this one, so
+  // two facing pins a few pixels apart still join without doubling back.
+  for (const [E, O] of [[A, B], [B, A]]) {
+    if (E.free) continue;
+    const ahead = (O.p.x - E.p.x) * E.n.x + (O.p.y - E.p.y) * E.n.y;
+    const lead = ahead <= 0 ? PIN_LEAD : Math.min(PIN_LEAD, ahead / 3);
+    E.q = { x: r2(E.p.x + E.n.x * lead), y: r2(E.p.y + E.n.y * lead) };
+  }
+  const span = Math.hypot(cb.x - ca.x, cb.y - ca.y) || 1;
+  const fan = { x: -(cb.y - ca.y) / span * offset, y: (cb.x - ca.x) / span * offset };
+  const control = (E, dir, length, shift = { x: 0, y: 0 }) => ({
+    x: r2(E.q.x + dir.x * length + shift.x), y: r2(E.q.y + dir.y * length + shift.y),
+  });
+  const reach = Math.max(Math.abs(B.q.x - A.q.x), Math.abs(B.q.y - A.q.y)) * .4;
+  const direct = cubicGeometry(A.q, control(A, A.n, reach, fan), control(B, B.n, reach, fan), B.q);
+  const finish = (core) => leadGeometry(A, core.c1, core.c2, B);
+  // Whether a candidate doubles back through one of its own cards. A sampled
+  // test rejects most of the hundreds ranked cheaply; the exact test runs
+  // only on a candidate about to be kept.
+  const inside = (p, r) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
+  const crossesOwn = (geo, r, outline, exact) => {
+    if (outline) return curveEntersOutline(geo, outline);
+    if (exact) return curveIntersectsRect(geo, growRect(r, -.01));
+    for (let i = 1; i < 32; i++) if (inside(curvePoint(geo, i / 32), r)) return true;
+    return false;
+  };
+  const own = (geo, exact = true) => crossesOwn(geo, a, outA, exact) || crossesOwn(geo, b, outB, exact);
+  const blockers = curveCrossings(direct, obstacles, Infinity);
+  const hits = own(direct) ? Infinity : crossWeight(blockers);
+  if (!hits) return finish(direct);
+
+  // Candidates, cheapest first: smooth ones keep each lead's direction;
+  // turned ones bend 45° or 90° where a lead ends. The first clear one in
+  // cost order wins; when none is clear, the one crossing fewest cards.
+  const candidates = [];
+  for (const l1 of PIN_REACHES) for (const l2 of PIN_REACHES) {
+    candidates.push({ geo: bare(A.q, control(A, A.n, l1, fan), control(B, B.n, l2, fan), B.q), turn: 0 });
+  }
+  const turned = (E) => [{ dir: E.n, turn: 0 }, ...PIN_TURNS.map(angle => ({ dir: rotate(E.n, angle), turn: Math.abs(angle) / (Math.PI / 4) }))];
+  for (const t1 of turned(A)) for (const t2 of turned(B)) {
+    if (!t1.turn && !t2.turn) continue;
+    for (const l1 of PIN_TURN_REACHES) for (const l2 of PIN_TURN_REACHES) {
+      candidates.push({ geo: bare(A.q, control(A, t1.dir, l1, fan), control(B, t2.dir, l2, fan), B.q), turn: t1.turn + t2.turn });
+    }
+  }
+  // Corridors: past the outermost of the two cards and whatever blocked the
+  // direct curve, on each side, for runs too long for the bounded reaches.
+  const bend = (E, c) => {
+    const dx = c.x - E.q.x, dy = c.y - E.q.y, len = Math.hypot(dx, dy) || 1;
+    return Math.acos(Math.max(-1, Math.min(1, (dx * E.n.x + dy * E.n.y) / len))) / (Math.PI / 4);
+  };
+  for (const extra of [0, 48, 128]) for (const side of ['top', 'bottom', 'left', 'right']) {
+    const vertical = side === 'top' || side === 'bottom', low = side === 'top' || side === 'left';
+    const axis = vertical ? 'y' : 'x', size = vertical ? 'h' : 'w';
+    const ends = [a, b, ...blockers];
+    const edge = low ? Math.min(...ends.map(r => r[axis])) : Math.max(...ends.map(r => r[axis] + r[size]));
+    const clearance = 32 + Math.abs(offset) + extra;
+    const corridor = edge + (low ? -clearance : clearance);
+    const far = low ? Math.max(A.q[axis], B.q[axis]) : Math.min(A.q[axis], B.q[axis]);
+    const at = r2(corridor + (corridor - far) / 3);
+    const c1 = control({ q: { ...A.q, [axis]: at } }, A.n, 0, fan), c2 = control({ q: { ...B.q, [axis]: at } }, B.n, 0, fan);
+    candidates.push({ geo: bare(A.q, c1, c2, B.q), turn: bend(A, c1) + bend(B, c2) });
+  }
+  // A control point past PIN_REACH_LIMIT balloons the curve; such a
+  // candidate only wins when it saves more than the overshoot.
+  const overshoot = (geo) => Math.max(0, Math.hypot(geo.c1.x - geo.p1.x, geo.c1.y - geo.p1.y) - PIN_REACH_LIMIT)
+    + Math.max(0, Math.hypot(geo.c2.x - geo.p2.x, geo.c2.y - geo.p2.y) - PIN_REACH_LIMIT);
+  const ranked = candidates.map(c => ({ ...c, cost: roughLength(c.geo) + c.turn * PIN_TURN_COST + 2 * overshoot(c.geo) }))
+    .sort((x, y) => x.cost - y.cost);
+  let best = direct, bestHits = hits;
+  for (const { geo } of ranked) {
+    if (own(geo, false)) continue;
+    const count = crossWeight(curveCrossings(geo, obstacles, bestHits));
+    if (count < bestHits && !own(geo)) { best = geo; bestHits = count; }
+    if (!bestHits) break;
+  }
+  return finish(best);
+}
+
+// Resolved pins (port definitions; optional fromShape/toShape name a card's
+// drawn shape when the box alone does not) fix both ends. Callers without
+// pins keep card-edge anchoring.
 export function wireGeom(a, b, offset = 0, obstacles = [], pins = {}) {
+  if (pins.from || pins.to) return pinnedWireGeom(a, b, offset, obstacles, pins);
   const ca = rectCenter(a);
   const cb = rectCenter(b);
   let oa = ca;
@@ -561,38 +749,20 @@ export function wireGeom(a, b, offset = 0, obstacles = [], pins = {}) {
     ob = origin(b, cb);
   }
   const outA = shapeOutline(a), outB = shapeOutline(b);
-  const p1 = pins.from ? portPosition(a, pins.from) : cardAnchor(a, outA, oa, ob, ANCHOR_PAD);
-  const p2 = pins.to ? portPosition(b, pins.to) : cardAnchor(b, outB, ob, oa, ANCHOR_PAD);
+  const p1 = cardAnchor(a, outA, oa, ob, ANCHOR_PAD);
+  const p2 = cardAnchor(b, outB, ob, oa, ANCHOR_PAD);
   let direct = cubic({ x: r2(p1.x), y: r2(p1.y) }, { x: r2(p2.x), y: r2(p2.y) });
   // Each tangent follows the edge it actually exits, including steep
   // diagonals. A shaped card has no flat side to name, so its tangent runs
   // along the ray the wire left on: a straight run stays straight and a
   // diagonal enters a diamond or circle pointing at its centre.
-  const normal = (r, p, origin = rectCenter(r)) => {
-    if (r.shape && SHAPED.has(r.shape)) {
-      const len = Math.hypot(p.x - origin.x, p.y - origin.y) || 1;
-      return { x: (p.x - origin.x) / len, y: (p.y - origin.y) / len };
-    }
-    return p.x <= r.x - ANCHOR_PAD + .02 ? { x: -1, y: 0 }
-      : p.x >= r.x + r.w + ANCHOR_PAD - .02 ? { x: 1, y: 0 }
-        : { x: 0, y: p.y < r.y ? -1 : 1 };
-  };
-  const na = pins.from ? portNormal(pins.from) : normal(a, p1, oa);
-  const nb = pins.to ? portNormal(pins.to) : normal(b, p2, ob);
-  const span = Math.hypot(cb.x - ca.x, cb.y - ca.y) || 1;
-  const fanX = pins.from || pins.to ? -(cb.y - ca.y) / span * offset : 0;
-  const fanY = pins.from || pins.to ? (cb.x - ca.x) / span * offset : 0;
+  const normal = edgeNormal;
+  const na = normal(a, p1, oa), nb = normal(b, p2, ob);
   const reach = Math.max(Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y)) * .4;
   if (reach) direct = cubicGeometry(direct.p1,
-    { x: r2(p1.x + na.x * reach + fanX), y: r2(p1.y + na.y * reach + fanY) },
-    { x: r2(p2.x + nb.x * reach + fanX), y: r2(p2.y + nb.y * reach + fanY) }, direct.p2);
-  const crossesOwn = (geo, r, outline) => outline ? curveEntersOutline(geo, outline) : curveIntersectsRect(geo, growRect(r, -.01));
-  const crossed = (geo, limit = Infinity) => {
-    const hits = curveCrossings(geo, obstacles, limit);
-    if (pins.from && crossesOwn(geo, a, outA)) hits.push(a);
-    if (pins.to && crossesOwn(geo, b, outB)) hits.push(b);
-    return hits;
-  };
+    { x: r2(p1.x + na.x * reach), y: r2(p1.y + na.y * reach) },
+    { x: r2(p2.x + nb.x * reach), y: r2(p2.y + nb.y * reach) }, direct.p2);
+  const crossed = (geo, limit = Infinity) => curveCrossings(geo, obstacles, limit);
   const hits = crossed(direct);
   if (!hits.length) return direct;
 
@@ -603,8 +773,6 @@ export function wireGeom(a, b, offset = 0, obstacles = [], pins = {}) {
   const fan = offset * (horizontal ? Math.sign(cb.x - ca.x) || 1 : -(Math.sign(cb.y - ca.y) || 1));
   const edgePoints = new Map();
   const edgePoint = (r, side) => {
-    if (r === a && pins.from) return direct.p1;
-    if (r === b && pins.to) return direct.p2;
     const key = (r === a ? 'a' : 'b') + side;
     if (edgePoints.has(key)) return edgePoints.get(key);
     const c = rectCenter(r);
@@ -623,13 +791,14 @@ export function wireGeom(a, b, offset = 0, obstacles = [], pins = {}) {
     edgePoints.set(key, p);
     return p;
   };
-  let best = direct, bestHits = hits.length, bestLength = curveLength(direct);
+  const crossesOwn = (geo, r, outline) => outline ? curveEntersOutline(geo, outline) : curveIntersectsRect(geo, r);
+  let best = direct, bestHits = crossWeight(hits), bestLength = curveLength(direct);
   const choose = candidates => {
     const ranked = candidates.map(geo => ({ geo, length: curveLength(geo) })).sort((a, b) => a.length - b.length);
     for (const { geo, length } of ranked) {
       if (!bestHits && length >= bestLength) break;
       if (crossesOwn(geo, a, outA) || crossesOwn(geo, b, outB)) continue;
-      const count = crossed(geo, bestHits).length;
+      const count = crossWeight(crossed(geo, bestHits));
       if (count < bestHits || (count === bestHits && length < bestLength)) {
         best = geo; bestHits = count; bestLength = length;
       }
@@ -649,10 +818,7 @@ export function wireGeom(a, b, offset = 0, obstacles = [], pins = {}) {
     const corridor = edge + (low ? -clearance : clearance);
     const far = low ? Math.max(start[axis], end[axis]) : Math.min(start[axis], end[axis]);
     const control = r2(corridor + (corridor - far) / 3);
-    const first = pins.from ? { x: start.x + na.x * clearance, y: start.y + na.y * clearance } : start;
-    const last = pins.to ? { x: end.x + nb.x * clearance, y: end.y + nb.y * clearance } : end;
-    const spread = pins.from || pins.to ? offset / 2 : 0;
-    const geo = cubicGeometry(start, { ...first, [axis]: r2(control + spread) }, { ...last, [axis]: r2(control - spread) }, end);
+    const geo = cubicGeometry(start, { ...start, [axis]: control }, { ...end, [axis]: control }, end);
     corridors.push(geo);
   }
   // Stacked cards can block the same-side corridors. A different exit side
@@ -664,45 +830,57 @@ export function wireGeom(a, b, offset = 0, obstacles = [], pins = {}) {
   const turns = [];
   const run = Math.hypot(cb.x - ca.x, cb.y - ca.y);
   const reaches = [...new Set([...TURN_REACHES, run * .25, run * .5, run])].filter(v => v > 0);
-  for (const length of reaches) for (const from of pins.from ? [pins.from.side] : sides) for (const to of pins.to ? [pins.to.side] : sides) {
+  for (const length of reaches) for (const from of sides) for (const to of sides) {
     if (from === to) continue;
     const start = edgePoint(a, from), end = edgePoint(b, to);
-    const first = pins.from ? na : normal(a, start), last = pins.to ? nb : normal(b, end);
+    const first = normal(a, start), last = normal(b, end);
     const geo = cubicGeometry(start,
       { x: r2(start.x + first.x * length), y: r2(start.y + first.y * length) },
       { x: r2(end.x + last.x * length), y: r2(end.y + last.y * length) }, end);
     turns.push(geo);
   }
   choose([...corridors, ...turns]);
-  // Fixed pins can face away from the useful corridor. Let each end turn
-  // independently; moving an attachment to another edge is no longer an option.
-  if (bestHits && (pins.from || pins.to)) {
-    const controls = (p, n) => reaches.flatMap(length => [-2, -1, 0, 1, 2].map(turn => ({
-      x: r2(p.x + n.x * length - n.y * length * turn),
-      y: r2(p.y + n.y * length + n.x * length * turn),
-    })));
-    const candidates = [];
-    for (const c1 of controls(direct.p1, na)) for (const c2 of controls(direct.p2, nb)) {
-      candidates.push(cubicGeometry(direct.p1, c1, c2, direct.p2));
-    }
-    choose(candidates);
+  return best;
+}
+
+// A wire being dragged out: leaves its chosen pin along the pin's lead and
+// ends at the cursor. Without a known port, retain the card-edge fallback.
+export function wireGeomToPoint(node, pt, port, shape = node.shape) {
+  const end = { x: r2(pt.x), y: r2(pt.y) };
+  if (!port) {
+    const p1 = cardAnchor(node, shapeOutline(node), rectCenter(node), pt, ANCHOR_PAD);
+    return cubic({ x: r2(p1.x), y: r2(p1.y) }, end);
+  }
+  const p = pinPoint(node, port, shape), n = portNormal(port);
+  const start = { p, q: { x: r2(p.x + n.x * PIN_LEAD), y: r2(p.y + n.y * PIN_LEAD) } };
+  const reach = Math.max(24, Math.hypot(pt.x - start.q.x, pt.y - start.q.y) * .4);
+  const toward = cubic(start.q, end);
+  return leadGeometry(start, { x: r2(start.q.x + n.x * reach), y: r2(start.q.y + n.y * reach) }, toward.c2, { p: end, q: end });
+}
+
+// The port of `node` (from `ports`) on the side facing `toward` — a point or
+// another card's box. Ties keep the earlier port. Use it to choose between
+// equivalent ports (same bus, same name) so a wire leaves the side it heads
+// for; `ports` should already be narrowed to the interchangeable set.
+export function facingPort(rect, ports, toward) {
+  const c = rectCenter(rect);
+  const t = toward.w != null ? rectCenter(toward) : toward;
+  let best = null, bestScore = -Infinity;
+  for (const port of ports) {
+    const p = portPosition(rect, port), n = portNormal(port);
+    const dx = t.x - p.x, dy = t.y - p.y, len = Math.hypot(dx, dy) || 1;
+    const score = (dx * n.x + dy * n.y) / len - Math.hypot(p.x - c.x, p.y - c.y) * 1e-6;
+    if (score > bestScore + 1e-9) { best = port; bestScore = score; }
   }
   return best;
 }
 
-// A wire being dragged out: leaves its chosen pin and ends at the cursor.
-// Without a known port, retain the card-edge fallback.
-export function wireGeomToPoint(node, pt, port) {
-  const p1 = port ? portPosition(node, port) : cardAnchor(node, shapeOutline(node), rectCenter(node), pt, ANCHOR_PAD);
-  const geo = cubic({ x: r2(p1.x), y: r2(p1.y) }, { x: r2(pt.x), y: r2(pt.y) });
-  if (!port) return geo;
-  const normal = portNormal(port), reach = Math.max(24, Math.hypot(pt.x - p1.x, pt.y - p1.y) * .4);
-  return cubicGeometry(geo.p1, { x: r2(p1.x + normal.x * reach), y: r2(p1.y + normal.y * reach) }, geo.c2, geo.p2);
-}
-
+// A point on the wire's curve. A pinned wire's straight leads (s1/s2 mark
+// where they meet the curve) are not part of t's range.
 export function curvePoint(geo, t) {
   const u = 1 - t;
-  const { p1, c1, c2, p2 } = geo;
+  const { c1, c2 } = geo;
+  const p1 = geo.s1 || geo.p1, p2 = geo.s2 || geo.p2;
   return {
     x: r2(u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x),
     y: r2(u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y),
@@ -1155,13 +1333,17 @@ const controlBounds = geo => {
 // Query small pieces of the actual arc rather than its entire control box.
 // Long diagonal/row-wrap curves can have huge mostly empty control boxes.
 // De Casteljau subdivision preserves conservative collision bounds.
+// A soft obstacle (a zone caption) is worth avoiding but never at the price
+// of crossing a card: it weighs a hundredth of one.
+const crossWeight = (found) => [...found].reduce((sum, r) => sum + (r.soft ? .01 : 1), 0);
 function curveCrossings(geo, obstacles, limit) {
   const found = new Set();
+  let weight = 0;
   const check = (part, rectangles) => {
     for (const r of rectangles) {
-      if (!found.has(r) && curveIntersectsRect(part, growRect(r, 8))) found.add(r);
+      if (!found.has(r) && curveIntersectsRect(part, growRect(r, 8))) { found.add(r); weight += r.soft ? .01 : 1; }
       // More hits than the current route cannot improve its score.
-      if (found.size > limit) break;
+      if (weight > limit) break;
     }
   };
   if (typeof obstacles !== 'function') {
@@ -1181,17 +1363,18 @@ function curveCrossings(geo, obstacles, limit) {
     const a = mid(part.p1, part.c1), b = mid(part.c1, part.c2), c = mid(part.c2, part.p2);
     const d = mid(a, b), e = mid(b, c), f = mid(d, e);
     visit({ p1: part.p1, c1: a, c2: d, p2: f }, depth + 1);
-    if (found.size <= limit) visit({ p1: f, c1: e, c2: c, p2: part.p2 }, depth + 1);
+    if (weight <= limit) visit({ p1: f, c1: e, c2: c, p2: part.p2 }, depth + 1);
   };
   visit(geo, 0);
   return [...found];
 }
 const curveLength = geo => {
-  let length = 0, prev = geo.p1;
+  let length = 0, prev = geo.s1 || geo.p1;
   for (let i = 1; i <= 12; i++) {
     const next = curvePoint(geo, i / 12);
     length += Math.hypot(next.x - prev.x, next.y - prev.y); prev = next;
   }
+  for (const [p, s] of [[geo.p1, geo.s1], [geo.p2, geo.s2]]) if (s) length += Math.hypot(s.x - p.x, s.y - p.y);
   return length;
 };
 
@@ -1209,13 +1392,17 @@ export function curveIntersectsRect(geo, rect) {
     const d = mid(a, b), e = mid(b, c), f = mid(d, e);
     return hit([p[0], a, d, f], depth + 1) || hit([f, e, c, p[3]], depth + 1);
   }
-  return hit([geo.p1, geo.c1, geo.c2, geo.p2], 0);
+  const p1 = geo.s1 || geo.p1, p2 = geo.s2 || geo.p2;
+  if (hit([p1, geo.c1, geo.c2, p2], 0)) return true;
+  // A pinned wire's leads are straight runs: a degenerate cubic each.
+  const line = (a, b) => [a, { x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 }, { x: a.x + (b.x - a.x) * 2 / 3, y: a.y + (b.y - a.y) * 2 / 3 }, b];
+  return (!!geo.s1 && hit(line(geo.p1, geo.s1), 0)) || (!!geo.s2 && hit(line(geo.s2, geo.p2), 0));
 }
 
 function curveBounds(geo) {
   const ts = [0, 1];
   for (const axis of ['x', 'y']) {
-    const [p, c, d, q] = [geo.p1, geo.c1, geo.c2, geo.p2].map(v => v[axis]);
+    const [p, c, d, q] = [geo.s1 || geo.p1, geo.c1, geo.c2, geo.s2 || geo.p2].map(v => v[axis]);
     const a = -p + 3 * c - 3 * d + q, b = 2 * (p - 2 * c + d), e = c - p;
     if (Math.abs(a) < 1e-9) {
       if (Math.abs(b) > 1e-9) ts.push(-e / b);
@@ -1224,7 +1411,7 @@ function curveBounds(geo) {
       ts.push((-b - root) / (2 * a), (-b + root) / (2 * a));
     }
   }
-  const ps = ts.filter(t => t >= 0 && t <= 1).map(t => curvePoint(geo, t));
+  const ps = [...ts.filter(t => t >= 0 && t <= 1).map(t => curvePoint(geo, t)), geo.p1, geo.p2];
   const x = Math.min(...ps.map(p => p.x)), y = Math.min(...ps.map(p => p.y));
   return { x, y, w: Math.max(...ps.map(p => p.x)) - x, h: Math.max(...ps.map(p => p.y)) - y };
 }
@@ -1271,8 +1458,8 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
     incident.get(wire.from.node)?.push(wire);
     if (wire.to.node !== wire.from.node) incident.get(wire.to.node)?.push(wire);
   }
-  const ports = new Map(doc.nodes.map(node => [node.id,
-    new Map(displayPart(node, incident.get(node.id)).ports.map(port => [port.id, port]))]));
+  const parts = new Map(doc.nodes.map(node => [node.id, displayPart(node, incident.get(node.id))]));
+  const ports = new Map([...parts].map(([id, part]) => [id, new Map(part.ports.map(port => [port.id, port]))]));
   const pairKey = wire => [wire.from.node, wire.to.node].sort().join(' ');
   const fanExtent = new Map();
   for (const wire of doc.wires || []) {
@@ -1281,7 +1468,22 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
   }
   const cards = [...rects].map(([id, r]) => ({ ...r, id }));
   const notes = (doc.notes || []).map(n => ({ x: n.x, y: n.y, w: NOTE_W, h: noteHeight(n.text) }));
-  const snapshot = new Map([...cards.map(r => [`card:${r.id}`, r]), ...notes.map((r, i) => [`note:${i}`, r])]);
+  // Wires may cross a zone's edge, but not its caption: a zone's header pill
+  // and a swimlane's title text are route obstacles, so no wire is drawn
+  // through their text. A wire label also keeps off a swimlane's whole
+  // title band.
+  const captionPills = (doc.zones || []).map(z => {
+    if (z.kind === 'swimlane') {
+      const w = Math.min(z.w, textUnits(z.label || 'Process') * 7.6 + 24);
+      return { x: z.x + (z.w - w) / 2, y: z.y + 2, w, h: LANE_TITLE_H - 4, soft: true };
+    }
+    const L = zoneLabelLayout(z);
+    return { x: z.x + L.x, y: z.y + L.y, w: L.width, h: L.height, soft: true };
+  });
+  const captions = rectangleIndex((doc.zones || []).map((z, i) => z.kind === 'swimlane'
+    ? { x: z.x, y: z.y, w: z.w, h: LANE_TITLE_H } : captionPills[i]));
+  const snapshot = new Map([...cards.map(r => [`card:${r.id}`, r]), ...notes.map((r, i) => [`note:${i}`, r]),
+    ...captionPills.map((r, i) => [`caption:${i}`, r])]);
   const previous = routeCaches.get(doc), changed = [];
   if (previous) {
     for (const [id, r] of snapshot) if (!sameRect(r, previous.snapshot.get(id))) {
@@ -1290,18 +1492,15 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
     }
     for (const [id, r] of previous.snapshot) if (!snapshot.has(id)) changed.push(r);
   }
-  // Zone caption pills are not route obstacles (wires may cross a zone's
-  // edge), but a wire label parked on one would hide the caption.
-  const captions = rectangleIndex((doc.zones || []).filter(z => z.kind !== 'swimlane').map(z => {
-    const L = zoneLabelLayout(z);
-    return { x: z.x + L.x, y: z.y + L.y, w: L.width, h: L.height };
-  }));
   const cache = new Map();
-  const obstacles = rectangleIndex([...cards, ...notes]), placed = rectangleIndex();
+  const obstacles = rectangleIndex([...cards, ...notes, ...captionPills]), placed = rectangleIndex();
   for (const wire of [...(doc.wires || [])].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
     const a = rects.get(wire.from.node), b = rects.get(wire.to.node);
     if (!a || !b) continue;
-    const pins = { from: ports.get(wire.from.node)?.get(wire.from.port), to: ports.get(wire.to.node)?.get(wire.to.port) };
+    const pins = {
+      from: ports.get(wire.from.node)?.get(wire.from.port), to: ports.get(wire.to.node)?.get(wire.to.port),
+      fromShape: parts.get(wire.from.node)?.shape, toShape: parts.get(wire.to.node)?.shape,
+    };
     const lane = lanes.get(wire.id) || 0;
     const ca = rectCenter(a), cb = rectCenter(b);
     const horizontal = Math.abs(cb.x - ca.x) >= Math.abs(cb.y - ca.y);
@@ -1310,7 +1509,7 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
     const offset = lane * scale;
     const old = previous?.routes.get(wire.id);
     const key = [wire.from.node, wire.to.node, a.x, a.y, a.w, a.h, a.shape || '', b.x, b.y, b.w, b.h, b.shape || '', offset,
-      wire.from.port, pins.from?.side, pins.from?.offset, wire.to.port, pins.to?.side, pins.to?.offset].join('|');
+      wire.from.port, pins.from?.side, pins.from?.offset, pins.fromShape || '', wire.to.port, pins.to?.side, pins.to?.offset, pins.toShape || ''].join('|');
     const reusable = old?.key === key && !changed.some(r => old.queries.some(q => touches(q, r)));
     let entry = old;
     if (!reusable) {

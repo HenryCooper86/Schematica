@@ -133,7 +133,7 @@ export const EXTENDED_EXAMPLES = [
         {"id":"w3","bus":"usb","to":{"node":"camera","port":"usb"},"label":"","arrow":null,"style":null,"flow":null,"from":{"node":"board","port":"usb"}},
         {"id":"w4","bus":"eth","to":{"node":"pc","port":"eth"},"label":"","arrow":null,"style":null,"flow":null,"from":{"node":"board","port":"eth"}},
         {"id":"w5","bus":"flow","to":{"node":"infer","port":"in"},"label":"","arrow":"fwd","style":null,"flow":null,"from":{"node":"capture","port":"e"}},
-        {"id":"w6","bus":"flow","to":{"node":"review","port":"n"},"label":"","arrow":"fwd","style":null,"flow":null,"from":{"node":"infer","port":"out"}},
+        {"id":"w6","bus":"flow","to":{"node":"review","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null,"from":{"node":"infer","port":"out"}},
         {"id":"w7","bus":"flow","from":{"node":"review","port":"s"},"to":{"node":"hold","port":"n"},"label":"yes","arrow":"fwd","style":null,"flow":null},
         {"id":"w8","bus":"flow","from":{"node":"review","port":"w"},"to":{"node":"pass","port":"n"},"label":"no","arrow":"fwd","style":null,"flow":null},
       ],

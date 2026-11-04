@@ -31,6 +31,12 @@ export default {
   'robot-fleet-incident': {
     name: '事件回放：机器人车队（基于日志）',
     title: '机器人车队事件（基于日志）',
+    incident: {
+      title: 'IR-2026-03（虚构教学日志）',
+      blast: '测试频道上的 12 台机器人',
+      phases: { 'Initial access': '初始访问', 'Access': '访问', 'Discovery': '探查', 'Impact': '影响', 'Exfiltration': '数据外泄' },
+      stages: { 'Getting in': '突破入口', 'Taking over the fleet': '接管车队' },
+    },
     nodes: {
       atk: { label: '攻击者' },
       laptop: { label: '运维笔记本' },

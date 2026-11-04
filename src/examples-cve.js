@@ -26,12 +26,12 @@ export const CVE_EXAMPLES = [
         { id: 'w2', bus: 'link', from: { node: 'req', port: 'e' }, to: { node: 'srv', port: 'net' }, label: 'oversized length', arrow: 'fwd', style: null, flow: null },
         { id: 'w3', bus: 'link', from: { node: 'srv', port: 'net' }, to: { node: 'mem', port: 'n' }, label: 'reads past the buffer', arrow: 'fwd', style: null, flow: null },
         { id: 'w4', bus: 'link', from: { node: 'mem', port: 'e' }, to: { node: 'leak', port: 'w' }, label: 'contains', arrow: 'fwd', style: null, flow: null },
-        { id: 'w5', bus: 'link', from: { node: 'leak', port: 'n' }, to: { node: 'atk', port: 'e' }, label: 'returned to the attacker', arrow: 'fwd', style: null, flow: null },
+        { id: 'w5', bus: 'link', from: { node: 'leak', port: 'w' }, to: { node: 'atk', port: 's' }, label: 'returned to the attacker', arrow: 'fwd', style: null, flow: null },
         { id: 'w6', bus: 'link', from: { node: 'vuln', port: 'n' }, to: { node: 'srv', port: 'net' }, label: 'affects', arrow: null, style: 'dashed', flow: null },
       ],
       zones: [
         { id: 'z1', x: 30, y: 90, w: 470, h: 210, label: 'Internet (attacker controlled)', color: '#f87171' },
-        { id: 'z2', x: 600, y: 90, w: 540, h: 510, label: 'TLS service', color: '#38bdf8' },
+        { id: 'z2', x: 600, y: 90, w: 540, h: 550, label: 'TLS service', color: '#38bdf8' },
       ],
       notes: [
         { id: 't1', x: 30, y: 470, text: 'Fix: upgrade to OpenSSL 1.0.1g or later, then revoke and reissue the certificate and rotate every session and password that was live. An illustration of a published CVE, not an assessment of a real system; nothing was run or tested.' },
@@ -99,12 +99,12 @@ export const CVE_EXAMPLES = [
         { id: 'w1', bus: 'link', from: { node: 'atk', port: 'e' }, to: { node: 'lure', port: 'w' }, label: 'crafts', arrow: 'fwd', style: null, flow: null },
         { id: 'w2', bus: 'link', from: { node: 'lure', port: 'e' }, to: { node: 'user', port: 'w' }, label: 'emailed to', arrow: 'fwd', style: null, flow: null },
         { id: 'w3', bus: 'link', from: { node: 'user', port: 's' }, to: { node: 'host', port: 'n' }, label: 'opens the document', arrow: 'fwd', style: null, flow: null },
-        { id: 'w4', bus: 'link', from: { node: 'host', port: 'w' }, to: { node: 'c2', port: 's' }, label: 'fetches the remote template', arrow: 'fwd', style: null, flow: null },
+        { id: 'w4', bus: 'link', from: { node: 'host', port: 'n' }, to: { node: 'c2', port: 'e' }, label: 'fetches the remote template', arrow: 'fwd', style: null, flow: null },
         { id: 'w5', bus: 'link', from: { node: 'host', port: 'e' }, to: { node: 'rce', port: 'w' }, label: 'MSDT runs the payload', arrow: 'fwd', style: null, flow: null },
         { id: 'w6', bus: 'link', from: { node: 'vuln', port: 'e' }, to: { node: 'host', port: 'w' }, label: 'affects', arrow: null, style: 'dashed', flow: null },
       ],
       zones: [
-        { id: 'z1', x: 30, y: 90, w: 600, h: 210, label: 'Internet (attacker controlled)', color: '#f87171' },
+        { id: 'z1', x: 30, y: 90, w: 610, h: 210, label: 'Internet (attacker controlled)', color: '#f87171' },
         { id: 'z2', x: 660, y: 90, w: 580, h: 470, label: 'Corporate host', color: '#38bdf8' },
       ],
       notes: [

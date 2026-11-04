@@ -114,6 +114,12 @@ const PROTECTS = (pins) => ({ trio: true, fields: [f('imax', 'Current rating', {
 
 const p = (id, name, side, offset, bus) => ({ id, name, side, offset, bus });
 const pwr = (side = 'left') => [p('vcc', 'VCC', side, 0.3, 'power'), p('gnd', 'GND', side, 0.7, 'gnd')];
+// Peripherals take every pin on the side that faces their controller: a
+// controller's bus pins are on its right and a peripheral sits to its right,
+// so the peripheral's bus pins are on its left, between its supply pins.
+// Wires are anchored to pins, so a pin facing away would loop around the
+// card. Two bus pins spread the supply pins to the corners.
+const pwrWide = () => [p('vcc', 'VCC', 'left', 0.2, 'power'), p('gnd', 'GND', 'left', 0.8, 'gnd')];
 const part = (kind, category, name, icon, ports, extra = {}) => ({ kind, category, name, icon, ports, ...extra });
 // Four side ports of one bus, for devices that connect on any side.
 const sides = (bus, name) => [
@@ -132,6 +138,9 @@ export const PARTS = {
     p('gpio1', 'GPIO', 'bottom', 0.2, 'gpio'), p('gpio2', 'GPIO', 'bottom', 0.4, 'gpio'),
     p('pwm', 'PWM', 'bottom', 0.6, 'pwm'), p('adc', 'ADC', 'bottom', 0.8, 'adc'),
     p('can', 'CAN', 'top', 0.5, 'can'),
+    // The programming and debug pins (SWD/JTAG), for a debug header or probe.
+    // A bare pin like the debug header's own SWD, so either end judges nothing.
+    p('swd', 'SWD', 'top', 0.2, 'gpio'),
   ], DRAWS),
   sbc: part('sbc', 'compute', 'SoC / SBC', 'M2 3h12v10H2z M4.5 5.5h3v3h-3z M10 5.5h2.5 M10 8h2.5 M4.5 11h7', [
     ...pwr(),
@@ -153,17 +162,17 @@ export const PARTS = {
   ], DRAWS),
   // Sensors
   temp: part('temp', 'sensors', 'Temp sensor', 'M7 2a1.5 1.5 0 0 1 3 0v7a3 3 0 1 1-3 0z M8.5 6v5',
-    [...pwr(), p('i2c', 'I2C', 'right', 0.5, 'i2c')], DRAWS),
+    [...pwr(), p('i2c', 'I2C', 'left', 0.5, 'i2c')], DRAWS),
   imu: part('imu', 'sensors', 'IMU', 'M8 8m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M8 1v3 M8 12v3 M1 8h3 M12 8h3',
-    [...pwr(), p('i2c', 'I2C', 'right', 0.35, 'i2c'), p('spi', 'SPI', 'right', 0.7, 'spi')], DRAWS),
+    [...pwrWide(), p('i2c', 'I2C', 'left', 0.4, 'i2c'), p('spi', 'SPI', 'left', 0.6, 'spi')], DRAWS),
   gps: part('gps', 'sensors', 'GPS', 'M8 15s-5-4.5-5-8a5 5 0 1 1 10 0c0 3.5-5 8-5 8z M8 7m-1.8 0a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0',
-    [...pwr(), p('uart', 'UART', 'right', 0.5, 'uart'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
+    [...pwr(), p('uart', 'UART', 'left', 0.5, 'uart'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
   camera: part('camera', 'sensors', 'Camera', 'M2 5h3l1.5-2h3L11 5h3v8H2z M8 9m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0',
-    [...pwr(), p('i2c', 'CTRL', 'right', 0.3, 'i2c'), p('spi', 'DATA', 'right', 0.7, 'spi')], DRAWS),
+    [...pwrWide(), p('i2c', 'CTRL', 'left', 0.4, 'i2c'), p('spi', 'DATA', 'left', 0.6, 'spi')], DRAWS),
   adcin: part('adcin', 'sensors', 'Analog input', 'M2 11c2-6 4-6 6 0 M8 11h2V8h2V5h2',
-    [...pwr(), p('out', 'OUT', 'right', 0.5, 'adc')], DRAWS),
+    [...pwr(), p('out', 'OUT', 'left', 0.5, 'adc')], DRAWS),
   sensor: part('sensor', 'sensors', 'Sensor', 'M8 8m-1.2 0a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M4.5 4.5a5 5 0 0 0 0 7 M11.5 4.5a5 5 0 0 1 0 7',
-    [...pwr(), p('i2c', 'I2C', 'right', 0.35, 'i2c'), p('int', 'INT', 'right', 0.7, 'gpio')], DRAWS),
+    [...pwrWide(), p('i2c', 'I2C', 'left', 0.4, 'i2c'), p('int', 'INT', 'left', 0.6, 'gpio')], DRAWS),
   // Actuators (power on top, control on the left)
   motor: part('motor', 'actuators', 'Motor + driver', 'M2 6h3V4h6v8H5v-2H2z M11 6h3v4h-3 M6.5 6.5v3 M8.5 6.5v3',
     [...pwr('top'), p('pwm', 'PWM', 'left', 0.5, 'pwm')], DRAWS),
@@ -188,15 +197,24 @@ export const PARTS = {
     [p('in', 'USB IN', 'left', 0.5, 'usb'), p('out', 'OUT', 'right', 0.35, 'power'), p('gnd', 'GND', 'right', 0.7, 'gnd'), p('bat', 'BAT', 'bottom', 0.5, 'power')], { passes: ['out', 'bat'] }),
   solar: part('solar', 'power', 'Solar panel', 'M2 4h12l-2 8H4z M5.5 4l-1 8 M10.5 4l1 8 M2.7 8h10.6',
     [p('out', 'OUT', 'right', 0.5, 'power')], SUPPLIES),
+  // Net symbols: a rail label and a ground symbol stand for a whole net, so
+  // every part can be wired to a symbol beside it instead of a long wire
+  // across the board to the supply. Rail labels with the same name are one
+  // rail in the power budget (power.js); `net` marks them as neither supply
+  // nor load, and they are drawings, not bill-of-materials lines.
+  railsym: part('railsym', 'power', 'Rail label', 'M3 4h10 M8 4v10 M5.5 1.5h5',
+    [p('net', 'NET', 'bottom', 0.5, 'power')], { net: true, defaultLabel: '3V3' }),
+  gndsym: part('gndsym', 'power', 'Ground symbol', 'M8 2v6 M3 8h10 M5 10.5h6 M7 13h2',
+    [p('net', 'GND', 'top', 0.5, 'gnd')], { net: true, defaultLabel: 'GND' }),
   jack: part('jack', 'power', 'Power jack', 'M2 5h8v6H2z M10 6h4 M10 10h4 M4 5V3',
     [p('out', 'OUT', 'right', 0.35, 'power'), p('gnd', 'GND', 'right', 0.7, 'gnd')], SUPPLIES),
   // Connectivity
   wifi: part('wifi', 'connectivity', 'WiFi / BLE', 'M1.5 6a9 9 0 0 1 13 0 M4 8.8a5.5 5.5 0 0 1 8 0 M6.5 11.5a2.5 2.5 0 0 1 3 0 M8 14h.01',
-    [...pwr(), p('uart', 'UART', 'right', 0.3, 'uart'), p('spi', 'SPI', 'right', 0.6, 'spi'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
+    [...pwrWide(), p('uart', 'UART', 'left', 0.4, 'uart'), p('spi', 'SPI', 'left', 0.6, 'spi'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
   lora: part('lora', 'connectivity', 'LoRa', 'M8 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0 M5 5a4.5 4.5 0 0 0 0 6 M11 5a4.5 4.5 0 0 1 0 6 M3 3a8 8 0 0 0 0 10 M13 3a8 8 0 0 1 0 10',
-    [...pwr(), p('spi', 'SPI', 'right', 0.5, 'spi'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
+    [...pwr(), p('spi', 'SPI', 'left', 0.5, 'spi'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
   cellular: part('cellular', 'connectivity', 'Cellular', 'M2 13v-3 M5.5 13V7 M9 13V4 M12.5 13V1.5',
-    [...pwr(), p('uart', 'UART', 'right', 0.5, 'uart'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
+    [...pwr(), p('uart', 'UART', 'left', 0.5, 'uart'), p('ant', 'ANT', 'top', 0.5, 'rf')], DRAWS),
   ethphy: part('ethphy', 'connectivity', 'Ethernet PHY', 'M3 3h10v7H3z M5 10v3 M11 10v3 M5.5 5.5v2 M8 5.5v2 M10.5 5.5v2',
     [...pwr(), p('eth', 'ETH', 'right', 0.5, 'eth'), p('mii', 'MII', 'bottom', 0.5, 'gpio')], DRAWS),
   // VBUS is a supply pin, not a consumption one: a USB socket is the commonest
@@ -208,19 +226,27 @@ export const PARTS = {
     { trio: true, fields: [LIMIT_FIELD], feeds: ['vbus'] }),
   cantrx: part('cantrx', 'connectivity', 'CAN transceiver', 'M1 8h14 M4 8V5h3v3 M9 8v3h3V8',
     [...pwr('top'), p('mcu', 'TX/RX', 'left', 0.5, 'can'), p('bus', 'BUS', 'right', 0.5, 'can')], DRAWS),
+  // Two supplies, one per logic level: VCCA for the A side, VCCB for the B
+  // side. The data pins are bare pins, so an I2C, UART or GPIO line can pass
+  // through without a bus mismatch.
+  levelshift: part('levelshift', 'connectivity', 'Level shifter', 'M5 13V3 M2.5 5.5 5 3l2.5 2.5 M11 3v10 M8.5 10.5 11 13l2.5-2.5',
+    [p('vcc', 'VCCA', 'top', 0.3, 'power'), p('vccb', 'VCCB', 'top', 0.7, 'power'), p('gnd', 'GND', 'bottom', 0.5, 'gnd'),
+      p('a', 'A', 'left', 0.5, 'gpio'), p('b', 'B', 'right', 0.5, 'gpio')], DRAWS),
+  usbuart: part('usbuart', 'connectivity', 'USB-UART bridge', 'M2 5h12v6H2z M4.5 8h2 M9.5 8h2 M5 3v2 M11 11v2',
+    [...pwr('top'), p('usb', 'USB', 'left', 0.5, 'usb'), p('uart', 'UART', 'right', 0.5, 'uart')], DRAWS),
   antenna: part('antenna', 'connectivity', 'RF antenna', 'M8 15V6 M3 2a7 7 0 0 1 10 0 M5.3 4.2a4 4 0 0 1 5.4 0 M8 6m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
     [p('feed', 'FEED', 'bottom', 0.5, 'rf')]),
   // Robotics
   stepper: part('stepper', 'robotics', 'Stepper + driver', 'M8 8m-5.5 0a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0 M8 8m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0 M8 2.5v2 M8 11.5v2 M2.5 8h2 M11.5 8h2 M4.1 4.1l1.4 1.4 M10.5 10.5l1.4 1.4 M11.9 4.1l-1.4 1.4 M5.5 10.5l-1.4 1.4',
     [...pwr('top'), p('step', 'STEP', 'left', 0.35, 'gpio'), p('dir', 'DIR', 'left', 0.7, 'gpio')], DRAWS),
   encoder: part('encoder', 'robotics', 'Encoder', 'M8 8m-5.5 0a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0 M8 2.5v2.5 M8 11v2.5 M2.5 8h2.5 M11 8h2.5 M8 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
-    [...pwr(), p('a', 'A', 'right', 0.35, 'gpio'), p('b', 'B', 'right', 0.7, 'gpio')], DRAWS),
+    [...pwrWide(), p('a', 'A', 'left', 0.4, 'gpio'), p('b', 'B', 'left', 0.6, 'gpio')], DRAWS),
   lidar: part('lidar', 'robotics', 'LiDAR', 'M8 8m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M8 8 14 4 M10 2.5a6 6 0 0 1 3.5 3 M8 8 2 12 M4.5 13.5a6 6 0 0 1-2.4-3.7',
-    [...pwr(), p('uart', 'UART', 'right', 0.5, 'uart')], DRAWS),
+    [...pwr(), p('uart', 'UART', 'left', 0.5, 'uart')], DRAWS),
   ultrasonic: part('ultrasonic', 'robotics', 'Ultrasonic', 'M5 8m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M11 8m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M2 3h12v10H2z',
-    [...pwr(), p('trig', 'TRIG', 'right', 0.35, 'gpio'), p('echo', 'ECHO', 'right', 0.7, 'gpio')], DRAWS),
+    [...pwrWide(), p('trig', 'TRIG', 'left', 0.4, 'gpio'), p('echo', 'ECHO', 'left', 0.6, 'gpio')], DRAWS),
   tof: part('tof', 'robotics', 'ToF sensor', 'M3 5h4v6H3z M7 8h6 M10.5 5.5 13 8l-2.5 2.5',
-    [...pwr(), p('i2c', 'I2C', 'right', 0.5, 'i2c')], DRAWS),
+    [...pwr(), p('i2c', 'I2C', 'left', 0.5, 'i2c')], DRAWS),
   limitswitch: part('limitswitch', 'robotics', 'Limit switch', 'M2 11h12 M4 11 10 5 M10.5 4.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0 M4 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
     [p('out', 'OUT', 'right', 0.5, 'gpio')]),
   // Robot compute and perception (vendor kits such as D-Robotics RDK boards
@@ -236,9 +262,9 @@ export const PARTS = {
   ], DRAWS),
   // Powered over the ribbon / cable, so no supply pins.
   mipicam: part('mipicam', 'robotics', 'MIPI camera', 'M2 5h3l1.5-2h3L11 5h3v7H2z M8 8.5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M6 12v2.5 M10 12v2.5',
-    [p('csi', 'CSI', 'right', 0.35, 'mipi'), p('i2c', 'CTRL', 'right', 0.7, 'i2c')]),
+    [p('csi', 'CSI', 'left', 0.35, 'mipi'), p('i2c', 'CTRL', 'left', 0.7, 'i2c')]),
   depthcam: part('depthcam', 'robotics', 'Depth camera', 'M1.5 4h13v8h-13z M5 8m-1.8 0a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0 M11 8m-1.8 0a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0 M8 6v4',
-    [p('usb', 'USB', 'right', 0.35, 'usb'), p('csi', 'CSI', 'right', 0.7, 'mipi')]),
+    [p('usb', 'USB', 'left', 0.35, 'usb'), p('csi', 'CSI', 'left', 0.7, 'mipi')]),
   servobus: part('servobus', 'robotics', 'Serial servo', 'M2 6h8v5H2z M6 6V4a1.5 1.5 0 0 1 3 0v2 M10 8.5h4 M12 7v3',
     [...pwr('top'), p('bus', 'BUS', 'left', 0.5, 'rs485')], DRAWS),
   motorctl: part('motorctl', 'robotics', 'Motor controller', 'M2 4h9v8H2z M4 6.5h5 M4 9.5h3 M11 6h3 M11 10h3 M6.5 12v2',
@@ -254,8 +280,10 @@ export const PARTS = {
     [p('can', 'CAN', 'right', 0.5, 'can')]),
   lin: part('lin', 'automotive', 'LIN transceiver', 'M1 8h5 M10 8h5 M6 5h4v6H6z',
     [...pwr('top'), p('mcu', 'UART', 'left', 0.5, 'uart'), p('bus', 'LIN', 'right', 0.5, 'gpio')], DRAWS),
+  // The bridge switches its supply onto the motor: OUT heads the motor's
+  // rail and the motor current is drawn through VCC, like a regulator's.
   hbridge: part('hbridge', 'automotive', 'H-bridge', 'M4 3v10 M12 3v10 M4 8h8 M2 5h2 M2 11h2 M12 5h2 M12 11h2',
-    [...pwr('top'), p('in1', 'IN1', 'left', 0.35, 'pwm'), p('in2', 'IN2', 'left', 0.7, 'pwm'), p('out', 'OUT', 'right', 0.5, 'power')], DRAWS),
+    [...pwr('top'), p('in1', 'IN1', 'left', 0.35, 'pwm'), p('in2', 'IN2', 'left', 0.7, 'pwm'), p('out', 'OUT', 'right', 0.5, 'power')], REGULATES),
   wheelspeed: part('wheelspeed', 'automotive', 'Wheel speed', 'M6 8m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M6 8m-1.2 0a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M11 8h1l1-2 1 4 1-2',
     [...pwr(), p('out', 'OUT', 'right', 0.5, 'adc')], DRAWS),
   // ADAS / vehicle compute and networks (Horizon Journey SoCs and Mono /
@@ -474,17 +502,17 @@ export const PARTS = {
     sides('link', 'LINK'), { figure: 'tile', defaultLabel: 'Joomla application', fields: [VERSION] }),
   // Storage / Misc
   eeprom: part('eeprom', 'misc', 'EEPROM / Flash', 'M4 3h8v10H4z M4 6h8 M4 9h8 M2 5h2 M2 8h2 M2 11h2 M12 5h2 M12 8h2 M12 11h2',
-    [...pwr(), p('spi', 'SPI', 'right', 0.35, 'spi'), p('i2c', 'I2C', 'right', 0.7, 'i2c')], DRAWS),
+    [...pwrWide(), p('spi', 'SPI', 'left', 0.4, 'spi'), p('i2c', 'I2C', 'left', 0.6, 'i2c')], DRAWS),
   sdcard: part('sdcard', 'misc', 'SD card', 'M4 2h6l3 3v9H4z M6 4v2 M8 4v2 M10 4v2',
-    [...pwr(), p('spi', 'SPI', 'right', 0.5, 'spi')], DRAWS),
+    [...pwr(), p('spi', 'SPI', 'left', 0.5, 'spi')], DRAWS),
   rtc: part('rtc', 'misc', 'RTC', 'M8 8m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M8 4.5V8l2.5 1.5',
-    [...pwr(), p('i2c', 'I2C', 'right', 0.5, 'i2c')], DRAWS),
+    [...pwr(), p('i2c', 'I2C', 'left', 0.5, 'i2c')], DRAWS),
   crystal: part('crystal', 'misc', 'Crystal', 'M5 4h6v8H5z M3 6v4 M1 8h2 M13 6v4 M13 8h2',
     [p('osc', 'OSC', 'right', 0.5, 'gpio')]),
   debug: part('debug', 'misc', 'Debug header', 'M3 4h10v8H3z M5.5 6.5h.01 M8 6.5h.01 M10.5 6.5h.01 M5.5 9.5h.01 M8 9.5h.01 M10.5 9.5h.01',
     [p('swd', 'SWD', 'right', 0.35, 'gpio'), p('uart', 'UART', 'right', 0.7, 'uart')]),
   ic: part('ic', 'misc', 'Generic IC', 'M5 3h6v10H5z M3 5h2 M3 8h2 M3 11h2 M11 5h2 M11 8h2 M11 11h2 M7 3a1 1 0 0 0 2 0',
-    [...pwr(), p('io1', 'IO', 'right', 0.35, 'gpio'), p('io2', 'IO', 'right', 0.7, 'gpio')], DRAWS),
+    [...pwrWide(), p('io1', 'IO', 'left', 0.4, 'gpio'), p('io2', 'IO', 'left', 0.6, 'gpio')], DRAWS),
   header: part('header', 'misc', 'Pin header', 'M2 6h12v4H2z M4.5 8h.01 M7 8h.01 M9.5 8h.01 M12 8h.01',
     [p('p1', 'P1', 'left', 0.5, 'gpio'), p('p2', 'P2', 'right', 0.5, 'gpio')]),
   testpoint: part('testpoint', 'misc', 'Test point', 'M8 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0 M8 8m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0 M8 1v2.5 M8 12.5V15',

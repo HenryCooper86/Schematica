@@ -1,12 +1,20 @@
 // Simplified Chinese overlays for the incident-replay example boards. Only
 // text translates: card labels, zone labels, note text, journey labels and
-// captions, and the word-like wire (action) labels. Ids, geometry, fields,
-// timestamps and the incident timeline never appear here; the guided-stop
-// captions are translated in src/example-stories.js.
+// captions, the word-like wire (action) labels, and the replay dock's words
+// (`incident`: title, reach note, and the phase and stage names, keyed by
+// their English names). Ids, geometry, fields, timestamps and the logged
+// events themselves (commands, evidence, actors, actions) never appear here;
+// the guided-stop captions are translated in src/example-stories.js.
 export default {
   'cloud-key-incident': {
     name: '事件回放：云数据泄露（基于日志）',
     title: '云数据泄露（基于日志）',
+    incident: {
+      title: 'IR-2026-07（虚构教学日志）',
+      blast: '一个客户导出数据桶，18 万条记录',
+      phases: { 'Initial access': '初始访问', 'Access': '访问', 'Discovery': '探查', 'Exfiltration': '数据外泄', 'Defense evasion': '防御规避' },
+      stages: { 'Getting in': '突破入口', 'Taking the data': '窃取数据' },
+    },
     nodes: {
       atk: { label: '攻击者' },
       repo: { label: '公共代码仓库' },
@@ -34,6 +42,12 @@ export default {
   'plant-intrusion-incident': {
     name: '事件回放：工厂入侵（基于日志）',
     title: '工厂入侵（基于日志）',
+    incident: {
+      title: 'IR-2026-09（虚构教学日志）',
+      blast: '一条灌装线，已保持在安全状态',
+      phases: { 'Initial access': '初始访问', 'Pivot to OT': '向 OT 横向移动', 'Discovery': '探查', 'Impact': '影响' },
+      stages: { 'Into IT': '进入 IT 网络', 'Into OT': '进入 OT 网络' },
+    },
     nodes: {
       atk: { label: '攻击者' },
       ws: { label: '工程师工作站' },

@@ -19,10 +19,19 @@ const validSizes = (zone) => {
     && sizes.every((s) => typeof s === 'number' && Number.isFinite(s) && s > 0);
 };
 
+// Shares that already sum to one (to within a hundred-thousandth, the most
+// rounding to six places can leave) come back exactly as given, so sizes
+// the editor stored load back bit for bit and a reload never looks like an
+// edit. Anything else is scaled to sum to one.
 const normalize = (sizes) => {
   const total = sizes.reduce((a, b) => a + b, 0);
+  if (Math.abs(total - 1) < 1e-5) return [...sizes];
   return sizes.map((s) => s / total);
 };
+
+// What every editing helper hands back for storage: six decimal places
+// (a millionth of a lane is far below a pixel), summing to one.
+const stored = (shares) => normalize(normalize(shares).map((s) => Math.round(s * 1e6) / 1e6));
 
 const equal = (n) => Array.from({ length: n }, () => 1 / n);
 
@@ -67,7 +76,7 @@ export function moveLaneDivider(zone, index, p) {
   const next = [...shares];
   next[index] = first / total;
   next[index + 1] = (pair - first) / total;
-  return next;
+  return stored(next);
 }
 
 // Shares after appending a lane: the newcomer takes an equal share and the
@@ -76,7 +85,7 @@ export function moveLaneDivider(zone, index, p) {
 export function laneSizesWithLane(zone) {
   if (!validSizes(zone)) return undefined;
   const n = count(zone) + 1;
-  return [...laneShares(zone).map((s) => s * (n - 1) / n), 1 / n];
+  return stored([...laneShares(zone).map((s) => s * (n - 1) / n), 1 / n]);
 }
 
 // Shares after removing lane `index`: the rest absorb its share in
@@ -84,21 +93,38 @@ export function laneSizesWithLane(zone) {
 export function laneSizesWithoutLane(zone, index) {
   if (!validSizes(zone)) return undefined;
   const rest = laneShares(zone).filter((_, i) => i !== index);
-  return rest.length ? normalize(rest) : undefined;
+  return rest.length ? stored(rest.map((s) => s / rest.reduce((a, b) => a + b, 0))) : undefined;
 }
 
 // Shares after setting lane `index` to `share` of the body (0..1): the
-// other lanes keep their proportions within what is left, and none of
-// them drops below LANE_MIN_SIZE.
+// lane gets exactly that share (kept between the minimum and what the other
+// lanes' minimums leave), and the other lanes split the rest in their
+// current proportions. A lane the split would push below LANE_MIN_SIZE is
+// held at the minimum and the remainder is shared among the others, so the
+// shares always sum to one and the typed value is the one shown.
 export function laneSizesWithShare(zone, index, share) {
   const shares = laneShares(zone);
   if (index < 0 || index >= shares.length || shares.length < 2) return shares;
   const total = body(zone).size;
-  const minShare = total ? LANE_MIN_SIZE / total : 0;
+  const minShare = total ? Math.min(LANE_MIN_SIZE / total, 1 / shares.length) : 0;
   const others = shares.length - 1;
   const own = Math.min(Math.max(share, minShare), 1 - others * minShare);
   if (!(own > 0) || own >= 1) return shares;
-  const restNow = shares.reduce((a, s, i) => (i === index ? a : a + s), 0);
-  const restNext = 1 - own;
-  return shares.map((s, i) => (i === index ? own : Math.max(minShare, (s / restNow) * restNext)));
+  const next = shares.map((s, i) => (i === index ? own : null));
+  let free = shares.map((_, i) => i).filter((i) => i !== index);
+  let left = 1 - own;
+  // Water-fill: hand out the remainder by proportion, pin any lane that
+  // falls under the minimum, and repeat for the lanes still free.
+  while (free.length) {
+    const weight = free.reduce((a, i) => a + shares[i], 0);
+    const low = free.filter((i) => (shares[i] / weight) * left < minShare);
+    if (!low.length) {
+      for (const i of free) next[i] = (shares[i] / weight) * left;
+      break;
+    }
+    for (const i of low) next[i] = minShare;
+    left -= low.length * minShare;
+    free = free.filter((i) => !low.includes(i));
+  }
+  return stored(next);
 }

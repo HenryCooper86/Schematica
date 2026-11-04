@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXAMPLES, localizedExample, EXAMPLE_OVERLAYS_ZH } from '../src/examples.js';
 import { serialize, deserialize } from '../src/serialize.js';
+import { conditionFor } from '../src/incident-data.js';
 
 const CJK = /[一-鿿]/;
 const byId = (id) => EXAMPLES.find((e) => e.id === id);
@@ -106,7 +107,7 @@ for (const [id, overlay] of Object.entries(EXAMPLE_OVERLAYS_ZH)) {
       assert.ok(stepIds.has(jid), `${id}.journey.${jid} is not on the board`);
       for (const k of Object.keys(o)) assert.ok(['label', 'caption'].includes(k), `${id}.journey.${jid}.${k} is not translatable`);
     }
-    for (const k of Object.keys(overlay)) assert.ok(['name', 'title', 'nodes', 'zones', 'notes', 'journey', 'wires'].includes(k), `${id}.${k} is not an overlay field`);
+    for (const k of Object.keys(overlay)) assert.ok(['name', 'title', 'nodes', 'zones', 'notes', 'journey', 'wires', 'incident'].includes(k), `${id}.${k} is not an overlay field`);
     // Applying it reaches every translated field.
     const zh = localizedExample(ex, 'zh');
     assert.equal(zh.name, overlay.name);
@@ -167,5 +168,40 @@ test('guided examples keep stable stops and translate every stop caption', () =>
       for (const stop of zh.doc.journey[i].stops) assert.match(stop.caption,CJK);
     }
     assert.deepEqual(deserialize(serialize(zh.doc)).doc,zh.doc);
+  }
+});
+
+// An incident board reads in one language: the replay dock's phase and stage
+// names, its title and its reach note come from the overlay, and agree with
+// the journey's "阶段：…" labels. Commands, evidence and actions stay as logged.
+test('incident replays translate phase and stage names, title and reach note, and keep every condition', () => {
+  const incidents = EXAMPLES.filter((e) => e.doc.incident);
+  assert.ok(incidents.length >= 3);
+  for (const ex of incidents) {
+    const zh = localizedExample(ex, 'zh').doc.incident;
+    const en = ex.doc.incident;
+    const o = EXAMPLE_OVERLAYS_ZH[ex.id].incident;
+    for (const k of Object.keys(o)) assert.ok(['title', 'blast', 'phases', 'stages'].includes(k), `${ex.id}.incident.${k} is not translatable`);
+    for (const k of Object.keys(o.phases || {})) assert.ok(en.phases.some((p) => p.name === k), `${ex.id} has no phase "${k}"`);
+    for (const k of Object.keys(o.stages || {})) assert.ok(en.stages.some((st) => st.name === k), `${ex.id} has no stage "${k}"`);
+    assert.match(zh.title, CJK, `${ex.id} title`);
+    assert.match(zh.blast, CJK, `${ex.id} reach note`);
+    for (const p of zh.phases) assert.match(p.name, CJK, `${ex.id} phase ${p.name}`);
+    for (const st of zh.stages) assert.match(st.name, CJK, `${ex.id} stage ${st.name}`);
+    const phases = new Set(zh.phases.map((p) => p.name)), stages = new Set(zh.stages.map((st) => st.name));
+    assert.equal(zh.events.length, en.events.length);
+    zh.events.forEach((e, i) => {
+      assert.ok(phases.has(e.phase), `${ex.id} event ${i} phase ${e.phase} is a listed phase`);
+      assert.ok(!e.stage || stages.has(e.stage), `${ex.id} event ${i} stage ${e.stage} is a listed stage`);
+      assert.equal(conditionFor(e), conditionFor(en.events[i]), `${ex.id} event ${i} keeps its condition`);
+      assert.equal(e.command, en.events[i].command, 'commands stay as logged');
+      assert.equal(e.ts, en.events[i].ts);
+    });
+    const zhJourney = localizedExample(ex, 'zh').doc.journey.map((j) => j.label).join(' ');
+    for (const p of zh.phases) assert.ok(zhJourney.includes(p.name), `${ex.id} phase ${p.name} matches the journey`);
+    assert.deepEqual(ex.doc.incident, en, 'the English source is untouched');
+    const { doc, warnings } = deserialize(serialize(localizedExample(ex, 'zh').doc));
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(doc.incident, zh);
   }
 });

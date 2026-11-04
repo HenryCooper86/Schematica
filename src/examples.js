@@ -8,6 +8,7 @@ import { INCIDENT_EXAMPLES } from './examples-incidents.js';
 import { TOPOLOGY_EXAMPLES } from './examples-topology.js';
 import { RDK_EXAMPLES } from './rdk/examples.js';
 import EXAMPLE_OVERLAYS_ZH from './i18n/examples.zh.js';
+import { conditionFor } from './incident-data.js';
 export { EXAMPLE_OVERLAYS_ZH };
 
 // Built-in example boards. Every document must round-trip through
@@ -15,7 +16,7 @@ export { EXAMPLE_OVERLAYS_ZH };
 // so every node kind, port id, bus, and journey step here is guaranteed valid.
 
 // Menu headings, in display order; every example names one as its `group`.
-export const EXAMPLE_GROUPS = ['Embedded', 'Vehicle', 'Security'];
+export const EXAMPLE_GROUPS = ['Embedded', 'Vehicle', 'Network', 'Security'];
 
 export const EXAMPLES = [
   {
@@ -26,10 +27,10 @@ export const EXAMPLES = [
       schema: 4,
       title: 'Weather Station',
       nodes: [
-        { id: 'n1', kind: 'solar', x: 80, y: 136, label: 'Solar panel', sublabel: '6V 2W', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
-        { id: 'n2', kind: 'charger', x: 80, y: 272, label: 'Charger', sublabel: 'TP4056', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
-        { id: 'n3', kind: 'battery', x: 80, y: 408, label: 'Battery', sublabel: 'LiPo 3.7V', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { capacity: '2000mAh' } },
-        { id: 'n4', kind: 'regulator', x: 304, y: 272, label: 'Regulator', sublabel: '3.3V LDO', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { imax: '600mA' } },
+        { id: 'n1', kind: 'solar', x: 64, y: 272, label: 'Solar panel', sublabel: '6V 2W', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
+        { id: 'n2', kind: 'charger', x: 208, y: 272, label: 'Charger', sublabel: 'TP4056', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
+        { id: 'n3', kind: 'battery', x: 88, y: 408, label: 'Battery', sublabel: 'LiPo 3.7V', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { capacity: '2000mAh' } },
+        { id: 'n4', kind: 'regulator', x: 352, y: 272, label: 'Regulator', sublabel: '3.3V LDO', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { imax: '600mA' } },
         { id: 'n5', kind: 'mcu', x: 528, y: 265.75, label: 'MCU', sublabel: 'ESP32-S3', color: null, addr: '', rail: '3.3V', notes: 'Deep sleep between readings; wake every 10 min.', status: 'production', flags: [], fields: { ityp: '100mA', ipeak: '355mA' } },
         { id: 'n6', kind: 'temp', x: 800, y: 123.5, label: 'Temp sensor', sublabel: 'BME280', color: null, addr: '0x76', rail: '3.3V', notes: '', status: 'production', flags: [], fields: { ityp: '3.6uA', ipeak: '0.72mA' } },
         { id: 'n7', kind: 'adcin', x: 800, y: 272, label: 'Soil probe', sublabel: 'capacitive', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
@@ -46,7 +47,7 @@ export const EXAMPLES = [
         { id: 'w8', bus: 'spi', from: { node: 'n5', port: 'spi' }, to: { node: 'n8', port: 'spi' }, label: '', arrow: null, style: null, flow: null },
       ],
       zones: [
-        { id: 'z1', x: 48, y: 104, w: 384, h: 424, label: 'Power', color: '#f87171' },
+        { id: 'z1', x: 40, y: 240, w: 432, h: 288, label: 'Power', color: '#f87171' },
         { id: 'z2', x: 768, y: 96, w: 168, h: 296, label: 'Sensor pod', color: '#22d3ee' },
       ],
       notes: [
@@ -78,7 +79,7 @@ export const EXAMPLES = [
       nodes: [
         { id: 'n1', kind: 'battery', x: 77, y: 295.8, label: 'Battery', sublabel: 'LiPo 4S', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n2', kind: 'regulator', x: 306, y: 295.8, label: 'BEC', sublabel: '5V 3A', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { imax: '3A' } },
-        { id: 'n3', kind: 'mcu', x: 528, y: 360, label: 'Flight controller', sublabel: 'STM32F405', color: null, addr: '', rail: '3.3V', notes: 'Loop timing is safety critical - do not block the PID task.', status: 'tested', flags: ['safety'], fields: { ityp: '87mA' } },
+        { id: 'n3', kind: 'mcu', x: 528, y: 360, label: 'Flight controller', sublabel: 'STM32F405', color: null, addr: '', rail: '5V', notes: 'Loop timing is safety critical - do not block the PID task.', status: 'tested', flags: ['safety'], fields: { ityp: '87mA' } },
         { id: 'n4', kind: 'imu', x: 797, y: 135.8, label: 'IMU', sublabel: 'MPU-6050', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { ityp: '3.8mA' } },
         { id: 'n5', kind: 'gps', x: 797, y: 255.8, label: 'GPS', sublabel: 'NEO-M8N', color: null, addr: '', rail: '', notes: '', status: null, flags: [], fields: { ityp: '23mA', ipeak: '67mA' } },
         { id: 'n6', kind: 'motor', x: 799.4, y: 404.8, label: 'Motor + driver', sublabel: 'ESC 30A', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
@@ -340,9 +341,9 @@ export const EXAMPLES = [
         { id: 'n1', kind: 'vbat', x: 55, y: 111.8, label: 'Vehicle battery', sublabel: '12V lead-acid', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n2', kind: 'fusebox', x: 71, y: 260.8, label: 'Fuse box', sublabel: 'engine bay', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n3', kind: 'wheelspeed', x: 66, y: 423.8, label: 'Wheel speed', sublabel: 'front-left', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
-        { id: 'n4', kind: 'mcu', x: 328, y: 106.3, label: 'Body ECU', sublabel: 'STM32F1', color: null, addr: 'CAN ID 0x2A0', rail: '5V', notes: '', status: 'production', flags: [] },
+        { id: 'n4', kind: 'mcu', x: 328, y: 106.3, label: 'Body ECU', sublabel: 'STM32F1', color: null, addr: 'CAN ID 0x2A0', rail: '12V', notes: '', status: 'production', flags: [] },
         { id: 'n5', kind: 'hbridge', x: 318, y: 282.3, label: 'H-bridge', sublabel: 'BTS7960', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
-        { id: 'n6', kind: 'mcu', x: 328, y: 426.3, label: 'Gateway ECU', sublabel: 'STM32F4', color: null, addr: 'CAN ID 0x7DF', rail: '5V', notes: '', status: 'tested', flags: [] },
+        { id: 'n6', kind: 'mcu', x: 328, y: 426.3, label: 'Gateway ECU', sublabel: 'STM32F4', color: null, addr: 'CAN ID 0x7DF', rail: '12V', notes: '', status: 'tested', flags: [] },
         { id: 'n7', kind: 'cantrx', x: 567, y: 127.8, label: 'CAN transceiver', sublabel: 'TJA1050', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n8', kind: 'cantrx', x: 567, y: 439.8, label: 'CAN transceiver', sublabel: 'TJA1050', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n9', kind: 'motor', x: 823, y: 284.8, label: 'Wiper motor', sublabel: '12V DC', color: null, addr: '', rail: '', notes: '', status: null, flags: ['power'] },
@@ -402,8 +403,8 @@ export const EXAMPLES = [
         { id: 'n2', kind: 'database', x: 333, y: 153.8, label: 'Release DB', sublabel: 'versions', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n3', kind: 'cloud', x: 623, y: 147.5, label: 'Update broker', sublabel: 'MQTT', color: null, addr: 'mqtts://updates:8883', rail: '', notes: '', status: 'production', flags: [] },
         { id: 'n4', kind: 'gateway', x: 622.2, y: 303.8, label: 'Edge gateway', sublabel: 'site LAN', color: null, addr: '', rail: '', notes: '', status: 'tested', flags: [] },
-        { id: 'n5', kind: 'wifi', x: 258, y: 448, label: 'WiFi radio', sublabel: 'ESP32 NIC', color: null, addr: '', rail: '3.3V', notes: '', status: null, flags: [] },
-        { id: 'n6', kind: 'mcu', x: 588, y: 447.5, label: 'Device MCU', sublabel: 'STM32F4', color: null, addr: '', rail: '3.3V', notes: 'Verifies the image signature before flashing.', status: 'production', flags: [] },
+        { id: 'n5', kind: 'wifi', x: 588, y: 448, label: 'WiFi radio', sublabel: 'ESP32 NIC', color: null, addr: '', rail: '3.3V', notes: '', status: null, flags: [] },
+        { id: 'n6', kind: 'mcu', x: 258, y: 447.5, label: 'Device MCU', sublabel: 'STM32F4', color: null, addr: '', rail: '3.3V', notes: 'Verifies the image signature before flashing.', status: 'production', flags: [] },
         { id: 'n7', kind: 'ic', x: 813, y: 453.8, label: 'SPI flash', sublabel: 'W25Q128', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
       ],
       wires: [
@@ -702,15 +703,16 @@ export const EXAMPLES = [
         { id: 'c2', kind: 'apigateway', x: 400, y: 80, label: 'Update API', sublabel: 'mTLS', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [], fields: { ip: '10.9.0.4' } },
         { id: 'c3', kind: 'waf', x: 540, y: 80, label: 'WAF', sublabel: '', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [], fields: { ip: '10.9.0.5' } },
         { id: 'c4', kind: 'cdn', x: 680, y: 80, label: 'Image CDN', sublabel: 'signed bundles', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [], disposition: 'victim', fields: { dns: 'cdn.example.net' } },
-        { id: 'net', kind: 'internet', x: 970, y: 80, label: 'Internet', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
+        { id: 'net', kind: 'internet', x: 1120, y: 80, label: 'Internet', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f1', kind: 'startend', x: 260, y: 330, label: 'Start', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f2', kind: 'process', x: 400, y: 330, label: 'Download image', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f3', kind: 'decision', x: 560, y: 319, label: 'Signature valid?', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f4', kind: 'process', x: 790, y: 330, label: 'Flash slot B', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f5', kind: 'dataio', x: 560, y: 440, label: 'Reject & report', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
-        { id: 'f6', kind: 'process', x: 790, y: 440, label: 'Reboot & attest', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
+        { id: 'f6', kind: 'process', x: 780, y: 440, label: 'Reboot & attest', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f7', kind: 'startend', x: 790, y: 550, label: 'End', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
-        { id: 'v1', kind: 'gateway', x: 970, y: 250, label: 'Telematics unit', sublabel: 'TCU', color: null, addr: '', rail: '', notes: 'Pulls the bundle over HTTPS and forwards it on the vehicle network.', status: 'production', flags: [] },
+        { id: 'v1', kind: 'gateway', x: 1120, y: 250, label: 'Telematics unit', sublabel: 'TCU', color: null, addr: '', rail: '', notes: 'Pulls the bundle over HTTPS and forwards it on the vehicle network.', status: 'production', flags: [] },
+        { id: 'v5', kind: 't1switch', x: 970, y: 250, label: 'T1 switch', sublabel: '100BASE-T1', color: null, addr: '', rail: '', notes: 'Bridges the TCU\'s Ethernet onto the in-vehicle T1 backbone.', status: 'production', flags: [] },
         { id: 'v2', kind: 'vgateway', x: 970, y: 390, label: 'Vehicle gateway', sublabel: 'CAN FD / T1', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [] },
         { id: 'v3', kind: 'mcu', x: 970, y: 520, label: 'Device MCU', sublabel: 'STM32F4', color: null, addr: '', rail: '3.3V', notes: 'Verifies the signature, then writes slot B and reboots into it.', status: 'production', flags: ['safety'] },
         { id: 'v4', kind: 'eeprom', x: 1120, y: 520, label: 'SPI flash', sublabel: 'W25Q128', color: null, addr: '', rail: '3.3V', notes: '', status: 'production', flags: [] },
@@ -721,7 +723,8 @@ export const EXAMPLES = [
         { id: 'w3', bus: 'eth', from: { node: 'c3', port: 'e' }, to: { node: 'c4', port: 'w' }, label: '', arrow: 'fwd', style: null, flow: null },
         { id: 'w4', bus: 'eth', from: { node: 'c4', port: 'e' }, to: { node: 'net', port: 'w' }, label: 'signed image', arrow: 'fwd', style: null, flow: null },
         { id: 'w5', bus: 'eth', from: { node: 'net', port: 's' }, to: { node: 'v1', port: 'wan' }, label: 'HTTPS', arrow: 'fwd', style: null, flow: null },
-        { id: 'w6', bus: 't1', from: { node: 'v1', port: 'lan' }, to: { node: 'v2', port: 't1' }, label: 'T1', arrow: null, style: null, flow: null },
+        { id: 'w6', bus: 'eth', from: { node: 'v1', port: 'lan' }, to: { node: 'v5', port: 'eth' }, label: '', arrow: null, style: null, flow: null },
+        { id: 'w19', bus: 't1', from: { node: 'v5', port: 'p3' }, to: { node: 'v2', port: 't1' }, label: 'T1', arrow: null, style: null, flow: null },
         { id: 'w7', bus: 'canfd', from: { node: 'v2', port: 'canfd1' }, to: { node: 'v3', port: 'can' }, label: 'CAN FD', arrow: null, style: null, flow: null },
         { id: 'w8', bus: 'spi', from: { node: 'v3', port: 'spi' }, to: { node: 'v4', port: 'spi' }, label: 'SPI', arrow: null, style: null, flow: null },
         { id: 'w9', bus: 'flow', from: { node: 'f1', port: 'e' }, to: { node: 'f2', port: 'w' }, label: '', arrow: 'fwd', style: null, flow: null },
@@ -739,7 +742,7 @@ export const EXAMPLES = [
         { id: 'z1', x: 24, y: 40, w: 190, h: 540, label: 'Threats', color: '#f87171' },
         { id: 'z2', x: 240, y: 40, w: 690, h: 170, label: 'Build & delivery', color: '#38bdf8' },
         { id: 'z3', x: 240, y: 300, w: 690, h: 330, label: 'Update verification', color: '#60a5fa' },
-        { id: 'z4', x: 950, y: 230, w: 300, h: 400, label: 'Vehicle', color: '#facc15' },
+        { id: 'z4', x: 950, y: 230, w: 320, h: 400, label: 'Vehicle', color: '#facc15' },
       ],
       notes: [
         { id: 'n1', x: 240, y: 650, text: 'Signed images only: a poisoned build or a tampered CDN copy fails the check on the MCU.' },
@@ -797,15 +800,15 @@ export const EXAMPLES = [
       wires: [
         { id: 'w1', bus: 'gmsl', from: { node: 's1', port: 'out' }, to: { node: 'c1', port: 'cam1' }, label: 'GMSL2', arrow: null, style: null, flow: null },
         { id: 'w2', bus: 'canfd', from: { node: 's2', port: 'canfd' }, to: { node: 'c1', port: 'canfd' }, label: 'radar', arrow: 'fwd', style: null, flow: null },
-        { id: 'w3', bus: 'uart', from: { node: 's3', port: 'uart' }, to: { node: 'c1', port: 'canfd2' }, label: 'NMEA', arrow: 'fwd', style: null, flow: null },
+        { id: 'w3', bus: 'uart', from: { node: 's3', port: 'uart' }, to: { node: 'n4', port: 'uart' }, label: 'NMEA', arrow: 'fwd', style: null, flow: null },
         { id: 'w4', bus: 't1', from: { node: 'c1', port: 't1' }, to: { node: 'n2', port: 'p1' }, label: 'T1', arrow: null, style: null, flow: null },
         { id: 'w5', bus: 't1', from: { node: 'n2', port: 'p2' }, to: { node: 'n4', port: 't1' }, label: 'T1', arrow: null, style: null, flow: null },
         { id: 'w6', bus: 't1', from: { node: 'n2', port: 'p3' }, to: { node: 'n1', port: 't1' }, label: 'T1', arrow: null, style: null, flow: null },
         { id: 'w7', bus: 'canfd', from: { node: 'n1', port: 'canfd1' }, to: { node: 'n5', port: 'can' }, label: 'CAN FD', arrow: null, style: null, flow: null },
         { id: 'w8', bus: 'can', from: { node: 'n1', port: 'obd' }, to: { node: 'n3', port: 'can' }, label: 'diag CAN', arrow: null, style: null, flow: null },
-        { id: 'w9', bus: 'canfd', from: { node: 'n1', port: 'canfd2' }, to: { node: 'c2', port: 'e' }, label: 'mirror', arrow: 'fwd', style: null, flow: null },
-        { id: 'w10', bus: 'link', from: { node: 't1', port: 'e' }, to: { node: 's1', port: 'out' }, label: 'spoofs', arrow: 'fwd', style: 'dashed', flow: null },
-        { id: 'w11', bus: 'link', from: { node: 't1', port: 'e' }, to: { node: 's3', port: 'ant' }, label: 'GNSS spoof', arrow: 'fwd', style: 'dashed', flow: null },
+        { id: 'w9', bus: 'eth', from: { node: 'n2', port: 'eth' }, to: { node: 'c2', port: 'e' }, label: 'mirror', arrow: 'fwd', style: null, flow: null },
+        { id: 'w10', bus: 'link', from: { node: 't1', port: 'e' }, to: { node: 's1', port: 'i2c' }, label: 'spoofs', arrow: 'fwd', style: 'dashed', flow: null },
+        { id: 'w11', bus: 'link', from: { node: 't1', port: 's' }, to: { node: 's3', port: 'ant' }, label: 'GNSS spoof', arrow: 'fwd', style: 'dashed', flow: null },
         { id: 'w12', bus: 'link', from: { node: 't2', port: 'w' }, to: { node: 'n3', port: 'can' }, label: 'injects', arrow: 'fwd', style: 'dashed', flow: null },
         { id: 'w13', bus: 'link', from: { node: 't3', port: 'w' }, to: { node: 'n4', port: 'eth' }, label: 'infects', arrow: 'fwd', style: 'dashed', flow: null },
         { id: 'w14', bus: 'link', from: { node: 'n4', port: 'eth' }, to: { node: 't4', port: 'w' }, label: 'beacons', arrow: 'fwd', style: 'dotted', flow: null },
@@ -924,7 +927,7 @@ export const EXAMPLES = [
   {
     id: 'ot-purdue',
     name: 'OT Network Segmentation (Purdue swimlane)',
-    group: 'Security',
+    group: 'Network',
     doc: {
       schema: 4,
       title: 'OT Network Segmentation',
@@ -939,8 +942,8 @@ export const EXAMPLES = [
         { id: 'n8', kind: 'switch', x: 580, y: 436, label: 'Cell switch', sublabel: 'managed, VLAN 110', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [], fields: { ip: '10.10.0.2' } },
         { id: 'n9', kind: 'server', x: 840, y: 436, label: 'Historian', sublabel: '', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [], fields: { ip: '10.10.0.5' } },
         { id: 'n10', kind: 'hostpc', x: 320, y: 436, label: 'HMI', sublabel: 'panel PC', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [], fields: { ip: '10.10.0.30' } },
-        { id: 'n11', kind: 'sbc', x: 580, y: 596, label: 'PLC', sublabel: 'S7-1500', color: null, addr: '', rail: '24 V', notes: '', status: 'production', flags: ['safety'] },
-        { id: 'n12', kind: 'sensor', x: 320, y: 596, label: 'Safety light curtain', sublabel: 'OSSD', color: null, addr: '', rail: '24 V', notes: '', status: 'production', flags: ['safety'] },
+        { id: 'n11', kind: 'sbc', x: 320, y: 596, label: 'PLC', sublabel: 'S7-1500', color: null, addr: '', rail: '24 V', notes: '', status: 'production', flags: ['safety'] },
+        { id: 'n12', kind: 'sensor', x: 580, y: 596, label: 'Safety light curtain', sublabel: 'OSSD', color: null, addr: '', rail: '24 V', notes: '', status: 'production', flags: ['safety'] },
         { id: 'n13', kind: 'relay', x: 840, y: 596, label: 'Motor contactor', sublabel: 'STO chain', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [] },
         { id: 'n14', kind: 'motor', x: 1100, y: 596, label: 'Conveyor motor', sublabel: '400 V 3~', color: null, addr: '', rail: '', notes: '', status: 'production', flags: [] },
         { id: 'n15', kind: 'jack', x: 60, y: 596, label: '24 V PSU', sublabel: 'DIN rail', color: null, addr: '', rail: '24 V', notes: '', status: 'production', flags: [] },
@@ -967,14 +970,14 @@ export const EXAMPLES = [
         { id: 'w15', bus: 'link', from: { node: 't2', port: 'w' }, to: { node: 'n1', port: 'eth' }, label: 'lure mail', arrow: 'fwd', style: null, flow: null },
         { id: 'w16', bus: 'link', from: { node: 't3', port: 'w' }, to: { node: 'n6', port: 'net' }, label: 'VPN login', arrow: 'fwd', style: null, flow: null },
         { id: 'w17', bus: 'link', from: { node: 't1', port: 's' }, to: { node: 't2', port: 'n' }, label: 'runs', arrow: 'fwd', style: null, flow: null },
-        { id: 'w18', bus: 'link', from: { node: 't1', port: 's' }, to: { node: 't3', port: 'n' }, label: 'buys', arrow: 'fwd', style: null, flow: null },
+        { id: 'w18', bus: 'link', from: { node: 't1', port: 'w' }, to: { node: 't3', port: 'n' }, label: 'buys', arrow: 'fwd', style: null, flow: null },
         { id: 'w19', bus: 'link', from: { node: 't4', port: 'w' }, to: { node: 'n8', port: 'e' }, label: 'no ACL between VLANs', arrow: 'fwd', style: 'dashed', flow: null },
         { id: 'w20', bus: 'power', from: { node: 'n15', port: 'out' }, to: { node: 'n11', port: 'vcc' }, label: '24 V', arrow: null, style: null, flow: null },
         { id: 'w21', bus: 'gnd', from: { node: 'n15', port: 'gnd' }, to: { node: 'n11', port: 'gnd' }, label: '', arrow: null, style: null, flow: null },
         { id: 'w22', bus: 'power', from: { node: 'n15', port: 'out' }, to: { node: 'n12', port: 'vcc' }, label: '24 V', arrow: null, style: null, flow: null },
         { id: 'w23', bus: 'gnd', from: { node: 'n15', port: 'gnd' }, to: { node: 'n12', port: 'gnd' }, label: '', arrow: null, style: null, flow: null },
         { id: 'w24', bus: 'gnd', from: { node: 'n15', port: 'gnd' }, to: { node: 'n13', port: 'gnd' }, label: '', arrow: null, style: null, flow: null },
-        { id: 'w25', bus: 'gnd', from: { node: 'n15', port: 'gnd' }, to: { node: 'n14', port: 'gnd' }, label: 'PE', arrow: null, style: null, flow: null },
+        { id: 'w25', bus: 'gnd', from: { node: 'n13', port: 'gnd' }, to: { node: 'n14', port: 'gnd' }, label: 'PE', arrow: null, style: null, flow: null },
       ],
       zones: [
         { id: 'z1', x: 30, y: 60, w: 1340, h: 666, label: 'Plant network by Purdue level', color: '#38bdf8', kind: 'swimlane', orient: 'h', lanes: ['Enterprise (L4-5)', 'DMZ (L3.5)', 'Site operations (L3)', 'Control (L0-2)'] },
@@ -1072,6 +1075,24 @@ attachExampleStories(EXAMPLES);
 // translates the word-like ones and leaves bus codes alone. Part numbers,
 // fields, ids and geometry are never touched, so the copy round-trips like
 // the original.
+// The replay dock's words: title, reach note, and the phase and stage names,
+// renamed on every event too so they still group. A condition the English
+// phase name implied is stamped first so translating it changes nothing.
+// Commands, evidence, actors and actions stay as logged.
+function localizeIncident(incident, o) {
+  if (o.title !== undefined) incident.title = o.title;
+  if (o.blast !== undefined) incident.blast = o.blast;
+  const phase = o.phases || {}, stage = o.stages || {};
+  for (const e of incident.events) {
+    const condition = conditionFor(e);
+    if (condition && !e.condition) e.condition = condition;
+    if (Object.hasOwn(phase, e.phase)) e.phase = phase[e.phase];
+    if (e.stage && Object.hasOwn(stage, e.stage)) e.stage = stage[e.stage];
+  }
+  for (const p of incident.phases || []) if (Object.hasOwn(phase, p.name)) p.name = phase[p.name];
+  for (const st of incident.stages || []) if (Object.hasOwn(stage, st.name)) st.name = stage[st.name];
+}
+
 export function localizedExample(example, lang = 'en') {
   const overlay = lang === 'zh' ? EXAMPLE_OVERLAYS_ZH[example.id] : undefined;
   if (!overlay) return example;
@@ -1103,6 +1124,7 @@ export function localizedExample(example, lang = 'en') {
     if (o.label !== undefined) j.label = o.label;
     if (o.caption !== undefined) j.caption = o.caption;
   }
+  if (doc.incident && overlay.incident) localizeIncident(doc.incident, overlay.incident);
   localizeExampleStories(example.id, doc);
   return { ...example, name: overlay.name ?? example.name, doc };
 }

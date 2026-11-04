@@ -458,6 +458,7 @@ export default {
       v2: { label: '车载网关' },
       v3: { label: '设备微控制器', notes: '校验签名，然后写入 B 槽并重启进入。' },
       v4: { label: 'SPI 闪存' },
+      v5: { label: 'T1 交换机', notes: '把 TCU 的以太网桥接到车内 T1 主干网。' },
     },
     zones: { z1: { label: '威胁' }, z2: { label: '构建与交付' }, z3: { label: '升级校验' }, z4: { label: '车辆' } },
     notes: { n1: '只接受签名镜像：被投毒的构建或被篡改的 CDN 副本都会在微控制器上通不过校验。' },

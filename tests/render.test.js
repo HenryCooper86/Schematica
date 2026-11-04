@@ -31,11 +31,15 @@ function sampleDoc() {
   };
 }
 
-// The markup of one wire group (no nested groups live inside a wire).
+// The markup of one wire: its path group, then its label pill group, which
+// is drawn in the labels layer above every wire (no nested groups in either).
 function wireGroup(markup, id) {
   const at = markup.indexOf(`data-id="${id}"`);
   assert.ok(at >= 0, `wire ${id} rendered`);
-  return markup.slice(markup.lastIndexOf('<g class="wire', at), markup.indexOf('</g>', at));
+  const label = markup.indexOf(`<g class="wire-label" data-id="${id}"`) >= 0
+    ? markup.indexOf(`<g class="wire-label" data-id="${id}"`) : markup.indexOf(`<g class="wire-label sel" data-id="${id}"`);
+  const pathGroup = markup.slice(markup.lastIndexOf('<g class="wire', at), markup.indexOf('</g>', at));
+  return label < 0 ? pathGroup : pathGroup + markup.slice(label, markup.indexOf('</g>', label));
 }
 
 // The markup of one node group (ports and badges nest, so cut at the next node).
@@ -106,9 +110,10 @@ test('wire ends anchor on the exact pins of content-sized cards', () => {
   const doc = sampleDoc();
   doc.wires.pop();
   const d = visPath(wireGroup(diagramMarkup(doc), 'w1')).match(/ d="([^"]+)"/)[1];
-  // MCU I2C sits on the right at 20%; the sensor I2C sits on the right at 50%.
-  assert.ok(d.startsWith('M 104 14.8 C '));
-  assert.ok(d.endsWith(', 504 37'));
+  // MCU I2C sits on the right at 20%; the sensor's I2C faces it, on the left
+  // at 50%. Each end runs straight out of its pin before the curve begins.
+  assert.ok(d.startsWith('M 104 14.8 L 120 14.8 C '), d);
+  assert.ok(d.endsWith(' 384 37 L 400 37'), d);
 });
 
 test('parallel wires between the same pair fan out instead of overlapping', () => {
@@ -247,7 +252,8 @@ test('ports render for every node in a ports group that CSS reveals on hover', (
   const port = m.match(/<g class="portg" data-node="a" data-port="i2c">[^]*?<\/g>/)[0];
   assert.ok(port.includes('<circle class="port" cx="104" cy="14.8" r="5" fill="#0d1526"'), 'net_draw port dot on the derived card edge');
   assert.ok(port.includes('stroke-width="1.6"'));
-  assert.ok(port.includes('class="port-name"') && port.includes('I2C · I2C'), 'pin name shown on hover');
+  assert.ok(port.includes('class="port-name"') && port.includes('>I2C</text>'), 'pin name shown on hover, once when it is the bus name');
+  assert.ok(!m.includes('I2C · I2C'), 'never "I2C · I2C"');
   assert.ok(!diagramMarkup(sampleDoc(), { ports: false }).includes('class="ports"'), 'exports omit ports');
 });
 
@@ -417,7 +423,7 @@ test('a selected wire shows an endpoint handle at each end and carries its endpo
   const sel = wireGroup(diagramMarkup(doc, { selection: new Set(['w1']) }), 'w1');
   assert.ok(sel.includes('data-from="a:i2c" data-to="b:i2c"'));
   assert.ok(sel.includes('<circle class="whandle" data-wend="from" cx="104" cy="14.8" r="5" fill="#0d1526" stroke="#7dd3fc" stroke-width="1.6"/>'));
-  assert.ok(sel.includes('data-wend="to" cx="504" cy="37"'));
+  assert.ok(sel.includes('data-wend="to" cx="400" cy="37"'));
   assert.ok(!wireGroup(diagramMarkup(doc), 'w1').includes('data-wend'), 'handles only while selected');
 });
 
@@ -739,7 +745,9 @@ test('blinkOpacity is in phase with the CSS blink keyframes', async () => {
   assert.equal(blinkOpacity(750), '0.450');
   assert.equal(blinkOpacity(1500), '1.000');
   const css = await import('node:fs').then((fs) => fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'));
-  assert.match(css, /@keyframes blink \{ 0%, 100% \{ opacity: 1; \} 50% \{ opacity: 0\.45; \} \}/);
+  // Compared with whitespace removed, so reformatting the stylesheet cannot fail it.
+  assert.ok(css.replace(/\s+/g, '').includes('@keyframesblink{0%,100%{opacity:1;}50%{opacity:0.45;}}'),
+    'the blink keyframes run 1 → 0.45 → 1, matching blinkOpacity');
 });
 
 test('the overlay reuses the scene the diagram was drawn from', async () => {
@@ -827,4 +835,20 @@ test('shared pin hover lists every peer and refreshes after rewiring or removing
   doc.wires = [];
   markup = diagramMarkup(doc);
   assert.ok(!portTitle(markup, 'a', 'gpio1').includes('Renamed sensor'));
+});
+
+// An unlabelled card's pin and wire tooltips name the part in the interface
+// language, like the palette and Properties do.
+test('pin and wire tooltips translate an unlabelled part name', () => {
+  initI18n({ storage: null });
+  setLang('zh');
+  try {
+    const doc = { nodes: [node('a', 'mcu', 0, 0, { label: '' }), node('b', 'temp', 300, 0, { label: '' })],
+      wires: [{ id: 'w', bus: 'i2c', from: { node: 'a', port: 'i2c' }, to: { node: 'b', port: 'i2c' }, label: '' }], zones: [], notes: [] };
+    const m = diagramMarkup(doc);
+    assert.ok(m.includes('<title>微控制器 · I2C (i2c) ↔ 温度传感器 · I2C (i2c)</title>'), 'the wire names both parts in Chinese');
+    assert.ok(!m.includes('MCU · '), 'no English part name in a pin tooltip');
+  } finally {
+    setLang('en');
+  }
 });

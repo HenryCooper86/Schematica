@@ -59,7 +59,7 @@ export function bakeFrame(root, nowMs) {
   root.querySelectorAll('.wire.explore-match:not(.invalid) .vis, .wire.story-match:not(.invalid) .vis').forEach(el => { el.setAttribute('stroke', '#38bdf8'); el.setAttribute('stroke-width', '3'); });
   root.querySelectorAll('.node.story-current .card').forEach(el => el.setAttribute('stroke-width', '3'));
   root.querySelectorAll('.node.explore-match .card, .node.story-match .card').forEach(el => el.setAttribute('stroke', '#38bdf8'));
-  root.querySelectorAll('[data-depth="overview"] .node:not([data-reading-focus]) [data-detail], [data-depth="overview"] .wire:not([data-reading-focus]) [data-detail], [data-depth="normal"] .node:not([data-reading-focus]) [data-detail="fine"]').forEach(el => el.setAttribute('visibility', 'hidden'));
+  root.querySelectorAll('[data-depth="overview"] .node:not([data-reading-focus]) [data-detail], [data-depth="overview"] :is(.wire, .wire-label):not([data-reading-focus]) [data-detail], [data-depth="normal"] .node:not([data-reading-focus]) [data-detail="fine"]').forEach(el => el.setAttribute('visibility', 'hidden'));
   const off = flowOffset(nowMs);
   root.querySelectorAll('.vis.anim').forEach((el) => el.setAttribute('stroke-dashoffset', off));
   const halo = pulseOpacity(nowMs);

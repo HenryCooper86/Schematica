@@ -36,7 +36,7 @@ function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment)
   let bounds = { ...data.bounds };
   function paint() {
     const focus = focusGraph(data.doc, { bus: bus.value, connections: connections.value }, selected);
-    for (const el of svg.querySelectorAll('.node, .wire')) {
+    for (const el of svg.querySelectorAll('.node, .wire, .wire-label')) {
       const matches = story ? story.includes(el.dataset.id) : (el.dataset.type === 'node' ? focus.nodes : focus.wires).has(el.dataset.id);
       el.classList.toggle('current', !!story && el.dataset.id === current);
       el.classList.toggle('muted', (story || focus.active) && !matches);

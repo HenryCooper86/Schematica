@@ -11,7 +11,9 @@ const lane = (extra = {}) => ({
   kind: 'swimlane', orient: 'h', lanes: ['A', 'B', 'C'], ...extra,
 });
 
-const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} vs ${b}`);
+// Stored shares are rounded to six places, so compare within a thousandth
+// of a share (a fraction of a pixel on these 300 px bodies).
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-3, `${msg}: ${a} vs ${b}`);
 
 test('lanes without saved sizes share the body equally', () => {
   assert.deepEqual(laneShares(lane()), [1 / 3, 1 / 3, 1 / 3]);
@@ -107,4 +109,34 @@ test('setting one lane share keeps the others in proportion and the sum at one',
   const clamped = laneSizesWithShare(lane(), 0, 1);
   near(clamped[1] * 300, LANE_MIN_SIZE, 'other lanes keep the minimum');
   near(clamped[2] * 300, LANE_MIN_SIZE, 'other lanes keep the minimum');
+});
+
+// A typed share is the share shown, and no other lane drops below the
+// minimum to make room for it (GEO-8 / CORE-3).
+test('a typed share is honoured exactly while the others hold the minimum', () => {
+  const z = lane({ laneSizes: [0.6, 0.27, 0.13] });
+  const sizes = laneSizesWithShare(z, 0, 0.7);
+  const shown = laneShares({ ...z, laneSizes: sizes });
+  assert.equal(shown[0], 0.7, 'the panel shows 70%, as typed');
+  assert.ok(Math.abs(sizes.reduce((a, b) => a + b, 0) - 1) < 1e-9, 'stored shares sum to one');
+  for (const span of laneSpans({ ...z, laneSizes: sizes })) assert.ok(span.size >= LANE_MIN_SIZE - 0.01, `lane of ${span.size}px`);
+});
+
+// Every editing helper stores shares that load back unchanged, so reopening
+// a board never reads as an edit (CORE-2).
+test('stored lane shares round-trip through laneShares bit for bit', () => {
+  const z = lane({ laneSizes: [1, 2, 1] });
+  const results = [
+    moveLaneDivider(lane(), 0, 50 + LANE_TITLE_H + 137),
+    moveLaneDivider(z, 1, 50 + LANE_TITLE_H + 211),
+    laneSizesWithShare(z, 2, 0.123456789),
+    laneSizesWithShare(lane(), 1, 0.9),
+    laneSizesWithLane(z),
+    laneSizesWithoutLane(lane({ laneSizes: [1, 1, 1.0000001] }), 0),
+  ];
+  for (const sizes of results) {
+    const lanes = sizes.map((_, i) => `L${i}`);
+    assert.deepEqual(laneShares({ ...lane(), lanes, laneSizes: sizes }), sizes);
+    assert.ok(Math.abs(sizes.reduce((a, b) => a + b, 0) - 1) < 1e-5);
+  }
 });

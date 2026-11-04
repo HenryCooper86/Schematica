@@ -200,7 +200,7 @@ test('no example wire flows while the Animate toggle is off', () => {
 
 // The menu groups boards by topic so twenty-one entries stay scannable.
 test('every example belongs to one of the menu groups and no group is empty', () => {
-  assert.deepEqual(EXAMPLE_GROUPS, ['Embedded', 'Vehicle', 'Security']);
+  assert.deepEqual(EXAMPLE_GROUPS, ['Embedded', 'Vehicle', 'Network', 'Security']);
   for (const ex of EXAMPLES) assert.ok(EXAMPLE_GROUPS.includes(ex.group), `${ex.id} group "${ex.group}"`);
   for (const g of EXAMPLE_GROUPS) assert.ok(EXAMPLES.some((ex) => ex.group === g), `${g} has boards`);
 });
@@ -354,7 +354,7 @@ test('the network topology examples are clean architectures with no attack or co
   for (const id of ['dmz-web-topology', 'cloud-vpc-topology']) {
     const ex = EXAMPLES.find((e) => e.id === id);
     assert.ok(ex, id);
-    assert.equal(ex.group, 'Security');
+    assert.equal(ex.group, 'Network');
     assert.deepEqual(checkDoc(ex.doc), [], `${id} passes every rule`);
     assert.deepEqual(checkLayout(ex.doc), [], `${id} has no overlaps`);
     assert.ok(ex.doc.nodes.every((n) => !n.disposition && !n.condition), `${id} has no dispositions or conditions`);

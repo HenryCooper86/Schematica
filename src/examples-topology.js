@@ -7,7 +7,7 @@ export const TOPOLOGY_EXAMPLES = [
   {
     id: 'dmz-web-topology',
     name: 'Network Topology: Three-Tier Web App (DMZ)',
-    group: 'Security',
+    group: 'Network',
     doc: {
       schema: 4, title: "Three-Tier Web App (DMZ)",
       nodes: [
@@ -31,7 +31,7 @@ export const TOPOLOGY_EXAMPLES = [
         {"id":"w1","bus":"eth","from":{"node":"net","port":"e"},"to":{"node":"fw","port":"w"},"label":"HTTPS","arrow":"fwd","style":null,"flow":null},
         {"id":"w2","bus":"eth","from":{"node":"fw","port":"s"},"to":{"node":"lb","port":"n"},"label":"","arrow":null,"style":null,"flow":null},
         {"id":"w3","bus":"eth","from":{"node":"lb","port":"s"},"to":{"node":"waf","port":"n"},"label":"","arrow":null,"style":null,"flow":null},
-        {"id":"w4","bus":"eth","from":{"node":"waf","port":"e"},"to":{"node":"web1","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
+        {"id":"w4","bus":"eth","from":{"node":"waf","port":"n"},"to":{"node":"web1","port":"s"},"label":"","arrow":"fwd","style":null,"flow":null},
         {"id":"w5","bus":"eth","from":{"node":"waf","port":"e"},"to":{"node":"web2","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
         {"id":"w6","bus":"eth","from":{"node":"web1","port":"e"},"to":{"node":"api","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
         {"id":"w7","bus":"eth","from":{"node":"web2","port":"e"},"to":{"node":"api","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
@@ -47,10 +47,10 @@ export const TOPOLOGY_EXAMPLES = [
         {"id":"w17","bus":"eth","from":{"node":"siem","port":"n"},"to":{"node":"app2","port":"s"},"label":"logs","arrow":null,"style":"dashed","flow":null},
       ],
       zones: [
-        {"id":"z1","x":40,"y":120,"w":200,"h":540,"label":"Internet","color":"#f87171"},
-        {"id":"z2","x":270,"y":120,"w":450,"h":540,"label":"DMZ","color":"#38bdf8"},
-        {"id":"z3","x":760,"y":120,"w":480,"h":540,"label":"Application tier","color":"#34d399"},
-        {"id":"z4","x":1280,"y":120,"w":260,"h":540,"label":"Data tier","color":"#fbbf24"},
+        {"id":"z1","x":40,"y":120,"w":200,"h":564,"label":"Internet","color":"#f87171"},
+        {"id":"z2","x":270,"y":120,"w":450,"h":564,"label":"DMZ","color":"#38bdf8"},
+        {"id":"z3","x":760,"y":120,"w":480,"h":564,"label":"Application tier","color":"#34d399"},
+        {"id":"z4","x":1280,"y":120,"w":260,"h":564,"label":"Data tier","color":"#fbbf24"},
         {"id":"z5","x":300,"y":740,"w":720,"h":180,"label":"Management","color":"#a78bfa"},
       ],
       notes: [
@@ -67,7 +67,7 @@ export const TOPOLOGY_EXAMPLES = [
   {
     id: 'cloud-vpc-topology',
     name: 'Network Topology: Cloud VPC',
-    group: 'Security',
+    group: 'Network',
     doc: {
       schema: 4, title: "Cloud VPC",
       nodes: [
@@ -95,20 +95,20 @@ export const TOPOLOGY_EXAMPLES = [
         {"id":"w6","bus":"eth","from":{"node":"k8s","port":"e"},"to":{"node":"svcA","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
         {"id":"w7","bus":"eth","from":{"node":"k8s","port":"e"},"to":{"node":"svcB","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
         {"id":"w8","bus":"eth","from":{"node":"svcA","port":"e"},"to":{"node":"dbp","port":"net"},"label":"SQL","arrow":"fwd","style":null,"flow":null},
-        {"id":"w9","bus":"eth","from":{"node":"svcB","port":"e"},"to":{"node":"dbp","port":"net"},"label":"SQL","arrow":"fwd","style":null,"flow":null},
+        {"id":"w9","bus":"eth","from":{"node":"svcB","port":"n"},"to":{"node":"dbp","port":"net"},"label":"SQL","arrow":"fwd","style":null,"flow":null},
         {"id":"w10","bus":"eth","from":{"node":"dbp","port":"net"},"to":{"node":"dbs","port":"net"},"label":"replication","arrow":"fwd","style":null,"flow":null},
         {"id":"w11","bus":"eth","from":{"node":"svcA","port":"s"},"to":{"node":"obj","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
-        {"id":"w12","bus":"eth","from":{"node":"svcB","port":"s"},"to":{"node":"obj","port":"w"},"label":"","arrow":"fwd","style":null,"flow":null},
+        {"id":"w12","bus":"eth","from":{"node":"svcB","port":"e"},"to":{"node":"obj","port":"n"},"label":"","arrow":"fwd","style":null,"flow":null},
         {"id":"w13","bus":"eth","from":{"node":"vpn","port":"e"},"to":{"node":"bastion","port":"eth"},"label":"admin","arrow":"fwd","style":null,"flow":null},
         {"id":"w14","bus":"eth","from":{"node":"bastion","port":"eth"},"to":{"node":"k8s","port":"s"},"label":"SSH","arrow":"fwd","style":"dashed","flow":null},
-        {"id":"w15","bus":"eth","from":{"node":"siem","port":"e"},"to":{"node":"k8s","port":"s"},"label":"logs","arrow":null,"style":"dashed","flow":null},
+        {"id":"w15","bus":"eth","from":{"node":"siem","port":"n"},"to":{"node":"k8s","port":"w"},"label":"logs","arrow":null,"style":"dashed","flow":null},
       ],
       zones: [
         {"id":"z1","x":40,"y":160,"w":200,"h":560,"label":"Internet","color":"#f87171"},
-        {"id":"z2","x":270,"y":160,"w":400,"h":560,"label":"Public subnet","color":"#38bdf8"},
+        {"id":"z2","x":270,"y":160,"w":420,"h":560,"label":"Public subnet","color":"#38bdf8"},
         {"id":"z3","x":700,"y":160,"w":440,"h":560,"label":"Private subnet (app)","color":"#34d399"},
-        {"id":"z4","x":1170,"y":160,"w":280,"h":620,"label":"Private subnet (data)","color":"#fbbf24"},
-        {"id":"z5","x":290,"y":820,"w":420,"h":160,"label":"Management","color":"#a78bfa"},
+        {"id":"z4","x":1170,"y":160,"w":300,"h":620,"label":"Private subnet (data)","color":"#fbbf24"},
+        {"id":"z5","x":290,"y":820,"w":440,"h":160,"label":"Management","color":"#a78bfa"},
       ],
       notes: [
         {"id":"t1","x":1170,"y":820,"text":"A reference cloud VPC: public subnet terminates traffic, private app subnet runs the services, private data subnet holds managed data stores reachable only from the app subnet. No incident is shown. Illustrative only."},

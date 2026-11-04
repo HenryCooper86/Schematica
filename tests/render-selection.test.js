@@ -25,7 +25,7 @@ test('selection redraws only changed items using the existing geometry scene', (
   assert.equal(cleared.nodes.length, 1);
   assert.doesNotMatch(cleared.wires[0][1], /data-wend=/);
   assert.doesNotMatch(cleared.zones[0][1], /data-zhandle=/);
-  assert.deepEqual(scene.select(store.doc, { selection: new Set() }), { zones: [], wires: [], nodes: [], notes: [] });
+  assert.deepEqual(scene.select(store.doc, { selection: new Set() }), { zones: [], wires: [], labels: [], nodes: [], notes: [] });
   store.doc.nodes[0].x = 100;
   scene.render(store.doc, { selection: new Set() });
   const moved = scene.select(store.doc, { selection: new Set([a]) });

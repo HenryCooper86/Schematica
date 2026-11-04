@@ -8,13 +8,14 @@ import { tr, trd } from './i18n.js';
 import { BUSES } from './buses.js';
 import { CATEGORY_COLORS, DISPOSITIONS, SEVERITY_COLORS, CONDITIONS } from './palette.js';
 import {
-  portPosition, wireGeomToPoint, noteLines, noteHeight,
+  pinPoint, wireGeomToPoint, noteLines, noteHeight,
   nodeRect, nodeSize, NOTE_W, NOTE_FONT_SIZE, NOTE_FONT_FAMILY, LANE_TITLE_H,
   LABEL_LINE_H, META_LINE_H, SHAPE_LINE_H, WIRE_LABEL_LINE_H,
   FIGURE_LABEL_LINE_H, FIGURE_LABEL_FONT_SIZE, FIGURE_META_LINE_H, FIGURE_META_FONT_SIZE, FIGURE_LAYOUT,
   nodeTags, tagPillWidth, tagRowEnd,
   zoneLabelLayout, ZONE_LABEL_H, ZONE_LABEL_LINE_H, ZONE_LABEL_FONT_SIZE, ZONE_LABEL_FONT_WEIGHT, measureZoneLabelText,
 } from './geometry.js';
+import { escapeHTML } from './html-escape.js';
 
 // The canvas mirrors net_draw's look one to one: gradient cards with a drop
 // shadow and hairline border, a single slate stroke for every wire, neutral
@@ -40,10 +41,10 @@ const LABEL_TEXT = '#b0bed4';
 
 const DASH = { dashed: '8 6', dotted: '2 5', sneakernet: '1 9', flow: '6 8' };
 
+// One escaper for the whole app (html-escape.js); kept under this name for
+// the many callers that import it from here.
 export function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-  ));
+  return escapeHTML(s);
 }
 
 // Shared <defs>: the live canvas and every export embed the same set, so
@@ -184,16 +185,19 @@ function endpointName(index, ref) {
   const part = displayPart(node, index.incident.get(node.id));
   const port = part.ports.find(p => p.id === ref.port);
   const name = port?.name && port.name !== ref.port ? `${port.name} (${ref.port})` : ref.port;
-  return `${node.label || part.name || node.id} · ${name}`;
+  return `${node.label || (part.custom ? part.name : trd(part.name)) || node.id} · ${name}`;
 }
 
 function portsMarkup(node, part, acc, W, H, index) {
+  // The dots sit where the wires end: on the drawn silhouette of a shape.
   const local = { x: 0, y: 0, w: W, h: H };
   let s = '<g class="ports">';
   for (const port of part.ports) {
-    const pos = portPosition(local, port);
+    const pos = pinPoint(local, port, part.shape);
     const bus = BUSES[port.bus];
     const name = port.unsupported ? tr('Unsupported: {name}', { name: port.name }) : port.name;
+    // A port named after its bus ("LINK" on a link) reads once, not "LINK · LINK".
+    const caption = !bus || bus.short === port.name ? name : `${name} · ${bus.short}`;
     const ref = { node: node.id, port: port.id };
     const peers = (index.incident.get(node.id) || []).flatMap(wire => {
       const endpoints = [];
@@ -207,7 +211,7 @@ function portsMarkup(node, part, acc, W, H, index) {
       + `<circle class="port" cx="${pos.x}" cy="${pos.y}" r="5" fill="${CHIP_BG}" stroke="${port.unsupported ? '#f87171' : esc(acc)}" stroke-width="1.6"/>`
       + `<text class="port-name" x="${pos.x}" y="${pos.y - 11}" text-anchor="middle" font-size="9.5" font-weight="600"`
       + ` font-family="${MONO}" fill="#7dd3fc" paint-order="stroke" stroke="${CANVAS_BG}" stroke-width="3"`
-      + ` pointer-events="none">${esc(name)} · ${esc(bus ? bus.short : '')}</text></g>`;
+      + ` pointer-events="none">${esc(caption)}</text></g>`;
   }
   return s + '</g>';
 }
@@ -260,10 +264,25 @@ function tagColor(t) {
   return SEVERITY_COLORS[t.key];
 }
 
-function tagsMarkup(tags, animating, now) {
-  let s = '';
+// Where each tag pill starts. A pill that would cover a connected pin on
+// the card's top edge jumps past it, so the wire's pin dot and the tag text
+// never sit on each other.
+function tagPositions(tags, pins = []) {
+  const xs = [];
   let x = 10;
   for (const t of tags) {
+    const pw = tagPillWidth(t.label);
+    for (const px of [...pins].sort((a, b) => a - b)) if (x < px + 8 && x + pw > px - 8) x = Math.round((px + 8) * 100) / 100;
+    xs.push(x);
+    x = Math.round((x + pw + 4) * 100) / 100;
+  }
+  return xs;
+}
+
+function tagsMarkup(tags, animating, now, xs = tagPositions(tags)) {
+  let s = '';
+  for (const [i, t] of tags.entries()) {
+    const x = xs[i];
     const blinks = t.field === 'status' ? t.key === 'deprecated' : t.field === 'condition' && CONDITIONS[t.key].pulse;
     const pw = tagPillWidth(t.label);
     const color = tagColor(t);
@@ -274,7 +293,6 @@ function tagsMarkup(tags, animating, now) {
       + ` fill="${CHIP_BG}" stroke="${color}" stroke-opacity="0.8" stroke-width="1.2"/>`
       + `<text x="${Math.round((x + pw / 2) * 100) / 100}" y="3.2" text-anchor="middle" font-size="8" font-weight="700"`
       + ` letter-spacing="0.5" fill="${color}" class="acc-t" style="--a:${color}" pointer-events="none">${esc(t.label)}</text></g>`;
-    x = Math.round((x + pw + 4) * 100) / 100;
   }
   return s;
 }
@@ -408,8 +426,16 @@ function nodeMarkup(node, selected, ui, animating, now, index) {
     }
   }
   const tags = nodeTags(shown);
-  s += tagsMarkup(tags, animating, now);
-  s += flagBadgesMarkup(flags, W, tagRowEnd(tags));
+  // Connected pins on the top edge, in card coordinates, for the tag row.
+  const topPins = (index.incident.get(node.id) || []).flatMap(wire => [wire.from, wire.to])
+    .filter(ref => ref.node === node.id)
+    .map(ref => part.ports.find(p => p.id === ref.port))
+    .filter(port => port?.side === 'top')
+    .map(port => pinPoint({ x: 0, y: 0, w: W, h: H }, port, part.shape).x);
+  const tagXs = tagPositions(tags, topPins);
+  s += tagsMarkup(tags, animating, now, tagXs);
+  const tagEnd = tags.length ? Math.round((tagXs.at(-1) + tagPillWidth(tags.at(-1).label)) * 100) / 100 : 0;
+  s += flagBadgesMarkup(flags, W, Math.max(tagEnd, tagRowEnd(tags)));
   if (node.locked) s += lockMarkup(W - 16, H - 16);
   if (ui.ports !== false) s += portsMarkup(node, part, acc, W, H, index);
   s += '</g>';
@@ -418,7 +444,8 @@ function nodeMarkup(node, selected, ui, animating, now, index) {
 
 // ---- Wires ----
 
-const geoData = (geo) => [geo.p1, geo.c1, geo.c2, geo.p2].map((p) => `${p.x},${p.y}`).join(',');
+// The curve between a pinned wire's straight leads, for the footprints.
+const geoData = (geo) => [geo.s1 || geo.p1, geo.c1, geo.c2, geo.s2 || geo.p2].map((p) => `${p.x},${p.y}`).join(',');
 
 function wireMarkup(index, wire, selected, ui, animating, now) {
   const { byId } = index;
@@ -457,21 +484,6 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
         + ' pointer-events="none">\u{1F463}</text>';
     }
   }
-  const { label, lines, x, y, w, h, at, anchor } = index.labels.get(wire.id);
-  if (label) {
-    if (anchor) s += `<path class="label-leader" data-detail="context" d="M ${anchor.x} ${anchor.y} L ${at.x} ${at.y}"`
-      + ` fill="none" stroke="${LABEL_LINE}" stroke-width="1" pointer-events="none"/>`;
-    s += `<rect data-detail="context" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"`
-      + ` fill="${LABEL_BG}" stroke="${LABEL_LINE}" stroke-width="1"/>`;
-    if (lines.length === 1) {
-      s += `<text x="${at.x}" y="${Math.round((at.y + 3.6) * 100) / 100}" text-anchor="middle" font-size="10.5" fill="${LABEL_TEXT}" data-detail="context"`
-        + ` data-edit="label">${esc(label)}</text>`;
-    } else {
-      s += `<text x="${at.x}" y="${Math.round((y + 13.6) * 100) / 100}" text-anchor="middle" font-size="10.5" fill="${LABEL_TEXT}" data-detail="context" data-edit="label">`
-        + lines.map((line, j) => `<tspan x="${at.x}" dy="${j ? WIRE_LABEL_LINE_H : 0}">${esc(line)}</tspan>`).join('')
-        + '</text>';
-    }
-  }
   // A selected wire grows a handle at each end; dragging one onto another
   // port re-attaches that end (tools.js).
   if (selected) {
@@ -482,6 +494,30 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
   }
   s += '</g>';
   return s;
+}
+
+// A wire's label pill (and its leader) in a layer of its own above every
+// wire path, so no later wire is ever drawn through an earlier one's text.
+// The group carries the wire's id and type, so clicking or renaming the pill
+// acts on its wire exactly as before.
+function wireLabelMarkup(index, wire, selected) {
+  if (!index.byId.get(wire.from.node) || !index.byId.get(wire.to.node)) return '';
+  const { label, lines, x, y, w, h, at, anchor } = index.labels.get(wire.id);
+  if (!label) return '';
+  let s = `<g class="wire-label${selected ? ' sel' : ''}" data-id="${esc(wire.id)}" data-type="wire">`;
+  if (anchor) s += `<path class="label-leader" data-detail="context" d="M ${anchor.x} ${anchor.y} L ${at.x} ${at.y}"`
+    + ` fill="none" stroke="${LABEL_LINE}" stroke-width="1" pointer-events="none"/>`;
+  s += `<rect data-detail="context" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"`
+    + ` fill="${LABEL_BG}" stroke="${LABEL_LINE}" stroke-width="1"/>`;
+  if (lines.length === 1) {
+    s += `<text x="${at.x}" y="${Math.round((at.y + 3.6) * 100) / 100}" text-anchor="middle" font-size="10.5" fill="${LABEL_TEXT}" data-detail="context"`
+      + ` data-edit="label">${esc(label)}</text>`;
+  } else {
+    s += `<text x="${at.x}" y="${Math.round((y + 13.6) * 100) / 100}" text-anchor="middle" font-size="10.5" fill="${LABEL_TEXT}" data-detail="context" data-edit="label">`
+      + lines.map((line, j) => `<tspan x="${at.x}" dy="${j ? WIRE_LABEL_LINE_H : 0}">${esc(line)}</tspan>`).join('')
+      + '</text>';
+  }
+  return s + '</g>';
 }
 
 // ---- Zones ----
@@ -630,19 +666,25 @@ function noteMarkup(note, selected) {
 // ui: { selection, animate, now, ports }. With `animate`, flowing wires and
 // flagged cards carry their animation classes; with a finite `now` the frame
 // is also baked into attributes (exports). Live rendering passes no `now`.
+// Drawing layers, bottom to top, and the document collection each draws:
+// wire label pills get a layer of their own above every wire path.
+const LAYERS = [['zones', 'zones'], ['wires', 'wires'], ['labels', 'wires'], ['nodes', 'nodes'], ['notes', 'notes']];
+export const LAYER_NAMES = LAYERS.map(([layer]) => layer);
+
 function diagramLayers(doc, ui = {}) {
   const index = ui.scene || sceneIndex(doc);
-  return Object.fromEntries(['zones', 'wires', 'nodes', 'notes'].map(kind =>
-    [kind, doc[kind].map(item => [item.id, itemMarkup(kind, item, index, ui)])]));
+  return Object.fromEntries(LAYERS.map(([layer, kind]) =>
+    [layer, doc[kind].map(item => [item.id, itemMarkup(layer, item, index, ui)])]));
 }
 
-function itemMarkup(kind, item, index, ui) {
+function itemMarkup(layer, item, index, ui) {
   const selected = ui.selection?.has(item.id) || false;
   const animating = !!ui.animate;
   const now = Number.isFinite(ui.now) ? ui.now : null;
-  if (kind === 'zones') return zoneMarkup(item, selected);
-  if (kind === 'wires') return wireMarkup(index, item, selected, ui, animating, now);
-  if (kind === 'nodes') return nodeMarkup(item, selected, ui, animating, now, index);
+  if (layer === 'zones') return zoneMarkup(item, selected);
+  if (layer === 'wires') return wireMarkup(index, item, selected, ui, animating, now);
+  if (layer === 'labels') return wireLabelMarkup(index, item, selected);
+  if (layer === 'nodes') return nodeMarkup(item, selected, ui, animating, now, index);
   return noteMarkup(item, selected);
 }
 
@@ -667,10 +709,10 @@ export function createDiagramScene() {
       if (document !== doc) return this.render(doc, ui);
       const next = new Set(ui.selection || []);
       const changed = new Set([...selected, ...next].filter(id => selected.has(id) !== next.has(id)));
-      const rows = { zones: [], wires: [], nodes: [], notes: [] };
+      const rows = Object.fromEntries(LAYER_NAMES.map(layer => [layer, []]));
       for (const id of changed) {
         const found = items.get(id);
-        if (found) rows[found.kind].push([id, itemMarkup(found.kind, found.item, index, ui)]);
+        if (found) for (const [layer, kind] of LAYERS) if (kind === found.kind) rows[layer].push([id, itemMarkup(layer, found.item, index, ui)]);
       }
       selected = next;
       return rows;
@@ -699,8 +741,9 @@ export function overlayMarkup(doc, ui) {
     const { from, cursor } = ui.wireDraft;
     const node = doc.nodes.find((n) => n.id === from.node);
     if (node) {
-      const port = displayPart(node, doc.wires).ports.find(p => p.id === from.port);
-      const geo = wireGeomToPoint(nodeRect(node), cursor, port);
+      const part = displayPart(node, doc.wires);
+      const port = part.ports.find(p => p.id === from.port);
+      const geo = wireGeomToPoint(nodeRect(node), cursor, port, part.shape);
       s += `<path d="${geo.d}" fill="none" stroke="${WIRE_SEL}" stroke-width="2" stroke-dasharray="6 6"`
         + ' stroke-linecap="round" opacity="0.9"/>'
         + `<circle cx="${geo.p2.x}" cy="${geo.p2.y}" r="4" fill="${WIRE_SEL}"/>`;
@@ -743,7 +786,7 @@ export function createRenderer(svg) {
   const diagram = document.createElementNS(NS, 'g');
   diagram.setAttribute('class', 'layer-diagram');
   const layers = new Map();
-  for (const kind of ['zones', 'wires', 'nodes', 'notes']) {
+  for (const kind of LAYER_NAMES) {
     const element = document.createElementNS(NS, 'g');
     element.setAttribute('class', `layer-${kind}`);
     diagram.append(element);
@@ -788,7 +831,7 @@ export function createRenderer(svg) {
       grid.setAttribute('display', showGrid ? 'inline' : 'none');
     },
     setStory(ids, current, doc) {
-      for (const el of diagram.querySelectorAll('.node, .wire')) {
+      for (const el of diagram.querySelectorAll('.node, .wire, .wire-label')) {
         const match = ids?.has(el.dataset.id);
         el.classList.toggle('story-muted', !!ids?.size && !match);
         el.classList.toggle('story-match', !!match);
@@ -806,7 +849,7 @@ export function createRenderer(svg) {
     },
     setExploration(doc, options = {}, selection = new Set()) {
       const focus = connectionFocus(doc, options, selection);
-      for (const el of diagram.querySelectorAll('.node, .wire')) {
+      for (const el of diagram.querySelectorAll('.node, .wire, .wire-label')) {
         const id = el.dataset.id;
         const matches = (el.dataset.type === 'node' ? focus.nodes : focus.wires).has(id);
         el.classList.toggle('explore-muted', focus.active && !matches && !selection.has(id));

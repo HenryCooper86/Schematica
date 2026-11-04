@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   snap, nodeRect, nodeSize, nodeMeta, portPosition, wireGeom, wireGeomToPoint, curvePoint, wireLanes, WIRE_FAN,
   rectsIntersect, normRect, wrapText, noteHeight, NOTE_W, contentBounds, textUnits, wireLabelRect, SHAPE_LINE_H,
-  measureShapeText, measureFigureLabelText, measureFigureMetaText, FIGURE_LABEL_LINE_H, FIGURE_META_LINE_H, FIGURE_LAYOUT,
+  measureShapeText, measureFigureLabelText, measureFigureMetaText, FIGURE_LABEL_LINE_H, FIGURE_LAYOUT,
   zoneLabelLayout, ZONE_LABEL_LINE_H, measureZoneLabelText, zoneRect, curveIntersectsRect, wireScene,
   nodeTags, tagPillWidth, tagRowEnd,
 } from '../src/geometry.js';
