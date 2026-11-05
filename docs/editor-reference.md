@@ -38,7 +38,7 @@ start with [Getting started](getting-started.md).
 | Delete | `Delete` / `Backspace` — a mixed selection loses its unlocked items and a notice says how many locked ones were kept |
 | Keyboard shortcuts | `?`, or **Keyboard shortcuts** in the toolbar's **More** menu — every shortcut, grouped, with ⌘ or Ctrl to match the platform |
 | How to use | Book icon and **How to use** in the toolbar — opens the website guide in another tab, with a quick start, common tasks, troubleshooting and the same shortcut reference |
-| Projects | Folder button beside the title — the boards kept in this browser, each with its own autosave slot and revision history; switch, create or remove a project (the editor reloads on the chosen one); shows when each was last saved to a file and whether it changed since |
+| Projects | Projects button (stacked-layers icon) beside the title — the boards kept in this browser, each with its own autosave slot and revision history; switch, create or remove a project (the editor reloads on the chosen one); shows when each was last saved to a file and whether it changed since |
 | Save / open | Toolbar — downloads/reads `*.schematica.json` |
 | Export | **Present → Export…** — PNG at any pixel size, SVG, single-page PDF, Interactive HTML, or a seamless loop GIF, cropped to content |
 | Present | Present button — one menu for **Present story**, **Edit story steps**, **Replay incident** (only on a board rebuilt from a log), **Record video** and **Export…** (the Export dialog) |
@@ -193,8 +193,8 @@ a board JSON download. It needs no server or external assets; story links
 use a `#step=` fragment within that same file. Connection highlighting follows the wires drawn
 on the board in either direction; it does not simulate signal flow or prove
 hardware compatibility. Opening another board clears the search and connection
-filters. **Explore → Compare saved board** compares an earlier JSON file with
-the current board by stable item IDs. Before/after previews and an expandable
+filters. **Review → Revisions → Compare with current** (or **Compare with a file…**)
+compares an earlier revision or JSON file with the current board by stable item IDs. Before/after previews and an expandable
 field report separate additions, removals, configuration edits, rewiring, and
 layout changes. Download comparison saves the change report as JSON.
 

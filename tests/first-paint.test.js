@@ -125,3 +125,12 @@ test('the buttons that show a named region say so with aria-expanded and aria-co
     assert.ok(!/btn-(legend|journey)[\s\S]{0,300}aria-pressed/.test(script), `${file} no longer writes aria-pressed`);
   }
 });
+
+test('Compare lives in Review → Revisions and Projects has its own icon', () => {
+  const html = read('index.html');
+  const icon = id => html.match(new RegExp(`id="${id}"[^>]*>\\s*<svg[^>]*>(.*?)</svg>`, 's'))[1];
+  assert.notEqual(icon('btn-projects'), icon('btn-open'), 'Projects must not reuse the Open folder glyph');
+  assert.ok(!html.includes('explore-compare'), 'Explore no longer carries a Compare button');
+  const engineering = read('src/ui/engineering-ui.js');
+  assert.ok(engineering.includes('data-compare=') && engineering.includes('compare-file'), 'each revision and the list offer a comparison');
+});

@@ -104,14 +104,15 @@ export async function runReliabilityChecks({ js, check, send, origin, capture, e
   await js(`document.getElementById('btn-engineering').click();true`); await section('subsystems');
   await js(`document.querySelector('[data-enter]').click();true`);
   await wait(`document.getElementById('title').value==='Control subsystem'`);
+  await js(`document.getElementById('btn-engineering').click();true`); await section('revisions');
   await js(`(()=>{
+    document.querySelector('[data-action="compare-file"]').click();
     const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(window.reliabilityRoot)],'baseline.json'));
-    const input=document.getElementById('compare-file');input.files=dt.files;input.dispatchEvent(new Event('change'));
-    document.getElementById('explore-compare').click();return true;
+    const input=document.getElementById('compare-file');input.files=dt.files;input.dispatchEvent(new Event('change'));return true;
   })()`);
   await wait(`!document.getElementById('compare-download').disabled`);
   check('comparison uses the complete architecture while a subsystem is open', await js(`document.getElementById('compare-status').textContent==='No differences.'`));
-  await js(`document.getElementById('compare-close').click();document.getElementById('title').value='Edited subsystem';document.getElementById('title').dispatchEvent(new Event('change'));window.reliabilityWriteText=navigator.clipboard.writeText;navigator.clipboard.writeText=async text=>{window.reliabilityShare=text;};document.getElementById('btn-share').click();true`);
+  await js(`document.getElementById('compare-close').click();document.querySelector('#engineering-dialog [data-action="close"]').click();document.getElementById('title').value='Edited subsystem';document.getElementById('title').dispatchEvent(new Event('change'));window.reliabilityWriteText=navigator.clipboard.writeText;navigator.clipboard.writeText=async text=>{window.reliabilityShare=text;};document.getElementById('btn-share').click();true`);
   await wait(`!!window.reliabilityShare`);
   check('sharing from a subsystem includes its live edits and the rest of the architecture', await js(`(async()=>{
     const {decodeShare}=await import('/src/share.js');

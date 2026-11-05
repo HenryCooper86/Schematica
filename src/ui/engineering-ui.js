@@ -25,7 +25,7 @@ import { replaceBoard } from './board-guard.js';
 import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, downloadCSV, levelLabel } from './press.js';
 import { tr, fmtDate, onLanguageChange } from '../i18n.js';
 
-export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools }) {
+export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools, compare }) {
   // The button ships in index.html after BOM so the first paint has it.
   const button = document.getElementById('btn-engineering');
   // Review gathers everything a reviewer reads or hands on: readiness, the
@@ -114,12 +114,18 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       const conflict = persistence.pending();
       body.innerHTML = (conflict ? `<aside role="alert"><p>${esc(tr('Another tab changed this board. Both versions are kept in revisions.'))}</p>${act('keep', tr('Keep this version'))}${conflict.doc ? act('remote', tr('Open other version')) : ''}</aside>` : '')
         + `<form>${input('label', tr('Revision name'), navigation.rootDoc().title)}${submit(tr('Save revision'))}</form>`
-        + (revisions.list().some(r => !r.durable) ? act('retry', tr('Retry saving revisions')) : '') + `<p>${esc(tr('Named revisions are kept until the storage limit; up to 30 automatic ones are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
-          <button data-restore="${esc(r.id)}">${esc(tr('Restore'))}</button><button data-export="${esc(r.id)}">${esc(tr('Export'))}</button><button data-baseline="${esc(r.id)}">${esc(tr('Use as baseline'))}</button></li>`).join('')}</ul>`;
+        + (revisions.list().some(r => !r.durable) ? act('retry', tr('Retry saving revisions')) : '') + `<p>${esc(tr('Named revisions are kept until the storage limit; up to 30 automatic ones are kept on this device. Export important milestones to a file.'))}</p>${act('compare-file', tr('Compare with a file…'))}<ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
+          <button data-restore="${esc(r.id)}">${esc(tr('Restore'))}</button><button data-export="${esc(r.id)}">${esc(tr('Export'))}</button><button data-compare="${esc(r.id)}">${esc(tr('Compare with current'))}</button><button data-baseline="${esc(r.id)}">${esc(tr('Use as baseline'))}</button></li>`).join('')}</ul>`;
       formHandler = data => { revisions.save(navigation.rootDoc(), data.get('label')); saved(submittingForm); paint(); };
       actions.keep = () => { persistence.resolve(); startupRecovery.protect(persistence).setItem(persistence.key, JSON.stringify(navigation.rootDoc())); flush(); paint(); };
       actions.remote = () => { const doc = persistence.pending()?.doc; if (doc && store.replaceDoc(doc) === false) return; persistence.resolve(); flush(); paint(); };
       body.querySelectorAll('[data-restore]').forEach(b => b.onclick = safe(() => { store.replaceDoc(revisions.restore(b.dataset.restore)); paint(); }));
+      actions['compare-file'] = () => compare.open(null, '', () => dialog.querySelector('[data-action="compare-file"]')?.focus());
+      body.querySelectorAll('[data-compare]').forEach(b => b.onclick = safe(() => {
+        const entry = revisions.list().find(r => r.id === b.dataset.compare);
+        compare.open(revisions.restore(b.dataset.compare), entry ? `${entry.label} · ${fmtDate(entry.at)}` : '',
+          () => dialog.querySelector(`[data-compare="${CSS.escape(b.dataset.compare)}"]`)?.focus());
+      }));
       body.querySelectorAll('[data-export]').forEach(b => b.onclick = safe(() => download('revision.schematica.json', serialize(revisions.restore(b.dataset.export)), 'application/json')));
       body.querySelectorAll('[data-baseline]').forEach(b => b.onclick = safe(() => { baseline = revisions.restore(b.dataset.baseline); tab = 'review'; paint(); }));
     } else if (tab === 'interfaces') {

@@ -13,6 +13,7 @@ export function initCompare({ store, getRootDoc = () => store.doc }) {
   const beforeView = document.getElementById('compare-before');
   const afterView = document.getElementById('compare-after');
   const receipt = document.getElementById('compare-download');
+  const against = document.getElementById('compare-against');
   let baseline = null, report = null, last = '', request = 0;
   function paint() {
     if (!baseline) return;
@@ -55,7 +56,7 @@ export function initCompare({ store, getRootDoc = () => store.doc }) {
     const file = input.files?.[0];
     if (!file) return;
     const token = ++request;
-    baseline = null; report = null; receipt.disabled = true;
+    baseline = null; report = null; receipt.disabled = true; against.textContent = '';
     list.replaceChildren(); beforeView.replaceChildren(); afterView.replaceChildren();
     document.getElementById('compare-warning').textContent = '';
     status.textContent = '';
@@ -69,10 +70,23 @@ export function initCompare({ store, getRootDoc = () => store.doc }) {
       paint();
     } catch (err) { if (token === request) status.textContent = err.message; }
   });
-  document.getElementById('explore-compare').addEventListener('click', () => { openModal(dialog); paint(); });
+  // A revision supplies its own baseline; with none, the person picks a file.
+  function open(doc = null, label = '', onClose = null) {
+    ++request;
+    input.value = '';
+    baseline = doc; report = null; receipt.disabled = true;
+    against.textContent = doc ? label : '';
+    document.getElementById('compare-warning').textContent = '';
+    status.textContent = '';
+    list.replaceChildren(); beforeView.replaceChildren(); afterView.replaceChildren();
+    if (onClose) dialog.addEventListener('close', onClose, { once: true });
+    openModal(dialog);
+    paint();
+  }
   document.getElementById('compare-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('pointerdown', event => { if (event.target === dialog) dialog.close(); });
   receipt.addEventListener('click', () => { if (report) download('board-comparison.json', JSON.stringify(report, null, 2), 'application/json'); });
   store.subscribe(() => { if (dialog.open && baseline && JSON.stringify(getRootDoc()) !== last) paint(); }, { documentOnly: true });
   onLanguageChange(() => { if (dialog.open) paint(); });
+  return { open };
 }

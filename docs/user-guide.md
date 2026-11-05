@@ -60,7 +60,7 @@ board. Example boards open in the mode of their Examples group.
 ### Make a small controller-and-sensor sketch
 
 1. Choose **New project** (the page-with-plus icon in the toolbar). Your current
-   board stays in its own project; return to it from the folder beside the title.
+   board stays in its own project; return to it from the Projects button beside the title.
 2. Enter a title such as `Temperature monitor` in the top-left title field.
 3. Search the left palette for `MCU`. Click or drag the part onto the canvas.
 4. Search for `Temp sensor` and add it beside the controller.
@@ -215,7 +215,7 @@ battery-runtime estimate. These are calculations from declared values;
 
 ### Work on several projects
 
-The folder button beside the board title opens **Projects on this device**:
+The Projects button (stacked layers) beside the board title opens **Projects on this device**:
 every board this browser keeps, with the one open now, when each was last
 edited, and whether it has been saved to a file. Each project has its own
 board, autosave and revision history; nothing is shared between them, and a
@@ -223,7 +223,7 @@ change in one tab to a different project is not a conflict for this one.
 
 - **New project**, in the toolbar or Projects menu, saves the current project
   and starts a separate empty project. Return to the previous board through
-  the folder button. Use **Open** to bring a file into the new project.
+  the Projects button. Use **Open** to bring a file into the new project.
 - **More → Clear board…** clears the current project after confirmation and
   keeps its name. The cleared board is kept in **Review → Revisions** and a
   notice offers to restore it.
@@ -244,17 +244,17 @@ backup records may appear changed until you save a fresh file copy.
 
 Board edits save automatically in this browser about 300 milliseconds after a
 change; no save button is needed. Pending changes are also flushed when the page
-is hidden or closed. The folder beside the title combines projects, save status
+is hidden or closed. The Projects button beside the title combines projects, save status
 and recovery. Its menu
 shows **New board**, changes to **Saving…**
 during a write, and confirms **Autosaved in this browser** only when the board
-has been persisted. Hover over the folder for the full status or open it to see
+has been persisted. Hover over the Projects button for the full status or open it to see
 whether a file copy was downloaded or the board has changed since. Choose
 **Download backup** only when you want a separate board file, or **Restore a revision** for recovery.
 These details are also available to screen readers. Browser autosave is local to
 this browser and site; it does not create a portable file or sync devices.
 Storage failures, conflicting changes and revisions that have not been saved
-replace the folder's project-count badge with **!** until resolved.
+replace the project-count badge with **!** until resolved.
 
 | Method | What it keeps | When to use it |
 | --- | --- | --- |
@@ -345,8 +345,9 @@ the board that was rendered, even if you open another board before rendering end
 
 ### Compare two saved boards
 
-Open the current board, choose **Explore → Compare saved board**, and select an
-earlier `.schematica.json` file. Inspect the before/after diagrams and changed
+Open the current board, choose **Review → Revisions**, and pick **Compare with
+current** beside a revision, or **Compare with a file…** to select an earlier
+`.schematica.json` file. Inspect the before/after diagrams and changed
 fields. Comparison covers the whole architecture even when a subsystem is open.
 It distinguishes layout movement from configuration changes; previewing it does
 not edit your board.

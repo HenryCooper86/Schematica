@@ -199,7 +199,7 @@
       <div id="project-heading">
         <input id="title" type="text" spellcheck="false" aria-label="Board title">
         <button id="btn-projects" aria-haspopup="menu" aria-expanded="false" data-i18n-attrs="off">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="projects-count" aria-hidden="true"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span class="projects-count" aria-hidden="true"></span>
           <span id="save-status-label" aria-live="polite" aria-atomic="true" data-i18n="off"></span>
         </button>
       </div>
@@ -352,7 +352,6 @@
         </div>
         <p id="explore-summary" role="status"></p>
         <button id="explore-reset">Reset exploration</button>
-        <button id="explore-compare">Compare saved board</button>
         <p id="explore-status" role="status"></p>
         <div id="explore-results"></div>
       </section>
@@ -398,6 +397,7 @@
     <div class="review-card">
       <h3 id="compare-heading">Compare saved board</h3>
       <p>Choose an earlier version of this board. Items are matched by their saved IDs.</p>
+      <p id="compare-against"></p>
       <label>Before <input id="compare-file" type="file" accept=".json,application/json"></label>
       <p id="compare-status" role="status"></p><p id="compare-warning"></p>
       <div class="compare-previews"><section><h4>Before</h4><div id="compare-before"></div></section><section><h4>After</h4><div id="compare-after"></div></section></div>

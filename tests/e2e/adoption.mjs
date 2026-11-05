@@ -19,12 +19,20 @@ export async function runAdoptionChecks({ js, key, check, sleep }) {
   await js(`document.getElementById('present-exit').click(); document.getElementById('explore-reset').click(); true`);
   check('leaving Present clears story highlighting', await js(`!document.querySelector('#canvas .story-match, #canvas .story-muted')`));
 
-  await js(`document.getElementById('explore-compare').click(); true`);
+  await js(`document.getElementById('btn-engineering').click(); document.querySelector('[data-tab="revisions"]').click(); document.querySelector('[data-action="compare-file"]').click(); true`);
   await js(`(async () => { const {EXAMPLES} = await import('/src/examples.js'); const prior = structuredClone(EXAMPLES.find(e => e.id === 'weather-station').doc); prior.nodes[0].x -= 50; prior.nodes[0].label = 'Previous label'; const transfer = new DataTransfer(); transfer.items.add(new File([JSON.stringify(prior)], 'earlier.json', {type:'application/json'})); const input = document.getElementById('compare-file'); input.files = transfer.files; input.dispatchEvent(new Event('change')); return true; })()`);
   await sleep(150);
   check('comparison shows before/after previews and distinguishes movement', await js(`document.querySelectorAll('.compare-previews svg').length === 2 && document.getElementById('compare-status').textContent.includes('Layout changed: 1') && document.getElementById('compare-status').textContent.includes('Changed: 1')`));
   check('comparison receipt is available and details show actual changes', await js(`!document.getElementById('compare-download').disabled && document.getElementById('compare-changes').textContent.includes('Previous label')`));
   await js(`document.getElementById('compare-close').click(); true`);
+  check('closing a comparison returns focus to the Compare with a file button', await js(`document.activeElement === document.querySelector('[data-action="compare-file"]')`));
+  await js(`document.querySelector('#engineering-body form').requestSubmit(); true`);
+  await sleep(200);
+  await js(`document.querySelector('[data-compare]').click(); true`);
+  await sleep(150);
+  check('a revision row compares that revision with the current board', await js(`document.getElementById('compare-dialog').open && document.getElementById('compare-against').textContent.length > 0 && document.getElementById('compare-status').textContent !== ''`));
+  await js(`document.getElementById('compare-close').click(); document.querySelector('#engineering-dialog [data-action="close"]').click(); true`);
+  check('Explore no longer carries a Compare button', await js(`!document.getElementById('explore-compare')`));
 
   await js(`(async () => { const {EXAMPLES} = await import('/src/examples.js'); const board = structuredClone(EXAMPLES.find(e => e.id === 'weather-station').doc); board.nodes[0].x = board.nodes[1].x; board.nodes[0].y = board.nodes[1].y; const transfer = new DataTransfer(); transfer.items.add(new File([JSON.stringify(board)], 'overlap.json', {type:'application/json'})); const input = document.getElementById('file-input'); input.files = transfer.files; input.dispatchEvent(new Event('change')); return true; })()`);
   await sleep(150);

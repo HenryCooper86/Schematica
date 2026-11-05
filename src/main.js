@@ -280,10 +280,10 @@ store.subscribe(() => {
 // ---- Panels, dialogs, menus ----
 initPalette({ svg, store, tools, library, editor, storage });
 initLegend({ store });
-initCompare({ store, getRootDoc: () => navigation.rootDoc() });
+const compare = initCompare({ store, getRootDoc: () => navigation.rootDoc() });
 explorer = initExplore({ store, tools, svg, render });
 dialogs = initDialogs({ store, getRootDoc: () => navigation.rootDoc() });
-engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush: () => autosave.flush(), importKiCad, explorer, tools });
+engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush: () => autosave.flush(), importKiCad, explorer, tools, compare });
 const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
