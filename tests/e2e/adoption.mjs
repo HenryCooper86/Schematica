@@ -25,7 +25,8 @@ export async function runAdoptionChecks({ js, key, check, sleep }) {
   check('comparison shows before/after previews and distinguishes movement', await js(`document.querySelectorAll('.compare-previews svg').length === 2 && document.getElementById('compare-status').textContent.includes('Layout changed: 1') && document.getElementById('compare-status').textContent.includes('Changed: 1')`));
   check('comparison receipt is available and details show actual changes', await js(`!document.getElementById('compare-download').disabled && document.getElementById('compare-changes').textContent.includes('Previous label')`));
   await js(`document.getElementById('compare-close').click(); true`);
-  check('closing a comparison returns focus to the Compare with a file button', await js(`document.activeElement === document.querySelector('[data-action="compare-file"]')`));
+  // The dialog's close event, which moves focus back, runs a moment after the click.
+  check('closing a comparison returns focus to the Compare with a file button', await js(`(async () => { for (let i = 0; i < 20; i++) { if (document.activeElement === document.querySelector('[data-action="compare-file"]')) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })()`));
   await js(`document.querySelector('#engineering-body form').requestSubmit(); true`);
   await sleep(200);
   await js(`document.querySelector('[data-compare]').click(); true`);
