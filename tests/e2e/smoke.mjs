@@ -289,16 +289,19 @@ await send('Runtime.enable');
 await send('Page.enable');
 await sleep(1500);
 
-// Watchdog: a hung browser must fail the run, not stall CI.
+// Watchdog: a hung browser must fail the run, not stall CI. The full run
+// takes about four minutes on a CI runner, so the limit leaves headroom for
+// new checks while still catching a hang.
+const WATCHDOG_S = 420;
 const watchdog = setTimeout(async () => {
-  console.log('FAIL watchdog — the smoke test did not finish within 240s');
+  console.log(`FAIL watchdog — the smoke test did not finish within ${WATCHDOG_S}s`);
   failed++;
-  results.push('FAIL watchdog — the smoke test did not finish within 240s');
+  results.push(`FAIL watchdog — the smoke test did not finish within ${WATCHDOG_S}s`);
   await retainArtifacts();
   chrome.kill();
   server.close();
   process.exit(1);
-}, 240000);
+}, WATCHDOG_S * 1000);
 
 const results = [];
 let failed = 0;
