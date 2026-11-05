@@ -28,7 +28,9 @@ export function replayKeyIgnored(e) {
   return e.key === ' ' && !!t.closest('button');
 }
 
-export function initReplay({ store, tools, render, svg }) {
+// compactWhen(): whether a replay opens folded to its bar and timeline (the
+// phone layout, where the details would cover the board).
+export function initReplay({ store, tools, render, svg, compactWhen = () => false }) {
   const wrap = document.getElementById('canvas-wrap');
   const app = document.getElementById('app');
   const chip = document.createElement('button');
@@ -243,6 +245,7 @@ export function initReplay({ store, tools, render, svg }) {
     colors = new Map(incident.phases.map((p, i) => [p.name, PHASE_COLORS[i % PHASE_COLORS.length]]));
     active = true;
     shownIndex = null;
+    if (compactWhen()) compact = true;
     tools.ui.presenting = true;
     app.classList.add('presenting', 'replaying');
     dock.hidden = false;
@@ -267,7 +270,8 @@ export function initReplay({ store, tools, render, svg }) {
     render();
     // The replay framed the board above the dock; the whole canvas is back.
     tools.zoomFit?.();
-    chip.focus();
+    // The phone layout hides the chip; its own Replay button takes focus.
+    (chip.getClientRects().length ? chip : document.querySelector('#phone-actions [data-phone="replay"]') || chip).focus();
   }
 
   chip.addEventListener('click', enter);

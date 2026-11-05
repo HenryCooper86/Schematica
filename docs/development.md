@@ -67,6 +67,7 @@ KICAD_UPDATE_E2E_ONLY=1 npm run e2e
 TEAM_REVIEW_E2E_ONLY=1 npm run e2e
 WORKFLOW_E2E_ONLY=1 npm run e2e
 LAYOUT_E2E_ONLY=1 npm run e2e
+PHONE_E2E_ONLY=1 npm run e2e
 GUIDE_E2E_ONLY=1 npm run e2e
 ```
 
@@ -74,10 +75,15 @@ The dispatch lives in `tests/e2e/smoke.mjs` (the `if` chain over `process.env`
 after the shared tools are set up); the full set of suite variables is
 `ADOPTION`, `DOCUMENT`, `ENGINEERING`, `ENHANCEMENTS`, `EXPLORE`, `FOCUS`,
 `GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_UPDATE`, `LAYOUT`,
-`MEDIA`, `PANELS`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
+`MEDIA`, `PANELS`, `PHONE`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
 `REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB` and `WORKFLOW`, each with the
 `_E2E_ONLY` suffix. `BENCHMARK_ONLY=1` is the same mechanism for the
 large-board benchmark, which `npm run benchmark` sets for you.
+`PHONE` emulates a touch phone at 390×844, 320×640 and 844×390 and checks the
+view-and-present layout (no horizontal scroll, editing chrome hidden, touch
+pan and pinch without undo steps, replay, story and review); it also runs at
+the end of the full smoke run. Its screenshots (`phone-390-board.png` and the
+rest) land in the run's folder under `.acceptance/chrome/`.
 
 Attack and incident explanations go through the assistant. The log
 reconstruction tool has focused regressions:

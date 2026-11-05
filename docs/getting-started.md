@@ -35,6 +35,19 @@ Press **F** to fit the diagram. If the palette is hidden, press **B**. If the
 right panels are hidden, press **P**. Click outside a text field before using
 these shortcuts.
 
+**On a phone** Schematica opens to view and present, not to edit, so follow
+this tutorial on a tablet or a computer. A phone shows the board title on top
+and **Open**, **Fit**, **Present**, **Replay** and **Review** along the bottom
+(one bar across the top when the phone is turned sideways). Use **Open** for an
+example, a saved `.schematica.json` file or another project on the phone; a
+share link opens straight away. Drag with one finger to pan, pinch to zoom and
+double-tap to zoom in. Tap a part or a wire to read its details. **Present**
+plays the board's story and **Replay** plays an incident rebuilt from a log;
+they appear only when the board has one. **Review** lists the readiness verdict
+and every design-rule finding, and **Show** frames the parts a finding is
+about. Nothing you do on a phone changes the board. See
+[Phone layout](editor-reference.md#phone-layout) for details.
+
 ## 2. Protect any existing work
 
 If a board is already open, use **Save** (the floppy-disk icon in the toolbar), or **Ctrl+S** on Windows

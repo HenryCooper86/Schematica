@@ -1055,3 +1055,58 @@ test('holding an arrow key is one undo step; separate taps are separate steps', 
   assert.equal(store.doc.nodes[0].x, 0);
   assert.equal(store.undoStack.length, before, 'the earlier history is intact');
 });
+
+// The phone layout: the canvas only pans, pinches and reports taps.
+test('in view-only mode a press on a part pans the camera and never moves, selects or records anything', async () => {
+  const { svg, store, tools, ev } = await setup();
+  const a = addNode(store, 'mcu', 100, 100);
+  const el = nodeEl(a);
+  const undo = store.undoStack.length;
+  tools.setViewOnly(true, { onTap: () => {} });
+  assert.equal(tools.ui.viewOnly, true);
+  svg.dispatch('pointerdown', ev(el, { clientX: 120, clientY: 120 }));
+  svg.dispatch('pointermove', ev(el, { clientX: 180, clientY: 150 }));
+  svg.dispatch('pointerup', ev(el, { clientX: 180, clientY: 150 }));
+  assert.deepEqual({ x: store.doc.nodes[0].x, y: store.doc.nodes[0].y }, { x: 100, y: 100 }, 'the part stays put');
+  assert.deepEqual({ x: tools.view.x, y: tools.view.y }, { x: 60, y: 30 }, 'the camera moved instead');
+  assert.equal(store.selection.size, 0);
+  assert.equal(store.isDragging(), false);
+  assert.equal(store.undoStack.length, undo);
+});
+
+test('in view-only mode a tap reports the part under it, and two fingers pinch', async () => {
+  const { svg, store, tools, ev } = await setup();
+  svg.contains = () => true;
+  const a = addNode(store, 'mcu', 0, 0);
+  const undo = store.undoStack.length;
+  const taps = [];
+  tools.setViewOnly(true, { onTap: (hit) => taps.push(hit) });
+  svg.dispatch('pointerdown', ev(nodeEl(a), { clientX: 10, clientY: 10 }));
+  svg.dispatch('pointerup', ev(nodeEl(a), { clientX: 10, clientY: 10 }));
+  assert.deepEqual(taps, [{ id: a, type: 'node' }]);
+  svg.dispatch('pointerdown', ev(svg, { pointerId: 1, clientX: 100, clientY: 100 }));
+  svg.dispatch('pointerdown', ev(svg, { pointerId: 2, clientX: 200, clientY: 100 }));
+  svg.dispatch('pointermove', ev(svg, { pointerId: 2, clientX: 300, clientY: 100 }));
+  svg.dispatch('pointerup', ev(svg, { pointerId: 2, clientX: 300, clientY: 100 }));
+  svg.dispatch('pointerup', ev(svg, { pointerId: 1, clientX: 100, clientY: 100 }));
+  assert.equal(tools.view.zoom, 2);
+  assert.equal(taps.length, 1, 'a pinch is not a tap');
+  assert.equal(store.undoStack.length, undo);
+});
+
+test('in view-only mode no key edits the board, and leaving it gives the keys back', async () => {
+  const { store, tools, win, key } = await setup();
+  const a = addNode(store, 'mcu', 0, 0);
+  store.setSelection([a]);
+  const undo = store.undoStack.length;
+  tools.setViewOnly(true);
+  for (const k of ['Delete', 'Backspace', 'ArrowRight', 'w']) win.dispatch('keydown', key(k));
+  for (const k of ['z', 'x', 'd', 'v']) win.dispatch('keydown', key(k, { ctrlKey: true }));
+  assert.equal(store.doc.nodes.length, 1);
+  assert.equal(store.doc.nodes[0].x, 0);
+  assert.equal(store.undoStack.length, undo);
+  tools.setViewOnly(false);
+  assert.equal(tools.ui.viewOnly, false);
+  win.dispatch('keydown', key('Delete'));
+  assert.equal(store.doc.nodes.length, 0, 'the editor layout edits again');
+});

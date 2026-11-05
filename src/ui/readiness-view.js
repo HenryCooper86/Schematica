@@ -18,8 +18,14 @@ const OPTIONAL = {
   security: () => tr('Interface declarations are optional on a security board'),
 };
 
+// The verdict in words, as Readiness leads with it (the phone layout's
+// Review sheet shows the same sentence).
+export function verdictText(readiness) {
+  return readiness.verdict === 'optional' ? OPTIONAL[readiness.mode]() : VERDICTS[readiness.verdict]();
+}
+
 // The design-rule count in the words Check uses: errors and warnings.
-function findingsLine({ errors, warnings }) {
+export function findingsLine({ errors, warnings }) {
   if (!errors && !warnings) return tr('No design rule errors or warnings.');
   return tr('Design rules: {errors} errors, {warnings} warnings.', { errors, warnings });
 }
@@ -39,7 +45,7 @@ export function readinessView(doc) {
     : gapRows;
   const rules = readiness.blockingFindings
     ? ` <button type="button" class="link-btn" data-goto-design>${esc(tr('Design rules →'))}</button>` : '';
-  const verdict = readiness.verdict === 'optional' ? OPTIONAL[readiness.mode]() : VERDICTS[readiness.verdict]();
+  const verdict = verdictText(readiness);
   const html = `<div class="validation-coverage readiness" data-ready="${readiness.ready}" data-verdict="${readiness.verdict}">
     <p class="readiness-status"><strong>${esc(verdict)}</strong> — ${esc(findingsLine(readiness))}${rules}</p>
     <p>${esc(coverageSummary(coverage))}</p>

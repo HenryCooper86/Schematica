@@ -73,6 +73,12 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     try { if (!leave()) return; projects.create(tr('Untitled Board')); reload(); }
     catch (error) { stay(error); }
   }
+  // Opens another project of this device: the page reloads onto it.
+  function switchTo(id) {
+    if (id === projects.activeId()) return;
+    try { if (!leave()) return; projects.switchTo(id); reload(); }
+    catch (error) { stay(error); }
+  }
   function open() {
     projects.reload();
     const list = projects.list();
@@ -94,11 +100,8 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     menu.style.left = `${Math.max(gap, Math.min(r.left, window.innerWidth - bounds.width - gap))}px`;
     menu.style.top = `${Math.min(r.bottom + 6, window.innerHeight - bounds.height - gap)}px`;
     menu.querySelectorAll('[data-project]').forEach(b => b.onclick = () => {
-      const id = b.dataset.project;
       close();
-      if (id === projects.activeId()) return;
-      try { if (!leave()) return; projects.switchTo(id); reload(); }
-      catch (error) { stay(error); }
+      switchTo(b.dataset.project);
     });
     menu.querySelector('[data-project-save]').onclick = () => { close(); save(); };
     menu.querySelector('[data-project-revisions]').onclick = () => { close(); engineering.openRevisions(); };
@@ -143,5 +146,5 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   document.addEventListener('schematica:board-saved', () => { projects.markBackup(navigation.rootDoc()); });
   onLanguageChange(label);
   label();
-  return { open, close, refreshSaveStatus: label };
+  return { open, close, switchTo, refreshSaveStatus: label };
 }

@@ -6,6 +6,16 @@ import { escAttr } from './press.js';
 import { boardHasWork, replaceBoard } from './board-guard.js';
 import { tr, trd, getLang } from '../i18n.js';
 
+// Loads a (localized) example in place of the board. An empty board has
+// nothing to lose; otherwise the old board is kept as a revision
+// (replaceBoard says so after the load). Resolves true when it loaded.
+export async function loadExample(store, ex) {
+  if (boardHasWork(store) && !confirm(tr('Load "{name}"? The current board is kept in Review → Revisions.', { name: ex.name }))) return false;
+  const { doc, warnings } = deserialize(serialize(ex.doc));
+  const notice = warnings.length ? tr('Example loaded with warnings:\n\n{list}', { list: warnings.join('\n') }) : '';
+  return replaceBoard(store, doc, { notice });
+}
+
 export function initExamplesMenu({ store }) {
   const menu = document.getElementById('examples-menu');
   const btn = document.getElementById('btn-examples');
@@ -57,12 +67,7 @@ export function initExamplesMenu({ store }) {
         const ex = shown.find((e2) => e2.id === b.dataset.example);
         close();
         if (!ex) return;
-        // An empty board has nothing to lose; otherwise the old board is
-        // kept as a revision (replaceBoard says so after the load).
-        if (boardHasWork(store) && !confirm(tr('Load "{name}"? The current board is kept in Review → Revisions.', { name: ex.name }))) return;
-        const { doc, warnings } = deserialize(serialize(ex.doc));
-        const notice = warnings.length ? tr('Example loaded with warnings:\n\n{list}', { list: warnings.join('\n') }) : '';
-        if (await replaceBoard(store, doc, { notice })) document.getElementById('btn-fit')?.click();
+        if (await loadExample(store, ex)) document.getElementById('btn-fit')?.click();
       });
     });
     setTimeout(() => {

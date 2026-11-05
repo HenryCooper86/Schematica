@@ -41,6 +41,8 @@ import { initLayoutToggles } from './ui/panels.js';
 import { initShortcuts } from './ui/shortcuts-ui.js';
 import { initAssistant } from './ui/assistant-ui.js';
 import { initI18n, onLanguageChange, tr } from './i18n.js';
+import { createPhoneLayout } from './phone-layout.js';
+import { initPhoneUI } from './ui/phone-ui.js';
 import { translateStatic, initLanguageSwitch } from './ui/i18n-dom.js';
 
 const svg = document.getElementById('canvas');
@@ -305,9 +307,15 @@ initAssistant({ store, tools, render, svg, library, settings: aiSettings, import
 // Wires the More menu that index.html ships with its buttons already inside.
 initToolbarMore();
 initKeepClear({ svg, store, tools, render });
-const replayUI = initReplay({ store, tools, render, svg });
+// The phone layout (view and present) is decided once here; the stylesheet
+// reads the same data-layout attribute.
+const phoneLayout = createPhoneLayout({ root: document.documentElement, matchMedia: (q) => window.matchMedia?.(q) });
+// Some browsers are slow to fire the media change on a rotation.
+window.addEventListener('resize', () => phoneLayout.update());
+const replayUI = initReplay({ store, tools, render, svg, compactWhen: () => phoneLayout.isPhone() });
 // The Present menu ships in index.html with the story and Rec buttons inside.
 presentMenu = initPresentMenu({ store, story: journeyUI, replay: replayUI });
+initPhoneUI({ layout: phoneLayout, store, tools, render, story: journeyUI, replay: replayUI, projects, projectsUI, storage });
 
 initLanguageSwitch(document.getElementById('btn-lang'));
 // Flag tooltips are drawn into the SVG, so the canvas redraws on a switch.

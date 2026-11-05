@@ -15,6 +15,7 @@ import { presetPatch } from './presets.js';
 import { esc } from './render.js';
 import { toast } from './ui/press.js';
 import { tr, trd } from './i18n.js';
+import { createViewGestures } from './view-gestures.js';
 
 // requestRender(kind): 'all' (default) rebuilds the diagram, 'view' only moves
 // the camera, 'overlay' only redraws drag feedback. Hover effects (ports,
@@ -30,6 +31,9 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     // for the app being busy, not for item.locked, which is the user pinning
     // one item and has nothing to do with it.
     busy: false,
+    // The phone layout: the canvas only pans, zooms and reports taps (see
+    // setViewOnly). No press can select, move, wire or rename anything.
+    viewOnly: false,
   };
   let tool = 'select';
   let spaceDown = false;
@@ -217,8 +221,64 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
 
   const EDIT_FIELDS = { node: 'label', wire: 'label', zone: 'label', note: 'text' };
 
+  // ---- View-only gestures (the phone layout) ----
+  // Every pointer goes to the gesture tracker instead of the editing tools:
+  // one finger pans, two pinch, a tap is handed to onViewTap.
+  let onViewTap = null;
+  const svgPoint = (e) => {
+    const r = svg.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const gestures = createViewGestures({
+    view,
+    apply: (next) => {
+      Object.assign(view, next);
+      requestRender('view');
+    },
+    onTap: ({ target }) => {
+      const itemEl = target?.closest?.('[data-type]');
+      onViewTap?.(itemEl && svg.contains(itemEl) ? { id: itemEl.dataset.id, type: itemEl.dataset.type } : null);
+    },
+    onDoubleTap: ({ x, y }) => zoomAt(x, y, 2),
+  });
+
+  function setViewOnly(on, { onTap = null } = {}) {
+    abandonDrag();
+    cancelInlineEditor();
+    closeBusPopover();
+    gestures.reset();
+    spaceDown = false;
+    svg.classList.remove('panning');
+    ui.viewOnly = !!on;
+    onViewTap = on ? onTap : null;
+    if (on && tool !== 'select') setTool('select');
+    svg.classList.toggle('view-only', ui.viewOnly);
+  }
+
   svg.addEventListener('pointerdown', (e) => {
-    if (ui.busy || drag) return;
+    if (!ui.viewOnly) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = svgPoint(e);
+    gestures.down(e.pointerId, p.x, p.y, e.target);
+    try { svg.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!ui.viewOnly) return;
+    const p = svgPoint(e);
+    gestures.move(e.pointerId, p.x, p.y);
+  });
+  svg.addEventListener('pointerup', (e) => {
+    if (!ui.viewOnly) return;
+    const p = svgPoint(e);
+    gestures.up(e.pointerId, p.x, p.y);
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    svg.addEventListener(type, (e) => { if (ui.viewOnly) gestures.cancel(e.pointerId); });
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (ui.viewOnly || ui.busy || drag) return;
     // A rename still open in the inline editor, or a panel field still being
     // typed in, commits now as its own step: its blur would otherwise land
     // inside the drag this press may start, and cancelling that drag
@@ -369,7 +429,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   });
 
   svg.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== dragPointerId) return;
+    if (ui.viewOnly || !drag || e.pointerId !== dragPointerId) return;
     const pt = toWorld(e);
     if (drag.mode === 'pan') {
       view.x = drag.vx + (e.clientX - drag.sx);
@@ -435,7 +495,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   });
 
   svg.addEventListener('pointerup', (e) => {
-    if (!drag || e.pointerId !== dragPointerId) return;
+    if (ui.viewOnly || !drag || e.pointerId !== dragPointerId) return;
     dragPointerId = null;
     if (drag.mode === 'rewire') {
       const d = drag;
@@ -519,14 +579,14 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   }
 
   svg.addEventListener('pointercancel', (e) => {
-    if (!drag || e.pointerId !== dragPointerId) return;
+    if (ui.viewOnly || !drag || e.pointerId !== dragPointerId) return;
     abandonDrag();
     try { svg.releasePointerCapture(e.pointerId); } catch { /* capture already gone */ }
     requestRender('overlay');
   });
 
   svg.addEventListener('lostpointercapture', (e) => {
-    if (!drag || e.pointerId !== dragPointerId) return;
+    if (ui.viewOnly || !drag || e.pointerId !== dragPointerId) return;
     abandonDrag();
     requestRender('overlay');
   });
@@ -559,6 +619,8 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     // A modal dialog owns the keyboard: Escape closes it, nothing reaches the canvas.
     if (document.querySelector('dialog[open]')) return;
     if (ui.busy) return;
+    // The phone layout edits nothing, so no editing key may reach the board.
+    if (ui.viewOnly) return;
     if (isEditingText(e)) return;
     // Mid-gesture only Escape (abandon) is meaningful: undo, delete, duplicate
     // or a tool switch would corrupt history or pull the draft from under a
@@ -873,7 +935,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   }, { documentOnly: true });
 
   return {
-    view, ui, setTool, zoomBy, zoomReset, zoomFit, toWorld,
+    view, ui, setTool, setViewOnly, zoomBy, zoomReset, zoomFit, toWorld,
     alignSelection, distributeSelection, tidySelection, alignState,
   };
 }

@@ -7,6 +7,7 @@ import { runProjectChecks } from './projects.mjs';
 import { runImportChecks } from './import.mjs';
 import { runPolishChecks } from './polish.mjs';
 import { runLayoutChecks } from './layout.mjs';
+import { runPhoneChecks } from './phone.mjs';
 import { runEnhancementChecks } from './enhancements.mjs';
 import { runWebChecks } from './web.mjs';
 import { runGuideChecks } from './guide.mjs';
@@ -364,6 +365,8 @@ try {
     await runEnhancementChecks({js,check});
   } else if (process.env.LAYOUT_E2E_ONLY) {
     await runLayoutChecks({ js, send, check, sleep, screenshot: capturePng });
+  } else if (process.env.PHONE_E2E_ONLY) {
+    await runPhoneChecks({ send, js, check, sleep, waitFor, origin, capture });
   } else if (process.env.WEB_E2E_ONLY) {
     await runWebChecks({js,check,sleep,fakeSeen,webSeen});
   } else if (process.env.SKILLS_E2E_ONLY) {
@@ -1582,6 +1585,7 @@ try {
   await runPanelMovementChecks({ js, check, send, key, drag, click, center, mouse, sleep, waitFor });
   await runMediaReliabilityChecks({ js, check, sleep, send, origin, waitFor });
   await runReliabilityChecks({ ...teamTools, send, origin, sleep });
+  await runPhoneChecks({ send, js, check, sleep, waitFor, origin, capture });
   }
 } catch (err) {
   failed += 1;

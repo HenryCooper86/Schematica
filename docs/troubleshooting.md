@@ -69,6 +69,7 @@ a delayed load from replacing newer work.
 | Symptom | What to try |
 | --- | --- |
 | The palette or Properties panel disappeared | Click outside text fields; press **B** for the palette or **P** for right panels |
+| There is no palette or toolbar on my phone | A phone opens boards to view and present; edit on a tablet or a computer. See [Phone layout](editor-reference.md#phone-layout) |
 | The board looks empty or cut off | Press **F** to fit it; choose **Reset exploration** if filters are active |
 | Ports are not visible | Hover over a card, or select it and choose **Connect…** (Shift+C) to choose endpoints by name |
 | A part is absent from Connect ports | Check that it has supported ports and is unlocked; unlock it with **K** or Properties |

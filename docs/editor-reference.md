@@ -183,6 +183,35 @@ comparisons in every keydown handler, in both directions, so a key the overlay
 advertises but nothing handles, or one a handler takes but the overlay never
 mentions, fails the build.
 
+## Phone layout
+
+A phone opens Schematica to view and present boards; drawing and editing stay
+on tablets and computers. The phone layout is used when the screen's main
+pointer is a finger (a touch screen with no mouse) and the screen is at most
+600 px wide in portrait, or at most 500 px tall and 1000 px wide in landscape.
+It follows the phone as it turns. A desktop window dragged narrow keeps the
+full editor, and so does a tablet.
+
+| Area | What it does |
+| --- | --- |
+| Title bar | The board's title and **More**: switch language, appearance, copy a share link, open the guide |
+| Action bar | **Open**, **Fit**, **Present** (when the board has a story), **Replay** (when it holds an incident log) and **Review**, which carries the count of design-rule errors and warnings. Along the bottom in portrait; in the title row in landscape |
+| Open | Open a `.schematica.json` file, switch to another project kept on this phone (when there is more than one), or open an example. Each example says whether it has a story or a replay. The board it replaces is kept in Review → Revisions, as on a computer |
+| Canvas | One finger pans, two fingers pinch-zoom, a double tap zooms in. A tap on a part or a wire opens its details (part, part number, address, rail, fields, condition, notes and what it connects to); a tap elsewhere clears the highlight. Nothing can be selected for editing, moved, wired or renamed, and no gesture adds an undo step |
+| Review | The readiness verdict, every design-rule finding with **Show** to frame its parts, the coverage line and scope note, and the bill of materials. Declarations, exceptions, revisions and reports stay in Review on a tablet or a computer |
+| Present, Replay | The story and the incident replay take the whole screen with thumb-sized controls; Exit sits in the corner. The replay opens folded to its timeline; **Show details** unfolds the panels |
+
+A board is fitted to the screen when it opens, after a story or replay ends,
+and when the phone turns; the camera you set by hand is kept otherwise. An empty
+board offers **Open an example** and **Open a file** instead of drawing
+instructions. A short note, *Editing needs a larger screen*, appears once a
+board is open until you dismiss it; it does not come back on this phone.
+
+Share links and exported files open on a phone too. **Export → Interactive
+HTML** files and the review package's architecture viewer pan with one finger
+and pinch-zoom with two, and their controls fit one scrolling row at phone
+width.
+
 ## Explore and compare
 
 Exploration is temporary view state: search, filters, and reading detail do not
