@@ -42,7 +42,7 @@ export function initReplay({ store, tools, render, svg }) {
   dock.setAttribute('aria-labelledby', 'replay-title');
   wrap.append(dock);
 
-  let active = false, playing = false, speed = 1, clock = 0, raf = null, last = 0, shownIndex = null;
+  let active = false, playing = false, speed = 1, clock = 0, raf = null, last = 0, shownIndex = null, compact = false;
   let incident = null, span = null, colors = new Map();
 
   const atEnd = () => incident && clock >= span.end;
@@ -65,6 +65,7 @@ export function initReplay({ store, tools, render, svg }) {
         <div class="replay-controls">
           <button type="button" data-r="play" class="replay-play" aria-label="${esc(tr('Play'))}"></button>
           <button type="button" data-r="restart">${esc(tr('Restart'))}</button>
+          <button type="button" data-r="details" aria-controls="replay-panels" aria-expanded="${!compact}">${esc(compact ? tr('Show details') : tr('Hide details'))}</button>
           <span class="replay-speeds" role="group" aria-label="${esc(tr('Speed'))}">${SPEEDS.map((s) => `<button type="button" data-speed="${s}" aria-pressed="${s === speed}">${s}×</button>`).join('')}</span>
         </div>
         <div class="replay-clock"><b data-r="time"></b><small data-r="day"></small></div>
@@ -75,7 +76,7 @@ export function initReplay({ store, tools, render, svg }) {
           ${stageBands()}
         </div>
       </header>
-      <div class="replay-panels">
+      <div class="replay-panels" id="replay-panels">
         <section class="replay-metrics" aria-label="${esc(tr('Summary'))}">
           <div><small>${esc(tr('Actions replayed'))}</small><b data-r="actions"></b><span data-r="actions-of"></span></div>
           <div><small>${esc(tr('Active phase'))}</small><b data-r="phase"></b><span data-r="stage"></span></div>
@@ -89,6 +90,8 @@ export function initReplay({ store, tools, render, svg }) {
     dock.querySelector('[data-r=play]').onclick = () => (playing ? pause() : play());
     dock.querySelector('[data-r=restart]').onclick = () => { pause(); seek(span.start); };
     dock.querySelector('[data-r=exit]').onclick = exit;
+    dock.querySelector('[data-r=details]').onclick = () => setCompact(!compact);
+    dock.classList.toggle('compact', compact);
     dock.querySelectorAll('[data-speed]').forEach((b) => { b.onclick = () => { speed = Number(b.dataset.speed); dock.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; });
     const scrub = dock.querySelector('[data-r=scrub]');
     scrub.oninput = () => { pause(); seek(span.start + (span.end - span.start) * (scrub.value / 1000)); };
@@ -208,6 +211,17 @@ export function initReplay({ store, tools, render, svg }) {
     seek(dir < 0 && i <= 0 ? span.start : next.ts);
   }
 
+  // The dock folds to its bar and timeline, giving the board most of the
+  // canvas; the choice holds for the rest of the session.
+  function setCompact(next) {
+    compact = next;
+    dock.classList.toggle('compact', compact);
+    const btn = q('details');
+    btn.setAttribute('aria-expanded', String(!compact));
+    btn.textContent = compact ? tr('Show details') : tr('Hide details');
+    requestAnimationFrame(frameBoard);
+  }
+
   // Fit the board into the canvas above the dock.
   function frameBoard() {
     const r = svg.getBoundingClientRect();
@@ -251,6 +265,8 @@ export function initReplay({ store, tools, render, svg }) {
     app.classList.remove('presenting', 'replaying');
     syncChip();
     render();
+    // The replay framed the board above the dock; the whole canvas is back.
+    tools.zoomFit?.();
     chip.focus();
   }
 

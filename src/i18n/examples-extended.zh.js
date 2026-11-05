@@ -68,7 +68,7 @@ export default {
     },
   },
   "rdk-x3-usb-vision": {
-    name: "RDK X3 USB 视觉工作台",
+    name: "RDK X3 USB 视觉工作台（地瓜机器人）",
     title: "RDK X3 USB 视觉工作台",
     nodes: {
       "supply": {"label":"稳压电源","notes":"电源输入未绘出；根据开发板和相机需求选择适配器并核算 USB 供电预算。"},
@@ -96,7 +96,7 @@ export default {
     },
   },
   "rdk-x5-inspection": {
-    name: "RDK X5 视觉检测",
+    name: "RDK X5 视觉检测（地瓜机器人）",
     title: "RDK X5 视觉检测",
     nodes: {
       "supply": {"label":"稳压电源","notes":"电源输入未绘出；根据开发板和相机需求选择适配器并核算 USB 供电预算。"},

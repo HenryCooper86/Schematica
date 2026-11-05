@@ -352,7 +352,7 @@ export default {
     wires: { sw1: '逻辑流', sw2: '逻辑流', sw3: '逻辑流' },
   },
   'rdk-perception': {
-    name: 'RDK X5 双目感知',
+    name: 'RDK X5 双目感知（地瓜机器人）',
     title: 'RDK X5 双目感知',
     nodes: {
       n1: { label: '电池' },

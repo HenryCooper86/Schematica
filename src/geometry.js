@@ -240,7 +240,7 @@ const TAG_GAP = 4;       // between pills
 // A flag badge is a 10.5px-radius circle centred 13px in from the right
 // edge, so a card needs this much past the tag row's end for one badge (the
 // "+N" collapse) to clear the tags by TAG_GAP.
-const TAG_BADGE_ROOM = TAG_GAP + 13 + 10.5;
+export const TAG_BADGE_ROOM = TAG_GAP + 13 + 10.5;
 
 export function nodeTags(node) {
   const tags = [];

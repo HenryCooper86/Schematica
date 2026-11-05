@@ -52,7 +52,7 @@ export const RDK_EXAMPLES = [
       ],
     },
   },
-  { id: "rdk-perception", name: "RDK X5 Stereo Perception", group: "Embedded",
+  { id: "rdk-perception", name: "RDK X5 Stereo Perception (D-Robotics)", group: "Embedded",
     doc: { schema: 4, title: "RDK X5 Stereo Perception",
       nodes: [
         {"id":"n1","kind":"battery","x":40,"y":300,"label":"Battery","sublabel":"4S Li-ion","color":null,"addr":"","rail":"","notes":"","status":null,"flags":[]},

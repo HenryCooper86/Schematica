@@ -5,9 +5,22 @@ import { csvCell } from './tabular.js';
 
 import { partOf } from './custom.js';
 import { partCurrents, powerRails, railRuntimes, formatCurrent, formatCapacity, formatHours } from './power.js';
-import { tr, trd } from './i18n.js';
+import { tr, trd, fmtList } from './i18n.js';
 
 export const bomHeaders = () => [tr('Part'), tr('Part number'), tr('Qty'), tr('Refs'), tr('Addresses'), tr('Rails'), tr('Typ. current'), tr('Status'), tr('Flags'), tr('Notes')];
+
+// The on-screen table's columns, by index into bomHeaders(): Part, Qty and
+// Refs always, every other column only when some line fills it, so a network
+// board's table drops Addresses, Rails and Typ. current instead of running
+// three blank columns off the dialog's edge. CSV and Markdown keep all ten.
+const BOM_ALWAYS = [0, 2, 3];
+const BOM_FILLED = {
+  1: (r) => r.sublabel, 4: (r) => r.addrs.length, 5: (r) => r.rails.length, 6: (r) => r.currentMa != null,
+  7: (r) => r.statuses.length, 8: (r) => r.flags.length, 9: (r) => r.notes.length,
+};
+export function bomVisibleColumns(rows) {
+  return bomHeaders().map((_, i) => i).filter((i) => BOM_ALWAYS.includes(i) || rows.some(BOM_FILLED[i]));
+}
 
 // A catalogue part shows its translated name; a custom part's name is the
 // user's own text and stays as typed. The dialog shows the same thing, so an
@@ -137,7 +150,7 @@ export function bomSummary(doc, rows = buildBOM(doc)) {
   for (const rail of powerRails(doc)) {
     // Several cells on one rail: one line for the pack, capacities added.
     for (const r of railRuntimes(rail)) {
-      const vars = { label: r.label, names: r.shared ? r.labels.join(tr(' and ')) : '', capacity: formatCapacity(r.capacityMah), hours: formatHours(r.hours), draw: formatCurrent(rail.typicalMa) };
+      const vars = { label: r.label, names: r.shared ? fmtList(r.labels) : '', capacity: formatCapacity(r.capacityMah), hours: formatHours(r.hours), draw: formatCurrent(rail.typicalMa) };
       lines.push(r.shared
         ? (assumed
           ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', vars)

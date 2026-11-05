@@ -6,7 +6,7 @@
 export const TOPOLOGY_EXAMPLES = [
   {
     id: 'dmz-web-topology',
-    name: 'Network Topology: Three-Tier Web App (DMZ)',
+    name: 'Three-Tier Web App (DMZ)',
     group: 'Network',
     doc: {
       schema: 4, title: "Three-Tier Web App (DMZ)",
@@ -66,7 +66,7 @@ export const TOPOLOGY_EXAMPLES = [
   },
   {
     id: 'cloud-vpc-topology',
-    name: 'Network Topology: Cloud VPC',
+    name: 'Cloud VPC',
     group: 'Network',
     doc: {
       schema: 4, title: "Cloud VPC",

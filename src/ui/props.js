@@ -60,8 +60,8 @@ export function propField(label, inner) {
 // it; wires are never locked.
 export function lockField(item) {
   const on = isLocked(item);
-  return `<label>${escAttr(tr('Lock'))}</label><div class="chips">`
-    + `<button class="chip${on ? ' active' : ''}" data-lock="1" aria-pressed="${on}">`
+  return `<label for="props-lock">${escAttr(tr('Lock'))}</label><div class="chips">`
+    + `<button id="props-lock" class="chip${on ? ' active' : ''}" data-lock="1" aria-pressed="${on}">`
     + `${escAttr(on ? tr('Locked') : tr('Unlocked'))}</button></div>`;
 }
 
@@ -197,6 +197,12 @@ function addrRailFields(item, part = partOf(item)) {
     + propField(tr('Voltage rail'), `<input type="text" data-prop="rail" placeholder="${escAttr(tr('e.g. 3.3V'))}" value="${escAttr(item.rail)}">`);
 }
 
+// Parts that are not bill-of-materials components: the Lifecycle and Flags
+// rows (prototype, thermal, long lead...) do not describe them.
+export function hasNoLifecycle(part) {
+  return !!(part.net || part.threat || part.figure || part.shape || part.category === 'flow');
+}
+
 function nodeFields(item, doc) {
   const part = partOf(item);
   let html = propField(tr('Label'), `<input type="text" data-prop="label" value="${escAttr(item.label)}">`);
@@ -211,11 +217,14 @@ function nodeFields(item, doc) {
   else if (part.fields) html += (part.trio ? addrRailFields(item, part) : '') + schemaFields(part, item, doc);
   else html += addrRailFields(item, part);
   html += propField(tr('Notes'), `<textarea data-prop="notes" placeholder="${escAttr(tr('Free-form notes...'))}">${escAttr(item.notes)}</textarea>`);
-  // A net symbol is no component, so it has no lifecycle and no part flags.
-  if (!part.net || item.status) html += `<label>${escAttr(tr('Lifecycle'))}</label><div class="chips">${NODE_STATUSES.map((st) => (
+  // A net symbol, a threat, a flowchart shape or a figure is no component, so
+  // it shows no hardware lifecycle and no part flags, unless one is already
+  // set (the same rule as Disposition and Condition on a hardware board).
+  const component = !hasNoLifecycle(part);
+  if (component || item.status) html += `<label>${escAttr(tr('Lifecycle'))}</label><div class="chips">${NODE_STATUSES.map((st) => (
     `<button class="chip${item.status === st ? ' active' : ''}" data-status="${st}" aria-pressed="${item.status === st}">${statusLabel(st)}</button>`
   )).join('')}</div>`;
-  if (!part.net || item.flags?.length) html += `<label>${escAttr(tr('Flags'))}</label><div class="chips">${NODE_FLAGS.map((f) => (
+  if (component || item.flags?.length) html += `<label>${escAttr(tr('Flags'))}</label><div class="chips">${NODE_FLAGS.map((f) => (
     `<button class="chip${(item.flags || []).includes(f) ? ' active' : ''}" data-flag="${f}" aria-pressed="${(item.flags || []).includes(f)}">${flagLabel(f)}</button>`
   )).join('')}</div>`;
   // Disposition: how this object relates to you (net_draw's vocabulary).
@@ -276,7 +285,7 @@ function swimlaneFields(item) {
   const shares = laneShares(item);
   const shareLabel = escAttr(tr('Share of the swimlane (%)'));
   html += `<label>${escAttr(tr('Lanes'))}</label>${(item.lanes || []).map((lane, i) => (
-    `<div class="lane-row"><input type="text" data-lane="${i}" value="${escAttr(lane)}">`
+    `<div class="lane-row"><input type="text" data-lane="${i}" value="${escAttr(lane)}" aria-label="${escAttr(tr('Lane {n} name', { n: i + 1 }))}">`
     + (many ? `<input type="number" class="lane-size" data-lanesize="${i}" min="1" max="99" step="1" value="${Math.round(shares[i] * 100)}" title="${shareLabel}" aria-label="${shareLabel}">` : '')
     + `<button data-lanedel="${i}" title="${escAttr(tr('Remove lane'))}">&times;</button></div>`
   )).join('')}`;

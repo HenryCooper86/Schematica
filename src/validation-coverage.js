@@ -5,6 +5,7 @@ import { checkDoc } from './drc.js';
 import { interfaceCompatibility, missingInterfaceDeclarations } from './interface-checks.js';
 import { tr } from './i18n.js';
 import { nodePart } from './rdk/profiles.js';
+import { boardMode } from './board-mode.js';
 
 // A connection named the way the Interfaces tab names it, by its two
 // endpoints ("MCU.I2C → Temp sensor.I2C"), with the wire's own label after
@@ -37,10 +38,23 @@ export function validationCoverage(source) {
     checked: count('checked'), failed: count('failed'), unassessed: count('unassessed'), excluded: count('excluded'), connections };
 }
 
+// `ready` gates on declared coverage and on every design-rule error and
+// warning. `verdict` says how to read a board that is not ready: with no
+// applicable connection there is nothing to review ('not-applicable'); on a
+// network or security board whose only gap is undeclared interfaces, the
+// declarations are optional detail ('optional'), not a failed review. The
+// declarations themselves are never filled in for the user.
 export function reviewReadiness(doc, findings = checkDoc(doc), coverage = validationCoverage(doc)) {
-  const blockingFindings = findings.filter(f => ['error', 'warning'].includes(f.level)).length;
-  return { ready: coverage.applicable > 0 && !coverage.failed && !coverage.unassessed && !blockingFindings,
-    blockingFindings, coverage };
+  const errors = findings.filter(f => f.level === 'error').length;
+  const warnings = findings.filter(f => f.level === 'warning').length;
+  const blockingFindings = errors + warnings;
+  const ready = coverage.applicable > 0 && !coverage.failed && !coverage.unassessed && !blockingFindings;
+  const mode = boardMode(doc).mode;
+  const verdict = ready ? 'ready'
+    : coverage.applicable === 0 ? 'not-applicable'
+      : (mode === 'network' || mode === 'security') && !coverage.failed && !blockingFindings ? 'optional'
+        : 'not-ready';
+  return { ready, verdict, mode, errors, warnings, blockingFindings, coverage };
 }
 
 export function coverageSummary(coverage) {

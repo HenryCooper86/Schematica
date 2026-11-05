@@ -12,7 +12,7 @@ import {
   nodeRect, nodeSize, NOTE_W, NOTE_FONT_SIZE, NOTE_FONT_FAMILY, LANE_TITLE_H,
   LABEL_LINE_H, META_LINE_H, SHAPE_LINE_H, WIRE_LABEL_LINE_H,
   FIGURE_LABEL_LINE_H, FIGURE_LABEL_FONT_SIZE, FIGURE_META_LINE_H, FIGURE_META_FONT_SIZE, FIGURE_LAYOUT,
-  nodeTags, tagPillWidth, tagRowEnd,
+  nodeTags, tagPillWidth, tagRowEnd, TAG_BADGE_ROOM,
   zoneLabelLayout, ZONE_LABEL_H, ZONE_LABEL_LINE_H, ZONE_LABEL_FONT_SIZE, ZONE_LABEL_FONT_WEIGHT, measureZoneLabelText,
 } from './geometry.js';
 import { escapeHTML } from './html-escape.js';
@@ -266,21 +266,28 @@ function tagColor(t) {
 
 // Where each tag pill starts. A pill that would cover a connected pin on
 // the card's top edge jumps past it, so the wire's pin dot and the tag text
-// never sit on each other.
-function tagPositions(tags, pins = []) {
+// never sit on each other. A jump stops at `limit` (where the flag badges
+// begin): a pill that cannot clear the pins without running under a badge or
+// off the card keeps its place over the pin, which nodeSize made room for.
+export function tagPositions(tags, pins = [], limit = Infinity) {
   const xs = [];
   let x = 10;
   for (const t of tags) {
     const pw = tagPillWidth(t.label);
-    for (const px of [...pins].sort((a, b) => a - b)) if (x < px + 8 && x + pw > px - 8) x = Math.round((px + 8) * 100) / 100;
-    xs.push(x);
-    x = Math.round((x + pw + 4) * 100) / 100;
+    let at = x;
+    for (const px of [...pins].sort((a, b) => a - b)) if (at < px + 8 && at + pw > px - 8) at = Math.round((px + 8) * 100) / 100;
+    if (at + pw > limit) at = x;
+    xs.push(at);
+    x = Math.round((at + pw + 4) * 100) / 100;
   }
   return xs;
 }
 
+// The row sits in one group so the canvas can fade it while the port dots
+// show (hover, wire tool): a dot then never reads as part of a tag's text.
 function tagsMarkup(tags, animating, now, xs = tagPositions(tags)) {
-  let s = '';
+  if (!tags.length) return '';
+  let s = '<g class="tags">';
   for (const [i, t] of tags.entries()) {
     const x = xs[i];
     const blinks = t.field === 'status' ? t.key === 'deprecated' : t.field === 'condition' && CONDITIONS[t.key].pulse;
@@ -294,7 +301,7 @@ function tagsMarkup(tags, animating, now, xs = tagPositions(tags)) {
       + `<text x="${Math.round((x + pw / 2) * 100) / 100}" y="3.2" text-anchor="middle" font-size="8" font-weight="700"`
       + ` letter-spacing="0.5" fill="${color}" class="acc-t" style="--a:${color}" pointer-events="none">${esc(t.label)}</text></g>`;
   }
-  return s;
+  return s + '</g>';
 }
 
 // Flag badges along the top-right edge; when they would run into the card
@@ -432,7 +439,7 @@ function nodeMarkup(node, selected, ui, animating, now, index) {
     .map(ref => part.ports.find(p => p.id === ref.port))
     .filter(port => port?.side === 'top')
     .map(port => pinPoint({ x: 0, y: 0, w: W, h: H }, port, part.shape).x);
-  const tagXs = tagPositions(tags, topPins);
+  const tagXs = tagPositions(tags, topPins, flags.length ? W - TAG_BADGE_ROOM : Infinity);
   s += tagsMarkup(tags, animating, now, tagXs);
   const tagEnd = tags.length ? Math.round((tagXs.at(-1) + tagPillWidth(tags.at(-1).label)) * 100) / 100 : 0;
   s += flagBadgesMarkup(flags, W, Math.max(tagEnd, tagRowEnd(tags)));

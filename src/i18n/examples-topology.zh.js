@@ -5,7 +5,7 @@
 // appear here.
 export default {
   'dmz-web-topology': {
-    name: '网络拓扑：三层 Web 应用（DMZ）',
+    name: '三层 Web 应用（DMZ）',
     title: '三层 Web 应用（DMZ）',
     nodes: {
       net: { label: '互联网用户' },
@@ -43,7 +43,7 @@ export default {
     },
   },
   'cloud-vpc-topology': {
-    name: '网络拓扑：云 VPC',
+    name: '云 VPC',
     title: '云 VPC',
     nodes: {
       net: { label: '互联网' },

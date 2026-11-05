@@ -77,7 +77,7 @@ export const EXTENDED_EXAMPLES = [
     },
   },
   {
-    id: "rdk-x3-usb-vision", name: "RDK X3 USB Vision Workbench", group: "Embedded",
+    id: "rdk-x3-usb-vision", name: "RDK X3 USB Vision Workbench (D-Robotics)", group: "Embedded",
     doc: {
       schema: 4, title: "RDK X3 USB Vision Workbench",
       nodes: [
@@ -113,7 +113,7 @@ export const EXTENDED_EXAMPLES = [
     },
   },
   {
-    id: "rdk-x5-inspection", name: "RDK X5 Visual Inspection", group: "Embedded",
+    id: "rdk-x5-inspection", name: "RDK X5 Visual Inspection (D-Robotics)", group: "Embedded",
     doc: {
       schema: 4, title: "RDK X5 Visual Inspection",
       nodes: [

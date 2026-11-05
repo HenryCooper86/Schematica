@@ -46,6 +46,12 @@ export function freeSpot(doc, probe, x, y) {
 export function initPalette({ svg, store, tools, library, editor, storage = null }) {
   const palette = document.getElementById('palette');
   const search = document.getElementById('palette-search');
+  // Shown by applySearch when a search matches nothing (see showNoMatch).
+  const noMatch = document.createElement('div');
+  noMatch.id = 'palette-empty';
+  noMatch.setAttribute('role', 'status');
+  noMatch.hidden = true;
+  search.after(noMatch);
   // Per-browser palette preferences; storage may be absent or blocked, and
   // a missing or malformed entry simply means the defaults.
   const remembered = (key) => {
@@ -401,9 +407,20 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
   // Categories with no match fold away; clearing restores the manual
   // collapsed state. The My parts heading hides when nothing of its matches,
   // so a search shows only the headings that have tiles under them.
+  // A search that matches nothing says so and offers to make the part,
+  // named after what was typed, instead of leaving the palette blank.
+  function showNoMatch(q) {
+    noMatch.hidden = !q;
+    if (!q) { noMatch.innerHTML = ''; return; }
+    noMatch.innerHTML = `<p>${escAttr(tr('No parts match "{query}".', { query: q }))}</p>`
+      + `<button type="button" class="secondary">${escAttr(tr('New part'))}</button>`;
+    noMatch.querySelector('button').onclick = () => editor.open({ def: { name: q, category: 'misc', ports: [], fields: [] }, mode: 'new' });
+  }
+
   function applySearch() {
     const q = search.value.trim();
     const hits = q ? filterParts(q) : null;
+    let found = 0;
     for (const g of groups) {
       let shown = 0;
       for (const { el, kind } of g.items) {
@@ -412,6 +429,7 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
         if (on) shown += 1;
       }
       const folded = !!g.rest && otherFolded;
+      found += shown;
       g.h.hidden = hits ? shown === 0 : folded;
       g.box.hidden = hits ? shown === 0 : g.collapsed || folded;
     }
@@ -424,6 +442,7 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
       if (on) shownMine += 1;
     }
     myHead.hidden = !!q && shownMine === 0;
+    showNoMatch(q && !found && !shownMine ? q : '');
     myGrid.hidden = q ? shownMine === 0 : myCollapsed;
     // A search answers from the catalogue; the Recent row would only repeat
     // its hits, so it folds away until the search clears.

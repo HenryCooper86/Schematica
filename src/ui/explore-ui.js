@@ -23,12 +23,19 @@ export function initExplore({ store, tools, svg, render }) {
     return { bus: bus.value, connections: connections.value, depth: depth.value };
   }
 
+  // Explore and the guided walkthrough share the canvas's left edge: one
+  // opening closes the other, so neither ever sits on top of the other.
   function open(show) {
     panel.hidden = !show;
     button.setAttribute('aria-expanded', String(show));
     button.classList.toggle('active', show);
-    if (show) { refresh(); query.focus(); }
+    if (show) {
+      const guide = document.getElementById('first-project');
+      if (guide) guide.hidden = true;
+      refresh(); query.focus();
+    }
   }
+  document.addEventListener('schematica:open-guide', () => { if (!panel.hidden) open(false); });
 
   function focusNode(id) {
     const node = store.doc.nodes.find((n) => n.id === id);
