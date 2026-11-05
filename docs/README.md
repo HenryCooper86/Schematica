@@ -4,8 +4,9 @@
 
 Schematica helps you draw an architecture, whether embedded hardware, an
 enterprise network or a security incident, review its declared interfaces and
-share the result. A CVE id, a write-up or an incident log can be built from
-the Assistant panel's Build from a source row with no provider configured. Start with the tutorial, then use the guides below for a
+share the result. A CVE id, a write-up or an incident log can be built with no
+provider configured, from the empty board's start card or the Assistant panel's
+Build from a source row. Start with the tutorial, then use the guides below for a
 specific task. The application supports English and Simplified Chinese; these
 guides use the English control names.
 
@@ -17,7 +18,7 @@ Simplified Chinese while keeping your board open in its original tab.
 
 | Start here | You will learn |
 | --- | --- |
-| [Getting started](getting-started.md) | Load a teaching example, find a mismatch, repair it and export a review |
+| [Getting started](getting-started.md) | Load a teaching example, find a mismatch, repair it and export a review; short starts for network and security boards |
 | [User guide](user-guide.md) | Draw, check, save, share, import, present and review with a team |
 | [Troubleshooting](troubleshooting.md) | Recover work and understand common messages |
 | [Editor reference](editor-reference.md) | Look up controls, shortcuts, storage behavior and detailed limits |
@@ -27,6 +28,9 @@ Simplified Chinese while keeping your board open in its original tab.
 | I want to… | Read |
 | --- | --- |
 | Make my first diagram | [Build and edit a board](user-guide.md#build-and-edit-a-board) |
+| Draw a network or site topology | [Network start](getting-started.md#other-starts-network-and-security), then [Build and edit a board](user-guide.md#build-and-edit-a-board) |
+| Turn a CVE or an incident log into a replayable board | [Security start](getting-started.md#other-starts-network-and-security), then [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident) |
+| Get a design review as PDF | [Client technical reports](engineering-workflows.md#client-technical-reports) |
 | Understand Checked, Failed and Unassessed | [Review the design](user-guide.md#review-the-design) |
 | Set numeric interface limits or record requirement evidence | [Engineering workflows](engineering-workflows.md) |
 | Switch between the boards kept in this browser | [Work on several projects](user-guide.md#work-on-several-projects) |
@@ -35,7 +39,7 @@ Simplified Chinese while keeping your board open in its original tab.
 | Choose between JSON, HTML, images and review packages | [Share and export](user-guide.md#share-and-export) |
 | Import a KiCad netlist or compare a change | [Compare and import](user-guide.md#compare-and-import) |
 | Ask the assistant to help with a design | [Assistant basics](user-guide.md#use-the-assistant), [providers and coding plans](assistant-providers.md), [skills and Blueprints](assistant-skills.md) |
-| Create a guided tour | [Present your board](user-guide.md#present-your-board), [presentation reference](presentation-stories.md) |
+| Present a story (a guided tour of the board) | [Present your board](user-guide.md#present-your-board), [story reference](presentation-stories.md) |
 | Discuss and approve a shared snapshot | [Team-review workflow](user-guide.md#review-with-a-team) |
 | Understand RDK example assumptions | [RDK architecture references](editor-reference.md#rdk-architecture-references) |
 

@@ -48,7 +48,7 @@ export function compareBoards(before, after) {
       if (moved.length) changes.push({ ...base, type: 'moved', fields: moved });
     }
   }
-  if (!equal(before.engineering, after.engineering)) changes.push({ type: 'changed', collection: 'board', id: '', label: tr('Engineering'),
+  if (!equal(before.engineering, after.engineering)) changes.push({ type: 'changed', collection: 'board', id: '', label: tr('Review records'),
     fields: [{ field: 'engineering', before: before.engineering, after: after.engineering }] });
   if (!equal(before.blueprint, after.blueprint)) changes.push({ type: 'changed', collection: 'board', id: '', label: tr('Blueprint'),
     fields: [{ field: 'blueprint', before: before.blueprint, after: after.blueprint }] });

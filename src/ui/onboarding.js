@@ -34,9 +34,9 @@ export function initOnboarding({
     const { checks, ready } = report();
     const activeWalkthrough = session && session.generation === store.generation;
     const canMismatch = activeWalkthrough && !triedMismatch && session.snapshot === JSON.stringify(store.doc);
-    panel.innerHTML = `<header><h2 id="guide-heading">${esc(tr("Your first architecture"))}</h2><button id="guide-close" class="panel-close" aria-label="${esc(tr("Close"))}" title="${esc(tr("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+    panel.innerHTML = `<header><h2 id="guide-heading">${esc(tr("Guided walkthrough: hardware (UART)"))}</h2><button id="guide-close" class="panel-close" aria-label="${esc(tr("Close"))}" title="${esc(tr("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
       <p>${esc(tr("Work on this board or load a starter. Follow the steps to make a reviewable design."))}</p><div class="guide-actions"><button id="guide-starter" ${loading ? 'disabled' : ''}>${esc(tr("Load sensor starter"))}</button><button id="guide-uart" ${loading ? 'disabled' : ''}>${esc(tr('Start UART review walkthrough'))}</button></div>
-      <p>${esc(tr('Loading saves a recovery revision first. Use Revisions to restore your previous board.'))}</p><button id="guide-revisions">${esc(tr('Review versions'))}</button>
+      <p>${esc(tr('Loading saves a recovery revision first. Use Revisions to restore your previous board.'))}</p><button id="guide-revisions">${esc(tr('Restore a revision'))}</button>
       <details ${activeWalkthrough ? 'open' : ''}><summary>${esc(tr('UART review in six steps'))}</summary>
       <ol><li>${esc(tr('Load the declared UART reference. It is ready for interface review.'))}</li>
       <li>${esc(tr('Introduce a mismatch: the first receiver supports 9600 bit/s but the connection requires 115200 bit/s.'))}</li>
@@ -111,6 +111,13 @@ export function initOnboarding({
       paint();
     };
   }
+  // Escape inside the panel closes it, as the Close button does.
+  panel.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.target.closest?.("input, textarea, select")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    panel.querySelector("#guide-close")?.click();
+  });
   document.addEventListener("schematica:open-guide", () => {
     panel.hidden = false;
     paint();

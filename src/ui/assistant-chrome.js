@@ -2,8 +2,8 @@ import { BACKEND } from '../ai/runtime.js';
 import { tr, fmtNumber } from '../i18n.js';
 
 export const privacy = () => BACKEND
-  ? tr('The board\'s text and API key pass through this website\'s server to your chosen provider. The server does not store your key. Remember saves it only in this browser.')
-  : tr('The board\'s text and API key are sent to your chosen endpoint, through a relay when configured. Keys are saved in this browser only when you choose Remember.');
+  ? tr('The board\'s text, your messages, attached document text and text read from URLs pass through this website\'s server to your chosen provider, with your API key. The provider\'s own data policy applies. The server does not store your key. Remember saves it only in this browser.')
+  : tr('The board\'s text, your messages and attached document text are sent to your chosen endpoint with your API key, through a relay when configured. The provider\'s own data policy applies. Keys are saved in this browser only when you choose Remember.');
 export const intro = () => tr('Describe a board and it builds it; ask for a change and it edits the one you have. Every reply is a single undo step.');
 
 // Lucide icons (ISC, see THIRD_PARTY_NOTICES.md), the same stroke family as
@@ -41,7 +41,7 @@ export const states = () => ({ unset: tr('Set up'), untested: tr('Untested'), re
 export const actionCards = () => [
   { act: 'blueprint', icon: 'blueprint', title: tr('Plan a Blueprint'), desc: tr('Turn an idea into a reusable project plan') },
   { act: 'flow', icon: 'flow', title: tr('Build a flow'), desc: tr('Build from the saved Blueprint') },
-  { act: 'presentation', icon: 'presentation', title: tr('Create a presentation'), desc: tr('Chapters and guided stops from this board') },
+  { act: 'presentation', icon: 'presentation', title: tr('Create a story'), desc: tr('Steps and guided stops from this board') },
   { act: 'simplify', icon: 'simplify', title: tr('Simplify the diagram'), desc: tr('Improve clarity while preserving meaning') },
   { act: 'review', icon: 'check', title: tr('Review architecture'), desc: tr('Check the board against its project plan') },
   { act: 'build', icon: 'build', title: tr('Build from a brief'), desc: tr('Start a board from a short spec') },

@@ -280,3 +280,14 @@ test('effort applies to Anthropic models with adaptive thinking only', async () 
   assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-haiku-4-5' }), false);
   assert.equal(usesEffort({ provider: 'deepseek', model: 'deepseek-flash' }), false);
 });
+
+test('the privacy note names everything the assistant sends, documents and URL text included', async () => {
+  const { privacy } = await import('../src/ui/assistant-chrome.js');
+  const note = privacy();
+  assert.match(note, /attached document text/);
+  assert.match(note, /provider's own data policy applies/);
+  // The Node-backed wording also covers source text the server read from URLs.
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/ui/assistant-chrome.js', import.meta.url), 'utf8');
+  assert.match(source, /attached document text and text read from URLs pass through this website\\'s server/);
+});

@@ -22,6 +22,21 @@ The instructions use English button names. Toolbar icons show their names on hov
 
 ## Build and edit a board
 
+### Start from the empty board
+
+An empty board shows a start card. Its first line says what Schematica is for:
+draw, review and share architecture across embedded hardware, networks and the
+security incidents that cross them. Below the mode choice it offers
+**Guided walkthrough (hardware, UART)**, **Open an example**, **Describe it to
+the assistant**, **Explain a CVE (no API key)** and **Rebuild an incident from a
+log (no API key)**. On a security board the two key-free builds come first.
+
+| You are drawing… | Start with |
+| --- | --- |
+| A hardware design for review | **Guided walkthrough**, then [Review the design](#review-the-design) and a [review package or technical report](#share-and-export) |
+| A network or site topology | **Network**, then **Examples → Three-Tier Web App (DMZ)** or **Cloud VPC**, or the Network and Security & Edge palette groups |
+| A CVE or an incident | **Security**, then **Explain a CVE (no API key)** or **Rebuild an incident from a log (no API key)**; see [Explain an attack or incident](#explain-an-attack-or-incident) |
+
 ### Choose what kind of board it is
 
 An empty board asks **What are you drawing?** Choose **Hardware** (boards,
@@ -164,8 +179,12 @@ interface** before advancing to **Next connection needing review**. Re-run check
 after making changes. Power and ground do not need protocol/rate declarations;
 flow and relationship links are excluded from interface coverage.
 
-**Ready for interface review** describes declared coverage and findings. It is
+**Ready for interface review** describes declared coverage and findings: every
+applicable connection checked and no design-rule errors or warnings. It is
 not a statement that a board has been built, tested or electrically certified.
+A board with no applicable connection reads **Interface review not applicable**.
+On a network or security board whose only gap is undeclared interfaces, the
+verdict says the declarations are optional and folds the gaps under a count.
 See [engineering rules and limits](engineering-workflows.md#structured-interface-checks).
 
 ### Add requirements and evidence
@@ -206,7 +225,8 @@ change in one tab to a different project is not a conflict for this one.
   and starts a separate empty project. Return to the previous board through
   the folder button. Use **Open** to bring a file into the new project.
 - **More → Clear board…** clears the current project after confirmation and
-  keeps its name. Download a file copy first if you need to keep the board.
+  keeps its name. The cleared board is kept in **Review → Revisions** and a
+  notice offers to restore it.
 - Choose a project to switch. The editor saves what you were doing, then
   reloads on that project's board. Unsaved drafts in Review are confirmed
   first. If autosave fails or detects a conflicting board, the current project
@@ -230,7 +250,7 @@ shows **New board**, changes to **Saving…**
 during a write, and confirms **Autosaved in this browser** only when the board
 has been persisted. Hover over the folder for the full status or open it to see
 whether a file copy was downloaded or the board has changed since. Choose
-**Download backup** only when you want a separate board file, or **Review versions** for recovery.
+**Download backup** only when you want a separate board file, or **Restore a revision** for recovery.
 These details are also available to screen readers. Browser autosave is local to
 this browser and site; it does not create a portable file or sync devices.
 Storage failures, conflicting changes and revisions that have not been saved
@@ -244,13 +264,19 @@ replace the folder's project-count badge with **!** until resolved.
 | Revision **Export** | A file copy of that snapshot | Retain an important milestone outside browser storage |
 
 Use **Open** to load a board file. Opening a board replaces the current canvas;
-save current work first. Autosave is not an account or a cloud-sync service.
+the previous board is kept in **Review → Revisions** and a notice offers **Restore previous board**. Autosave is not an account or a cloud-sync service.
 Each website address and localhost have separate browser storage.
 
 In **Review → Revisions**, enter a revision name, choose **Save revision**
 and wait for **Saved on this device**. Use **Restore** to return to that snapshot.
-The store retains up to 30 recent revisions with a bounded storage budget, so
-export milestones you need to keep indefinitely.
+Named revisions are kept: only automatic snapshots, such as the one taken
+before a board is replaced, rotate out, oldest first. The store still has a
+storage budget, so export milestones you need to keep indefinitely.
+
+Loading an example or importing a KiCad netlist over a board with work on it
+does the same as Open: the board is kept as a revision first, and the notice
+that follows offers **Restore previous board**. An example loaded onto an empty
+board asks nothing.
 
 If startup finds unreadable or repaired autosave data, **Recovery needs review**
 opens the original data and repair warnings in Revisions. **Export original data**
@@ -282,13 +308,13 @@ toolbar's **Present** menu.
 | --- | --- | --- |
 | Continue editing | **Save** | `.schematica.json` board file |
 | Open a copy quickly | **Share** | A URL containing the board; later edits are not synchronized |
-| Read the diagram interactively offline | **Export → Interactive HTML** | One HTML file with exploration and presentation controls |
-| Give a client or manager a technical deliverable | **Review → Technical report** | Branded report with project context, diagrams, selected engineering sections, and HTML or PDF export |
-| Review findings, interfaces, requirements and changes | **Review → Review package → Download review package** | An HTML report with embedded design data and downloads |
+| Read the diagram interactively offline | **Export → Interactive HTML** | One HTML file with exploration and story controls |
+| Give a client or manager a technical deliverable, or get a design review as PDF | **Review → Technical report** | Branded report with project context, diagrams, selected engineering sections, and HTML or PDF export |
+| Hand an engineering reviewer the findings, interfaces, requirements and changes | **Review → Review package → Download review package** | One HTML file with embedded design data and downloads (no PDF) |
 | Insert a picture into a document | **Export → PNG**, **Copy PNG** or **SVG** | Raster or vector artwork |
 | Print a static diagram | **Export → PDF** | A single-page PDF |
 | Inspect the parts list | **BOM** | Grouped bill of materials with CSV/Markdown options |
-| Watch a tour | **Present → Record video**, or **Export → Loop GIF** for a short seamless animation | A recording or animated image |
+| Watch the story | **Present → Record video**, or **Export → Loop GIF** for a short seamless animation | A recording or animated image |
 
 For a client report, enter the project context and document details, choose the
 sections, and use **Save and preview report**. HTML opens independently offline.
@@ -393,7 +419,7 @@ engineering evidence.
 Ask the **Assistant** to explain a vulnerability, attack or incident and it
 draws it on the board: the attacker or entry point as a threat part, the
 affected system as ordinary parts, trust boundaries as zones, and the attack
-path as labelled wires. It then adds a short presentation with one stop per
+path as labelled wires. It then adds a short story with one stop per
 step, which you play with **Present → Present story**. The **Explain an attack or incident**
 skill is chosen automatically when you mention a CVE, exploit, attack or
 incident, or you can pick it in the **Skill** selector.
@@ -418,7 +444,7 @@ incident, or you can pick it in the **Skill** selector.
   An all-digit date such as `11/03/2026` is refused, because it means March
   in some countries and November in others; so is a date with no year.
   Repeated actions within five minutes collapse into one step, each phase
-  becomes a presentation chapter, and a note marks the board as reconstructed
+  becomes a story step, and a note marks the board as reconstructed
   from a log. The board is laid out with the attacker on the left and each
   hop further right. Rebuilding replaces the board, so on a non-empty board
   the assistant asks first.
@@ -427,14 +453,16 @@ incident, or you can pick it in the **Skill** selector.
 
 In the **Assistant** panel, under **Options & sources**, **Build from a source**
 offers three buttons that build the same kinds of board with no provider
-configured. Nothing is sent to a model; each build replaces the board after a
-confirmation and is one Undo step.
+configured. The empty board's start card offers two of them as **Explain a CVE
+(no API key)** and **Rebuild an incident from a log (no API key)**. Nothing is
+sent to a model; each build replaces the board after a confirmation and is one
+Undo step.
 
 | Entry | What it does |
 | --- | --- |
-| **Incident log** | Choose a log in the shape above. The board is rebuilt locally with its timeline, so **Replay incident** appears. |
-| **CVE id** | Type a CVE id. The record is fetched from CVE.org, with NVD for a missing score, and drawn as who acts (the attack vector decides where the attacker stands and a person appears when user interaction is required), the boundary crossed, the affected products, the flaw with its CWE and CVSS, the impact for confidentiality, integrity and availability, and the fix from the record. A five-chapter presentation is added, and a note records the source, the references and any assumptions. Only the id leaves the browser. |
-| **Write-up** | Paste or choose an advisory, blog post or proof-of-concept document. It is read for the CVE it names, whose record is then fetched, and for the steps it describes: numbered or bulleted lines, shell prompts, request lines and code-fence commands. Steps are quoted as stops in a "Steps from the write-up" chapter on a proof-of-concept card; nothing is run, resolved or tested. A document that names no CVE still draws, with every missing fact listed as an assumption in the note. |
+| **Incident log** | The dialog first shows the log format and a **Download a sample log** link; then choose **Choose log file…** and pick a log in the shape above. The board is rebuilt locally with its timeline, so **Replay incident** appears. |
+| **CVE id** | Type a CVE id. The record is fetched from CVE.org, with NVD for a missing score, and drawn as who acts (the attack vector decides where the attacker stands and a person appears when user interaction is required), the boundary crossed, the affected products, the flaw with its CWE and CVSS, the impact for confidentiality, integrity and availability, and the fix from the record. A five-step story is added, and a note records the source, the references and any assumptions. Only the id leaves the browser. |
+| **Write-up** | Paste or choose an advisory, blog post or proof-of-concept document. It is read for the CVE it names, whose record is then fetched, and for the steps it describes: numbered or bulleted lines, shell prompts, request lines and code-fence commands. Steps are quoted as stops in a "Steps from the write-up" story step on a proof-of-concept card; nothing is run, resolved or tested. A document that names no CVE still draws, with every missing fact listed as an assumption in the note. |
 
 A chosen file, whether a log or a write-up, must be 2 MB or smaller; a larger
 file is refused with a message and nothing changes. Paste the relevant part of
@@ -503,8 +531,8 @@ of execution.
   | **Incident Replay: Cloud Data Breach (from a log)** | A leaked access key found in a public code repository, then discovery, a customer bucket download and a deleted audit trail (fictional log IR-2026-07) |
   | **Incident Replay: Plant Intrusion (from a log)** | A phishing email on an engineering workstation, a pivot through the IT/OT firewall to the historian and HMI, and new ladder logic on a filler PLC (fictional log IR-2026-09) |
   | **Enterprise Network: Phishing to Ransomware** | An office network drawn with the Endpoints, Network, Security & Edge, Facilities and People parts |
-  | **Network Topology: Three-Tier Web App (DMZ)** | A clean topology: edge firewall, load balancer and web application firewall in front of web, application and data tiers, a management zone with a bastion host, VPN and SIEM, and IP and DNS fields filled in |
-  | **Network Topology: Cloud VPC** | A clean cloud network: CDN, WAF and a public load balancer in a public subnet, services in a private app subnet, a managed database pair and object storage in a data subnet, and an admin access zone |
+  | **Three-Tier Web App (DMZ)** | A clean topology: edge firewall, load balancer and web application firewall in front of web, application and data tiers, a management zone with a bastion host, VPN and SIEM, and IP and DNS fields filled in |
+  | **Cloud VPC** | A clean cloud network: CDN, WAF and a public load balancer in a public subnet, services in a private app subnet, a managed database pair and object storage in a data subnet, and an admin access zone |
 
   The CVE explainers illustrate published records; nothing was run or tested.
   The incident logs are fictional teaching material.
@@ -527,16 +555,17 @@ resizing and collapsing keep a draggable part of the header reachable.
 
 1. Open **Present → Edit story steps** in the toolbar and frame the area you
    want to show. The **Story** panel opens; the × in its header closes it.
-2. Choose **+ Add step from current view**. A step acts as a chapter.
-3. Select parts and choose **Link selection** to keep the chapter linked to them.
-4. Choose **Add selected parts as stops** for an ordered tour. Edit captions and
+2. Choose **+ Add step from current view**. A story is a list of steps; each
+   step has a view, a caption and optional stops.
+3. Select parts and choose **Link selection** to keep the step linked to them.
+4. Choose **Add selected parts as stops** for an ordered walk through the step. Edit captions and
    use the up/down controls to set the order.
 5. Choose **Present** in the panel, or **Present → Present story** in the
    toolbar. Use arrow keys to navigate, Space to play/pause and Escape to exit.
    **Show all** returns to an overview.
 
-**Export → Interactive HTML** keeps the tour in an offline file. **Copy moment**
-links to a chapter or stop; for an offline file, send the HTML file along with
+**Export → Interactive HTML** keeps the story in an offline file. **Copy moment**
+links to a step or stop; for an offline file, send the HTML file along with
 its moment fragment. A recording captures the presented camera and captions.
 
 The toolbar's **Present** menu holds every way of showing or handing over a
@@ -545,6 +574,12 @@ rebuilt from a log), **Record video** and **Export…**, which opens the Export
 dialog (PNG, SVG, PDF, Interactive HTML and Loop GIF). While a recording runs,
 the **Present** button turns red
 and shows the running time, and **Stop recording** is the first row of its menu.
+
+**Present story** and **Replay incident** both play a board, in different ways.
+Present story is the guided tour you author: it moves through the story steps
+with their captions. Replay incident appears only on a board rebuilt from an
+incident log and plays that log on its own clock, lighting parts as the
+attacker reaches them; see [Replay an incident](#replay-an-incident).
 See [presentation behavior](presentation-stories.md) for details.
 
 ## Review with a team
@@ -553,7 +588,7 @@ There are two distinct workflows:
 
 | Workflow | Location | Identity and storage |
 | --- | --- | --- |
-| Portable local review | **Review → Advanced → Review comments** | Names are entered locally; board/review files are exchanged manually |
+| Portable local review | **Review → Advanced → Local review comments** | Names are entered locally; board/review files are exchanged manually |
 | Server-backed team review | **Team reviews** in the palette (shown only when the server enables it) | An operator issues credentials and configures private server storage |
 
 For local review, start a revision review, add comments and resolve them before
@@ -614,6 +649,10 @@ Ctrl on Windows/Linux and Command on macOS. Press **?** for the full shortcut li
 | Part / port | A component card / a connection point on that card |
 | Bus | A connection type, such as I2C, UART, CAN or power |
 | Declaration | Information you enter about a connection or endpoint; unknown values stay unknown |
+| Board mode | Hardware, Network or Security: orders the palette, examples and start card for that kind of board; it never hides a feature |
+| Story / step / stop | A board's guided tour. A story is a list of steps; each step has a view and caption and may walk through parts called stops |
+| Readiness | Review's verdict on declared interface coverage and design-rule findings; optional on network and security boards |
+| Review package / technical report | An engineering handoff as one HTML file / a client or manager deliverable as HTML or PDF |
 | Revision / snapshot | A saved version of a board |
 | Baseline | A saved version selected as the starting point for comparison |
 | Subsystem | A group represented by a container with internal parts and exposed connections |

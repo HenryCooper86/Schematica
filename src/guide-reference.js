@@ -75,7 +75,7 @@ export function panelReference() {
     ['Budget assumptions','预算假设','Under Advanced. Declare operating and peak assumptions for power estimates. Missing inputs remain unknown; estimates do not cover all physical effects.','位于“高级”中。声明电源估算的工作与峰值假设。缺少输入时保持未知；估算不涵盖全部物理效应。'],
     ['Subsystems','子系统','Under Advanced. Group selected parts into a reusable subsystem with boundary ports. Open it for internal editing and Return to commit the expanded view.','位于“高级”中。将所选部件组合为带边界端口的可复用子系统。打开进行内部编辑，返回时提交展开视图。'],
     ['Saved views','保存的视图','Under Advanced. Save useful viewpoints and exploration settings for returning to a particular part of a large board.','位于“高级”中。保存常用视野与探索设置，方便返回大型板图的特定区域。'],
-    ['Review comments','评审评论','Under Advanced. Keep review notes associated with the board. Use Team reviews for discussion through a configured shared review service.','位于“高级”中。保留与板图关联的评审备注。通过共享评审服务讨论时使用团队评审。'],
+    ['Local review comments','本地评审评论','Under Advanced. Keep review notes associated with the board. Use Team reviews for discussion through a configured shared review service.','位于“高级”中。保留与板图关联的评审备注。通过共享评审服务讨论时使用团队评审。'],
     ['Verification matrix','验证矩阵','Under Advanced. Inspect how requirements, allocations and recorded verification evidence relate. A recorded status does not independently validate evidence.','位于“高级”中。检查需求、分配与验证证据之间的关系。记录的状态不会独立验证证据真实性。'],
   ];
   return list(PANEL_HELP)

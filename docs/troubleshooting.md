@@ -8,12 +8,13 @@
 
 Autosave belongs to the browser and site where you worked. Each website
 address and localhost have separate storage. Open the original site in the
-original browser, use **Save** (the download icon in the toolbar), then open that `.schematica.json` file at the
+original browser, use **Save** (the floppy-disk icon in the toolbar), then open that `.schematica.json` file at the
 new location. My parts templates have a separate library export/import.
 
 ### I opened the wrong example or board
 
-Open **Review → Revisions** and look for the previous board's title. Restore
+Choose **Restore previous board** in the notice that appeared after loading,
+or open **Review → Revisions** and look for the previous board's title. Restore
 the appropriate revision, or open a board file you previously downloaded. A
 shared-link notice may also offer to restore the previous board. Save important
 work to a file before switching designs.
@@ -56,7 +57,7 @@ the board or closing the page. Switching sections and closing Review retain
 the draft within this tab; **Discard draft** resets only that form. Drafts are not
 included in board files, revisions, or a normal reload.
 
-### The first-project starter will not load
+### The walkthrough's sensor starter will not load
 
 The guide requires a durable recovery snapshot before replacing the board.
 Save a file copy, retry recovery storage and try again. If the message says the
@@ -120,6 +121,9 @@ inspect the preview and supply a smaller relevant document if needed. See
 | Assistant connection test fails | Check **Provider**, **Model**, **Base URL** and **API key**; use **Test connection** again. Check the provider's access and quota messages |
 | The server refuses a custom endpoint | Ask the operator to check the provider allowlist in [backend configuration](backend.md#configuration) |
 | Public URL reading is unavailable | Use the Node-backed edition or attach a downloaded source document |
+| “Too many requests from your address” | The server limits assistant, URL-reading and CVE requests per address. Wait the number of seconds shown; people sharing one office address share the limit ([limits](backend.md#configuration)) |
+| “Schematica was updated. Reload to continue.” | The site was redeployed while this tab was open, and the document reader it needed is no longer there. Reload the page; your board is kept by autosave |
+| A CVE import names CVE.org instead of your CVE database | The server's database did not answer, so the public sources were used. Operators: see [Read the logs](lightsail-deployment.md#read-the-logs) |
 | Assistant edits have not changed the board | Inspect the preview; choose **Apply changes** or **Discard draft** |
 | Team reviews requires an enabled server | The operator must configure [private storage and identities](team-reviews.md); static hosting cannot provide it |
 | My team token stopped working | Ask the operator whether it was revoked or rotated; reconnect using the current token |

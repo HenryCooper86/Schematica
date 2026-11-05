@@ -43,7 +43,7 @@ start with [Getting started](getting-started.md).
 | Export | **Present → Export…** — PNG at any pixel size, SVG, single-page PDF, Interactive HTML, or a seamless loop GIF, cropped to content |
 | Present | Present button — one menu for **Present story**, **Edit story steps**, **Replay incident** (only on a board rebuilt from a log), **Record video** and **Export…** (the Export dialog) |
 | Record | **Present → Record video** — WebM/MP4 video (optional mic or music audio) or animated GIF; while recording, the Present button turns red with the running time and **Stop recording** leads its menu |
-| Story | **Present → Edit story steps** — save chapters and ordered part stops with captions; **Present → Present story** (or Present in the panel) has chapter navigation, play/pause, speed, restart, show all, and exact moment links (arrow keys, Space, Esc) |
+| Story | **Present → Edit story steps** — save story steps and ordered part stops with captions; **Present → Present story** (or Present in the panel) is the guided tour, with step navigation, play/pause, speed, restart, show all, and exact moment links (arrow keys, Space, Esc) |
 | Examples | Examples menu — built-in boards from sensor nodes to edge-to-cloud, including D-Robotics RDK X3, X5 and S100 robots and perception nodes, Horizon Mono 2, Journey 6 and SuperDrive HSD 600 ADAS stacks, a sensor starter for general design checks, vehicle OTA and ADAS security boards that mix threat actors, controls, and response flowcharts with the hardware, an EV battery management system, and a secure boot chain, journeys included. The menu groups them as Embedded, Vehicle, Network and Security; Network holds the Three-Tier Web App with a DMZ, the Cloud VPC and the OT plant network segmented by Purdue level on a swimlane. Additional boards cover signed AI model delivery, robot command trust boundaries, RDK X3 USB vision, RDK X5 visual inspection, Horizon Journey 6 sensor replay and diagnostic access, plus four declared-interface teaching references (UART, Power, I2C and CAN) whose illustrative assumptions are labelled on the board. The Security group also holds four CVE explainers (Log4Shell CVE-2021-44228, Heartbleed CVE-2014-0160, Spring4Shell CVE-2022-22965, Follina CVE-2022-30190), three incident replays rebuilt from fictional logs (Robot Fleet, Cloud Data Breach, Plant Intrusion) and the Enterprise Network: Phishing to Ransomware board; see [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident) |
 | Language | 中文 / EN button in the toolbar — switches the interface, palette, checker messages, the copilot's replies, and the built-in example boards between English and Simplified Chinese; English by default; remembered on this device; your own boards' text is never translated |
 | Presets | Part number field — on AI SBCs, automotive SoCs, ADAS controllers, cameras, depth cameras, LiDARs, and serial servos, pick a vendor part (D-Robotics RDK boards and camera modules, Horizon Journey chips and Mono / SuperDrive tiers, and more) to fill the rail and a spec note |
@@ -57,10 +57,10 @@ start with [Getting started](getting-started.md).
 | Power budget | Give consumers a Typical and Peak current, supplies and regulators an Output current limit, fuses a Current rating, and batteries a Capacity. Check adds them up per power rail and lists every rail under its Power tab; the BOM totals them. Written as `250mA`, `0.25 A`, `3.6uA`, `2 Ah`, or a bare number meaning milliamps |
 | Share | Share button — the whole board compressed into a copyable URL; opening the link loads it, no backend. Opened over a board you were working on, the link loads at once, keeps your board as a backup, and the notice offers to restore it |
 | Check | Check button — design rule checks (listed under [Design rule checks](#design-rule-checks)), plus Layout quality and a read-only Power tab listing every rail. It reopens on the tab you used last, except that a board with an error or warning always opens on Design rules. The interface coverage line links to **Review → Readiness** |
-| Review | Review button beside BOM — one place for review work. Sections: **Readiness** (ready / not ready for interface review, blocking design findings, connections still missing declarations; opens here the first time), **Review package**, **Technical report**, **Interfaces**, **Revisions** and **Import and export**; requirements, decisions, change impact, budgets, subsystems, saved views, review comments and the verification matrix sit under **Advanced** |
+| Review | Review button beside BOM — one place for review work. Sections: **Readiness** (ready / not ready / not applicable for interface review, or optional declarations on a network or security board; design-rule errors and warnings; connections still missing declarations; opens here the first time), **Review package**, **Technical report**, **Interfaces**, **Revisions** and **Import and export**; requirements, decisions, change impact, budgets, subsystems, saved views, local review comments and the verification matrix sit under **Advanced** |
 | Assistant | `A` or the sparkle button — describe a board and it builds it, ask for a change and it edits the board, press Fix on a check finding or "Fix checks" and it resolves them, "Fill in details" fills part numbers from presets. Add files, a folder, or drop individual files to use local documents as sources; review, select, preview, or remove them before Send. Bring your own key: Anthropic (Claude) by default, OpenRouter, any OpenAI-compatible endpoint, and presets for the GLM family (Z.AI and BigModel, API and Coding Plan), Kimi (Moonshot and Kimi Code), DeepSeek, MiniMax (API and Token Plan / M Plan), Qwen (DashScope), Google Gemini, Groq and Mistral AI; every preset and its base URL is listed in [Assistant providers](assistant-providers.md). With `npm start`, your own backend calls the official provider URLs and streams replies, including Ollama Cloud via `https://ollama.com/v1`. The static edition still supports the optional worker in `relay/`. Each reply is one undo step and what it touched glows until your next click. Swimlanes are yours: the assistant does not create, edit, move or remove them, and says so when a request would need it to. The key is forwarded to your configured provider, saved in this browser only if you tick remember, and never included in the board, autosave, or share links |
-| Explain an attack | Ask the Assistant — it draws a vulnerability, attack or incident with threat parts, zones and labelled wires and adds a step-by-step presentation; attach a JSON incident log to rebuild it as a board with one chapter per phase. See [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident). |
-| Build from a source | In the Assistant's **Options & sources** — build a board with no provider configured: an incident log (JSON) becomes a replayable board; a CVE id fetches the record from CVE.org and NVD, or from a private record source, and draws attacker, boundary, affected system, flaw, impact and fix with a five-chapter story; a write-up or proof-of-concept document is read for the CVE it names and the steps it describes, quoted as stops. Nothing is run or tested. The empty-canvas card offers the CVE build too, as **Explain a CVE (no API key)**. See [Build a board from a log, a CVE or a write-up](user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up). |
+| Explain an attack | Ask the Assistant — it draws a vulnerability, attack or incident with threat parts, zones and labelled wires and adds a step-by-step story; attach a JSON incident log to rebuild it as a board with one story step per phase. See [Explain an attack or incident](user-guide.md#explain-an-attack-or-incident). |
+| Build from a source | In the Assistant's **Options & sources** — build a board with no provider configured: an incident log (JSON) becomes a replayable board; a CVE id fetches the record from CVE.org and NVD, or from a private record source, and draws attacker, boundary, affected system, flaw, impact and fix with a five-step story; a write-up or proof-of-concept document is read for the CVE it names and the steps it describes, quoted as stops. Nothing is run or tested. The empty-canvas card offers two of them too, as **Explain a CVE (no API key)** and **Rebuild an incident from a log (no API key)**; the log build first shows the log format with a **Download a sample log** link, then **Choose log file…** opens the picker. See [Build a board from a log, a CVE or a write-up](user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up). |
 | Wire options | Select a wire — bus, label, arrowheads (→ or ↔), line style (solid, dashed, dotted, air gap), traffic flow, delete |
 | Custom parts | **+ New** under My parts in the palette defines a part: name, category, accent, an icon (a built-in one, initials, or an SVG path), typed ports on any side, and extra fields. It is saved to My parts (this browser) and placed on the board. **Customize…** on any built-in card starts from its definition, so an MCU with a second CAN port keeps its wires. **Edit part…** on a custom card changes it and, when it came from a template, offers to update its siblings. Export and Import move My parts between machines as a JSON file. Custom parts in a board file travel with it; an older build of the app opens them as custom boxes |
 
@@ -310,9 +310,9 @@ and use **Link selection** on a step to make its camera follow those items.
 **Go** and Present highlight the linked items and frame their current positions.
 **Camera only** removes the link. Missing targets are reported, and a step with
 no remaining targets falls back to its saved camera. Recording during
-Present captures the animated tour with captions burned into the frames. Each
+Present captures the animated story with captions burned into the frames. Each
 frame retains the caption and counter captured with its camera image, even when
-image decoding finishes after the presentation advances.
+image decoding finishes after presenting advances.
 
 **Record video → Start** stays disabled while microphone permission or music loading is
 pending. Cancel, Escape, or dismissing the recording dialog cancels that startup;
@@ -321,10 +321,10 @@ Cancelling cannot dismiss the browser's permission prompt: respond to that promp
 before starting another recording. After Stop, **Encoding…** blocks a new capture
 until the current video has finished saving. GIF capture does not use audio.
 
-Use **Add selected parts as stops** to give a chapter an ordered sequence. Select
+Use **Add selected parts as stops** to give a step an ordered sequence. Select
 parts in the desired order, then edit stop captions or use the up/down buttons.
-Without a linked selection, the chapter overview frames all its stops. Present
-visits each chapter overview and its stops, with manual navigation or timed
+Without a linked selection, the step overview frames all its stops. Present
+visits each step overview and its stops, with manual navigation or timed
 playback at 0.5×, 1×, or 2× speed. Playback stops at the end and pauses when the
 tab is hidden. Reduced-motion preferences disable camera tweening.
 While presenting, and during an incident replay, the toolbar and panels are
@@ -339,7 +339,7 @@ retain their direction. An absent arrow is reported as unspecified, and a pair
 without a direct wire is identified explicitly. Story order never invents
 signal direction or a transitive route.
 
-**Copy moment** creates a board share link with stable chapter and stop IDs.
+**Copy moment** creates a board share link with stable step and stop IDs.
 Opening it restores that position with playback paused. HTML exports include
 the same navigation, playback, connection explanations, and moment fragments.
 When sharing an offline export, send the HTML file along with its fragment;
@@ -348,7 +348,7 @@ link available if the browser blocks clipboard access.
 Exiting presentation or switching to **Show all** invalidates unfinished moment-link
 requests. Changing interface language preserves the all-board view.
 
-Try the **Guided story** examples: Weather Station (power, sensing, uplink),
+Try the examples marked **Has story**: Weather Station (power, sensing, uplink),
 EV Battery Management (monitoring, control, vehicle communication), and Secure
 Boot Chain (trust, provisioning, rejected signatures, and recovery slots).
 The authored stops and captions are available in English and Chinese.

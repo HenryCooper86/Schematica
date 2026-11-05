@@ -13,7 +13,7 @@ presentation outline. Lists use one entry per line. Saving is local and undoable
 it does not send a request to an AI provider.
 
 Use **Plan a Blueprint** to draft one from a brief or selected source documents.
-Review and apply that plan, then use **Build a flow** or **Create a presentation**.
+Review and apply that plan, then use **Build a flow** or **Create a story**.
 The assistant can also simplify a diagram or review its architecture. Quick
 starts fill the composer so the audience and task can be adjusted before Send.
 
@@ -22,10 +22,10 @@ The **Skill** selector offers Automatic and six explicit choices:
 - Blueprint planning: structure project intent and distinguish assumptions.
 - Flow design: turn the plan into meaningful parts, branches, and connections.
 - Diagram simplification: improve clarity without losing technical meaning.
-- Presentation storytelling: author chapters and ordered stops linked to parts.
+- Presentation storytelling: author story steps and ordered stops linked to parts.
 - Architecture review: compare the board with intent and report check findings.
 - Explain an attack or incident: draw a vulnerability, attack or incident with
-  threat parts, zones and labelled wires plus a step-by-step presentation, or
+  threat parts, zones and labelled wires plus a step-by-step story, or
   rebuild a JSON incident log with `reconstruct_from_log`. Drawings are
   illustrations, not assessments.
 
@@ -42,18 +42,18 @@ intent and do not automatically synchronize with later board changes.
 `apply_edits` supports `set_blueprint` and `set_presentation`, including the
 single-shot provider fallback. Edits use the existing isolated preview and one
 undo step. The preview displays readable Blueprint fields and story captions.
-The existing Preview edits toggle still controls whether AI changes need review.
+The **Preview changes before applying** option still controls whether AI changes need review.
 
-Presentation authoring replaces the whole journey. To revise it, retain chapters
+Presentation authoring replaces the whole story. To revise it, retain steps
 and stops with their existing IDs so moment links survive. New stops must resolve
-to actual nodes, including earlier refs in the same atomic batch. New chapters
-need linked parts or wires. Chapters can be edited further in Journey and played,
-recorded or exported using existing presentation features. The assistant does not
+to actual nodes, including earlier refs in the same atomic batch. New steps
+need linked parts or wires. Steps can be edited further under **Present → Edit story steps** and played,
+recorded or exported like any other story. The assistant does not
 create PowerPoint files through this feature.
 
 Limits: 50 entries per Blueprint list, 2,000 characters per entry and 32,000
-characters for the normalized Blueprint; 50 generated chapters, 100 stops per
-chapter, and 4,000 characters per presentation text field. Invalid operations
+characters for the normalized Blueprint; 50 generated steps, 100 stops per
+step, and 4,000 characters per presentation text field. Invalid operations
 reject the entire batch. Invalid imported Blueprints produce an import warning;
 older boards without a Blueprint still load normally.
 

@@ -1,21 +1,66 @@
 // Build a board from an incident log, a CVE id or a write-up without a
-// provider. The Assistant panel's "Build from a source" row calls start();
+// provider. The Assistant panel's "Build from a source" row and the empty
+// board's start card call start(); an incident log first shows its format
+// and a sample in the same dialog, then opens the file picker;
 // everything runs in the browser, and the only network call is the CVE
 // record lookup, which sends the id alone to the server's database or the
 // public sources. Each build replaces the board after confirmation and is
 // one Undo step.
 import { parseIncidentLog, reconstructIncident } from '../incident-replay.js';
 import { fetchCveRecord, buildCveExplainer, readWriteup, cveId, CVE_SOURCE_KEY, CVE_SOURCES } from '../cve-explainer.js';
-import { toast, openModal } from './press.js';
+import { toast, openModal, escAttr as esc } from './press.js';
 import { tr } from '../i18n.js';
+import { hasWork } from './board-guard.js';
 import { CVE_PROXY } from '../ai/runtime.js';
 
 const MAX_FILE = 2 * 1024 * 1024;
+
+// A small fictional log in the accepted shape, offered as a download beside
+// the format note so a first-time user starts from something that works.
+export const SAMPLE_INCIDENT_LOG = {
+  incident: 'Sample incident (fictional)',
+  trustBoundaries: [{ id: 'office', name: 'Office LAN' }, { id: 'servers', name: 'Server VLAN' }],
+  nodes: { attacker: 'threatactor', laptop: 'laptop', fileserver: 'nas' },
+  actions: [
+    { ts: '2026-03-11T08:00:00Z', actor: 'attacker', action: 'phishing email', target: 'laptop', phase: 'initial access', boundary: 'office' },
+    { ts: '2026-03-11T08:20:00Z', actor: 'attacker', action: 'runs a macro', target: 'laptop', phase: 'execution', boundary: 'office', command: 'powershell -enc ...', condition: 'compromised' },
+    { ts: '2026-03-11T09:05:00Z', actor: 'laptop', action: 'connects over SMB', target: 'fileserver', phase: 'lateral movement', boundary: 'servers' },
+    { ts: '2026-03-11T09:40:00Z', actor: 'fileserver', action: 'uploads archive', target: 'attacker', phase: 'exfiltration', evidence: '2.1 GB sent to an external host', condition: 'exfil' },
+  ],
+};
+
+// The log mode's part of the import dialog: a heading, the format, a sample
+// and the button that opens the file picker. Added once, beside the CVE and
+// write-up parts, and shown or hidden by data-when like them.
+function addLogPart(dialog) {
+  const form = dialog.querySelector('form');
+  if (!form || typeof document.createElement !== 'function' || dialog.querySelector('#import-log-choose')) return;
+  const sample = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(SAMPLE_INCIDENT_LOG, null, 2));
+  const intro = document.createElement('div');
+  intro.dataset.when = 'log';
+  intro.hidden = true;
+  intro.innerHTML = `<h3 id="import-heading-log">${esc(tr('Rebuild an incident from a log'))}</h3>`
+    + `<p>${esc(tr('Choose a JSON file of timestamped actions. The board is rebuilt in this browser with a timeline you can replay; the log is not sent anywhere.'))}</p>`
+    + `<details class="import-source" open><summary>${esc(tr('Log format'))}</summary>`
+    + `<small>${esc(tr('An object with an actions list, or a bare list of actions. Each action needs ts, actor and action. Optional: target, phase, stage, boundary, command, evidence and condition.'))}</small>`
+    + `<small>${esc(tr('ts is a date-time with a four-digit year, such as 2026-03-11T08:00:00Z, or epoch seconds or milliseconds. Files up to 2 MB.'))}</small>`
+    + `<p><a id="import-log-sample" href="${esc(sample)}" download="sample-incident-log.json">${esc(tr('Download a sample log'))}</a></p></details>`;
+  form.insertBefore(intro, form.querySelector('#import-status'));
+  const choose = document.createElement('button');
+  choose.type = 'button';
+  choose.id = 'import-log-choose';
+  choose.dataset.when = 'log';
+  choose.hidden = true;
+  choose.textContent = tr('Choose log file…');
+  const build = form.querySelector('#import-build');
+  build.parentNode.insertBefore(choose, build);
+}
 
 export function initImport({ store, storage = null, confirmReplace = () => true }) {
   const dialog = document.getElementById('import-dialog');
   const logInput = document.getElementById('import-log-input');
   if (!dialog || !logInput) return null;
+  addLogPart(dialog);
   const el = (id) => dialog.querySelector(`#${id}`);
   const idField = el('import-cve-id'), textField = el('import-poc-text'), fileField = el('import-poc-file');
   const sourceField = el('import-source'), status = el('import-status'), build = el('import-build');
@@ -36,24 +81,38 @@ export function initImport({ store, storage = null, confirmReplace = () => true 
     cancelDialogRequests(); logRequest++;
   }
 
+  // The record source applies to the CVE and write-up builds only.
+  const recordSource = dialog.querySelector('details.import-source:not([data-when] *)');
+  const choose = el('import-log-choose');
   function start(mode) {
     cancelRequests();
-    if (mode === 'log') { logInput.value = ''; logInput.click(); return; }
     dialog.dataset.mode = mode;
+    // Only the heading for this mode: aria-labelledby would read a hidden one too.
+    dialog.setAttribute('aria-labelledby', `import-heading-${mode}`);
+    for (const part of dialog.querySelectorAll?.('[data-when]') || []) part.hidden = part.dataset.when !== mode;
+    if (recordSource) recordSource.hidden = mode === 'log';
+    build.hidden = mode === 'log';
     status.textContent = '';
     status.classList.remove('error');
     busy = false;
     build.disabled = false;
     openModal(dialog);
-    (mode === 'cve' ? idField : textField).focus();
+    (mode === 'log' ? choose : mode === 'cve' ? idField : textField).focus();
   }
+  // The picker opens from the dialog, which then steps aside: the read and
+  // the rebuild report through toasts.
+  choose?.addEventListener('click', (e) => {
+    e.preventDefault();
+    dialog.close();
+    logInput.value = '';
+    logInput.click();
+  });
 
   // Replacing the board is the destructive step: ask, then one undo step.
-  function hasWork() { const d = store.doc; return !!(d.nodes.length || d.wires.length || d.zones.length || d.notes.length || (d.journey || []).length || d.engineering); }
   function place(doc, name) {
     if (store.inBatch()) throw Error(tr('The board changed while the source was loading. Build again.'));
     if (confirmReplace() === false) return false;
-    if (hasWork() && !confirm(tr('Replace the current board with "{name}"? You can undo this replacement.', { name }))) return false;
+    if (hasWork(store.doc) && !confirm(tr('Replace the current board with "{name}"? You can undo this replacement.', { name }))) return false;
     const replacement = structuredClone(doc);
     store.apply(d => {
       for (const key of Object.keys(d)) delete d[key];

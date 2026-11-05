@@ -22,14 +22,26 @@ need an operator-configured server.
 
 ## Start here
 
-1. Open Schematica and choose **Examples → Guided walkthrough**.
-2. Choose **Start UART review walkthrough** to learn how to find and repair an
-   interface mismatch, or **Load sensor starter** to explore a larger board.
-3. Follow the guide, then use **Save** (the download icon in the toolbar) to download your editable board and
-   **Review → Review package** to produce a review for a colleague.
+An empty board asks **What are you drawing?** Pick the start that matches your work:
 
-The [first-use tutorial](docs/getting-started.md) explains every step, including
-what you should see and how to recover your previous board.
+- **Hardware.** Choose **Examples → Guided walkthrough** (the hardware, UART
+  walkthrough), then **Start UART review walkthrough** to find and repair an
+  interface mismatch, or **Load sensor starter** to explore a larger board.
+  Use **Save** (the floppy-disk icon in the toolbar) to download your editable
+  board and **Review → Review package** to produce a review for a colleague.
+- **Network.** Choose **Network**, then open **Examples → Three-Tier Web
+  App (DMZ)** or **Cloud VPC** and edit it, or search the palette
+  for router, switch, firewall and server parts. Interface declarations are
+  optional on a network board.
+- **Security.** Choose **Explain a CVE (no API key)** and type an id, or
+  **Rebuild an incident from a log (no API key)**, which shows the log format and
+  a sample before you choose a file. **Present → Replay incident** plays a
+  rebuilt log on its own clock; **Present → Present story** steps through the
+  board's story.
+
+The [first-use tutorial](docs/getting-started.md) walks through the hardware
+path step by step, including what you should see and how to recover your
+previous board, and ends with short starts for network and security boards.
 
 ## What you can do
 

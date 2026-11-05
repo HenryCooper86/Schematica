@@ -21,7 +21,7 @@ review again; ASCII-only fingerprints retain their previous identity.
 New/Open/Example and other board replacements first snapshot existing work.
 Restore, export, or select a revision as a comparison baseline. Snapshots use IndexedDB with atomic insertion and retention in one transaction.
 Existing localStorage revisions migrate after a successful database write. Retention is
-bounded to 30 recent revisions and approximately 6 MiB of document text; a large
+bounded to 30 automatic revisions (named revisions are exempt from the count) and approximately 6 MiB, dropping automatic snapshots before named ones of document text; a large
 newest snapshot is retained. Browser quota failures are reported and the current
 session retains its snapshot in memory. The canvas save status and revision list distinguish
 durable saves from pending or failed writes; **Retry saving revisions** retries
@@ -327,7 +327,7 @@ contains references, not a separate copy of the design. Up to 100 are supported.
 
 ## Revision comments
 
-**Review comments → Start revision review** creates a named snapshot and a local
+**Local review comments → Start revision review** creates a named snapshot and a local
 review record tied to its ID and design fingerprint. Add comments against parts,
 connections, or requirements; resolve or reopen them. Open comments prevent
 approval. Editing the design marks approval stale, while adding review metadata

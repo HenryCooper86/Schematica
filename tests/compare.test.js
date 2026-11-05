@@ -66,3 +66,10 @@ test('a review exception fingerprint sees an endpoint declaration on a port name
   const fp = (d) => reviewFindings(d).find((f) => f.rule === 'interface-unknown').fingerprint;
   assert.notEqual(fp(board(5)), fp(board(2.5)));
 });
+
+test('a change to requirements, decisions or reviews is labelled Review records', () => {
+  const a = fixture(), b = structuredClone(a);
+  b.engineering = { requirements: [{ id: 'REQ-1', text: 'New requirement', targets: [] }] };
+  const row = compareBoards(a, b).changes.find((c) => c.collection === 'board' && c.fields?.[0]?.field === 'engineering');
+  assert.equal(row?.label, 'Review records');
+});

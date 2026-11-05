@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initImport } from '../src/ui/import-menu.js';
+import { initImport, SAMPLE_INCIDENT_LOG } from '../src/ui/import-menu.js';
+import { parseIncidentLog, reconstructIncident } from '../src/incident-replay.js';
 import { Store, newDoc } from '../src/state.js';
 import { initI18n } from '../src/i18n.js';
 
@@ -15,7 +16,7 @@ function setup(t, options = {}) {
       addEventListener(event, fn) { this.handlers.set(event, fn); },
       fire(event) { return this.handlers.get(event)?.({ preventDefault() {}, target: this }); },
       click() { return this.fire('click'); }, focus() {},
-      showModal() { this.open = true; }, close() { this.open = false; },
+      showModal() { this.open = true; }, close() { this.open = false; }, setAttribute() {},
       querySelector: selector => element(selector.slice(1)),
     });
     return elements.get(id);
@@ -159,4 +160,28 @@ test('editing the requested source while a lookup runs requires a fresh Build', 
   assert.equal(h.store.doc.title, 'Original');
   assert.match(h.element('import-status').textContent, /source changed/);
   assert.equal(h.element('import-build').disabled, false);
+});
+
+test('an incident log shows its format first; the picker opens only from Choose log file', t => {
+  const h = setup(t);
+  let picked = 0;
+  h.element('import-log-input').click = () => { picked++; };
+  h.importer.start('log');
+  assert.equal(h.element('import-dialog').open, true, 'the dialog opens with the format note');
+  assert.equal(h.element('import-dialog').dataset.mode, 'log');
+  assert.equal(h.element('import-build').hidden, true, 'Build belongs to the CVE and write-up modes');
+  assert.equal(picked, 0, 'no file picker before the user asks for one');
+  h.element('import-log-choose').click();
+  assert.equal(picked, 1);
+  assert.equal(h.element('import-dialog').open, false, 'the dialog steps aside for the picker');
+  h.importer.start('cve');
+  assert.equal(h.element('import-build').hidden, false);
+});
+
+test('the downloadable sample log rebuilds a replayable incident', () => {
+  initI18n({ storage: null });
+  const result = reconstructIncident(parseIncidentLog(JSON.stringify(SAMPLE_INCIDENT_LOG)));
+  assert.ok(result.timeline.length >= 3);
+  assert.ok(result.doc.nodes.length >= 3);
+  assert.ok(result.doc.incident?.events?.length, 'the rebuilt board carries a replay timeline');
 });

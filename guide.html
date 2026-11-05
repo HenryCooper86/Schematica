@@ -71,6 +71,7 @@
     <div class="guide-layout">
       <nav class="guide-nav" aria-label="Guide sections">
         <h2>On this page</h2>
+        <a href="#start-here">Start here</a>
         <a href="#quick-start">Your first board</a>
         <a href="#editor-map">Find your way around</a>
         <a href="#toolbar-reference">Toolbar icon reference</a>
@@ -92,29 +93,39 @@
       <main id="guide-content" class="guide-content" tabindex="-1">
         <div class="guide-intro">
           <h1>How to use Schematica</h1>
-          <p class="guide-lead">Turn an idea into a clear architecture: place parts, connect their ports, review the design and share it.</p>
+          <p class="guide-lead">Draw, review and share architecture: embedded hardware, networks and the security incidents that cross them.</p>
           <p>No account is needed to draw, save or export. Start with a small board, then add detail as your design develops.</p>
         </div>
+
+        <section id="start-here">
+          <h2>Start here</h2>
+          <p>An empty board asks What are you drawing? and offers a start for each kind of work. The choice only changes what comes first; every part and feature stays available.</p>
+          <dl class="guide-map">
+            <div><dt>Hardware</dt><dd>Choose Guided walkthrough (hardware, UART) to find and repair an interface mismatch, then hand over a review package or a technical report.</dd></div>
+            <div><dt>Network</dt><dd>Choose Network, then open Examples → Three-Tier Web App (DMZ) or Cloud VPC, or search the palette for routers, switches, firewalls and servers. Interface declarations are optional on a network board.</dd></div>
+            <div><dt>Security</dt><dd>Choose Explain a CVE (no API key) or Rebuild an incident from a log (no API key). Present → Replay incident plays a rebuilt log on its own clock.</dd></div>
+          </dl>
+        </section>
 
         <section id="quick-start">
           <h2>Your first board</h2>
           <p>Build a simple controller-and-sensor sketch in a few steps.</p>
           <ol class="guide-steps">
-            <li><h3>Name your board</h3><p>Open the editor and enter a title in the top-left field. If a board is already open, use Save to download a copy before choosing New.</p></li>
+            <li><h3>Name your board</h3><p>Open the editor and enter a title in the top-left field. If a board is already open, choose New project: the current board stays in its own project, reachable from the folder beside the title.</p></li>
             <li><h3>Add two parts</h3><p>Search the left palette for MCU and add it to the canvas. Search for Temp sensor and place it beside the controller. Click or drag a palette item to add it.</p></li>
             <li><h3>Connect their ports</h3><p>Hover over a card to reveal its ports. Drag from the MCU's I2C port to the sensor's I2C port. The wire follows the parts when you move them.</p></li>
             <li><h3>Add the details</h3><p>Select a card or wire to edit it in Properties. Set labels, part numbers, rails and connection information that you know. Add the power and ground connections your design needs.</p></li>
             <li><h3>Review and save</h3><p>Press F to fit the diagram. Use Check to inspect findings, then Save to download an editable .schematica.json file. Export prepares an image or a handoff.</p></li>
           </ol>
-          <aside class="guide-tip"><h3>Prefer a guided example?</h3><p>Open Examples → Guided walkthrough and choose Start UART review walkthrough. The guide helps you introduce an interface mismatch, find it, repair it and export a review. Examples also contains complete boards to explore.</p></aside>
+          <aside class="guide-tip"><h3>Prefer a guided example?</h3><p>Open Examples → Guided walkthrough, the hardware (UART) walkthrough, and choose Start UART review walkthrough. It helps you introduce an interface mismatch, find it, repair it and export a review. Examples also contains complete hardware, network and security boards to explore.</p></aside>
         </section>
 
         <section id="editor-map">
           <h2>Find your way around</h2>
-          <p>Hover over a toolbar icon to see its name and shortcut.</p>
+          <p>Hover over a toolbar icon to see its name and shortcut. In a narrow window the labelled buttons, such as Examples and Review, show only their icons.</p>
           <dl class="guide-map">
             <div><dt>Top toolbar</dt><dd>Name the board, choose drawing tools, zoom, open examples, run checks, save and export.</dd></div>
-            <div><dt>Left palette</dt><dd>Search for parts, from embedded hardware to network, security, people and process-flow symbols, and create custom parts under My parts.</dd></div>
+            <div><dt>Left palette</dt><dd>Choose Hardware, Network or Security to put that kind of part first, search every part from embedded hardware to network, security, people and process-flow symbols, and create custom parts under My parts.</dd></div>
             <div><dt>Canvas</dt><dd>Arrange cards and connections. Scroll to zoom; hold Space and drag to pan. F fits the whole drawing.</dd></div>
             <div><dt>Properties</dt><dd>Select something on the canvas to edit its details. Select several items to reveal alignment and spacing controls.</dd></div>
             <div><dt>Review</dt><dd>The Review button beside BOM opens interface readiness, the review package, the technical report, interfaces, revisions and saved views.</dd></div>
@@ -170,7 +181,8 @@
           <h2>Review the design</h2>
           <p>Check examines the information you have declared, including bus mismatches, address conflicts, missing connections and power estimates. Select a finding to locate the affected items.</p>
           <p>Open Review → Interfaces to record a connection's limits and both endpoints' capabilities. Enter known direction, voltage, protocol, bandwidth and source references. Leave unknown values blank, and save the interface before moving on.</p>
-          <p>Review → Readiness says whether the board is ready for an interface review: every applicable connection checked and no blocking design findings. Check → Design rules links to it from the coverage line.</p>
+          <p>Review → Readiness says whether the board is ready for an interface review: every applicable connection checked and no design-rule errors or warnings. Check → Design rules links to it from the coverage line.</p>
+          <p>On a network or security board, interface declarations are optional, and Readiness says so instead of reporting a failed review. A board with no applicable connection reads Interface review not applicable.</p>
           <dl class="guide-statuses">
             <div><dt>Checked</dt><dd>The supplied declarations pass the applicable comparisons.</dd></div>
             <div><dt>Failed</dt><dd>The supplied declarations conflict. Inspect the finding and resolve it.</dd></div>
@@ -191,20 +203,21 @@
             <tbody>
               <tr><td>Save</td><td>An editable .schematica.json board. Use Open to continue editing a saved file.</td></tr>
               <tr><td>Export → PNG, SVG or PDF</td><td>A picture for a document, slide or printout.</td></tr>
-              <tr><td>Export → Interactive HTML</td><td>An offline diagram with exploration and presentation controls.</td></tr>
-              <tr><td>Review → Review package</td><td>An HTML report containing the diagram, findings, interfaces, requirements and design data.</td></tr>
+              <tr><td>Export → Interactive HTML</td><td>An offline diagram with exploration and story controls.</td></tr>
+              <tr><td>Review → Review package</td><td>One HTML file for an engineering reviewer: the diagram, findings, interfaces, requirements and design data.</td></tr>
+              <tr><td>Review → Technical report</td><td>A report for clients and managers, as HTML or PDF. Use it when you need a design review as PDF.</td></tr>
               <tr><td>BOM</td><td>A grouped parts list with CSV and Markdown options.</td></tr>
               <tr><td>Share</td><td>A URL carrying a copy of the board. Later edits are not synchronized.</td></tr>
             </tbody>
           </table></div>
-          <p>Review → Revisions saves and restores named snapshots on this device. Export important revisions to keep them outside browser storage. Save current work before loading a different board.</p>
+          <p>Review → Revisions saves and restores named snapshots on this device; named revisions do not rotate out like automatic ones. Loading an example, opening a file or importing a KiCad netlist keeps the previous board as a revision, and the notice that follows offers Restore previous board. Export important revisions to keep them outside browser storage.</p>
           <p>A share link contains the board's content. Give it only to people who should see that content. For a team discussion, use Team reviews in the palette; it appears when your server has that service enabled.</p>
         </section>
 
         <section id="present">
           <h2>Present and record</h2>
-          <p>Open Present → Edit story steps, frame an area and choose + Add step from current view. Select parts and use Link selection to keep the chapter linked to them. Add captions and reorder the steps.</p>
-          <p>Choose Present → Present story to start the tour. Arrow keys navigate, Space plays or pauses, and Escape exits. Interactive HTML exports keep the tour available offline.</p>
+          <p>Open Present → Edit story steps, frame an area and choose + Add step from current view. Select parts and use Link selection to keep the step linked to them. Add captions and reorder the steps.</p>
+          <p>Choose Present → Present story to play the story, a guided tour through its steps. Arrow keys navigate, Space plays or pauses, and Escape exits. Interactive HTML exports keep the story available offline. Replay incident, on a board rebuilt from a log, is different: it plays the log on its own clock.</p>
           <p>Use Present → Record video to record the canvas as video or GIF; while it records, the Present button shows the running time and its menu starts with Stop recording. Present → Export… opens the Export dialog, where Loop GIF saves a short, seamless animation of the current board.</p>
         </section>
 
@@ -218,13 +231,13 @@
 
         <section id="guide-explain">
           <h2>Explain an attack or incident</h2>
-          <p>Ask the assistant to draw how an attack works. It builds the picture from threat parts, trust-boundary zones and labelled wires, then adds a step-by-step presentation.</p>
+          <p>Ask the assistant to draw how an attack works. It builds the picture from threat parts, trust-boundary zones and labelled wires, then adds a step-by-step story.</p>
           <ol class="guide-steps">
             <li><h3>Describe the attack</h3><p>Open Assistant (A) and describe the vulnerability or attack, or paste a link to an advisory. The assistant reads only the links you give it. Give it a CVE id and it draws the published record, using the CVE database configured on the server when there is one and otherwise CVE.org and NVD, and tells you the source.</p></li>
-            <li><h3>Rebuild an incident from a log</h3><p>Attach a JSON log of timestamped actions (ts, actor, action, and optionally target and phase) and ask the assistant to show what happened. Each phase becomes a presentation chapter, with one stop per step in time order.</p></li>
+            <li><h3>Rebuild an incident from a log</h3><p>Attach a JSON log of timestamped actions (ts, actor, action, and optionally target and phase) and ask the assistant to show what happened. Each phase becomes a story step, with one stop per action in time order.</p></li>
             <li><h3>Review, edit and present</h3><p>Review the preview, then choose Apply changes. Edit the result like any other board, and choose Present → Present story to walk through the steps.</p></li>
           </ol>
-          <blockquote>Draw how CVE-2021-44228 lets an attacker reach our logging server, then make a short presentation of the steps.</blockquote>
+          <blockquote>Draw how CVE-2021-44228 lets an attacker reach our logging server, then make a short story of the steps.</blockquote>
           <h3>Replay an incident and mark conditions</h3>
           <p>A board rebuilt from a log shows Replay incident at the top left of the canvas and under Present. The replay plays the log on a clock: parts light up as the attacker reaches them, and each part takes on the condition its step leaves it in, such as suspicious, exploited, infected or exfiltrating, as a tag and a halo. Leaving the replay restores the board's own marks.</p>
           <p>To record what happened to a part on any board, select it and choose a Condition in Properties. Examples → Enterprise Network: Phishing to Ransomware shows an office network drawn with the Endpoints, Network, Security & Edge, Facilities and People parts, with each host marked by its condition.</p>
@@ -237,11 +250,11 @@
 
         <section id="guide-import">
           <h2>Build from a CVE, a write-up or a log</h2>
-          <p>Build from a source, under Options and sources in the Assistant panel, builds these boards with no assistant provider configured. Nothing is sent to a model. Each button asks before replacing a board that has work on it, and one Undo brings the previous board back.</p>
+          <p>Build from a source, under Options and sources in the Assistant panel, builds these boards with no assistant provider configured; the empty board's start card offers the CVE and incident-log builds too. Nothing is sent to a model. Each button asks before replacing a board that has work on it, and one Undo brings the previous board back.</p>
           <ol class="guide-steps">
             <li><h3>CVE id</h3><p>Choose CVE id, type an id such as CVE-2021-44228 and press Build. The record is fetched from CVE.org, with NVD for a missing score; only the id leaves the browser. The board shows the attacker in a zone named by the attack vector, a person when user interaction is required, the affected products with their version ranges, the flaw with its CWE and CVSS, and the impact on confidentiality, integrity and availability. A note holds the fix, the source, the references and any assumptions. Choose Present to step through Who acts, Boundary crossed, The flaw, Impact and Fix.</p></li>
-            <li><h3>Write-up</h3><p>Choose Write-up, then paste the text or choose a file: an advisory, a blog post, a Markdown note or a script. The document is read for the CVE it names, whose record is fetched, and for the steps it describes: numbered or bulleted lines, lines after a shell prompt, request lines and commands inside code fences. The steps become quoted stops in a Steps from the write-up chapter on a proof-of-concept card. Nothing is run, resolved or tested. A document that names no CVE still draws, and every missing fact is listed as an assumption.</p></li>
-            <li><h3>Incident log</h3><p>Choose Incident log and pick a JSON file of timestamped actions, the same shape the assistant accepts: an object with actions, or a bare array, where each action has ts, actor and action. The board is rebuilt in the browser with its timeline, and Replay incident appears at the top left of the canvas.</p></li>
+            <li><h3>Write-up</h3><p>Choose Write-up, then paste the text or choose a file: an advisory, a blog post, a Markdown note or a script. The document is read for the CVE it names, whose record is fetched, and for the steps it describes: numbered or bulleted lines, lines after a shell prompt, request lines and commands inside code fences. The steps become quoted stops in a Steps from the write-up story step on a proof-of-concept card. Nothing is run, resolved or tested. A document that names no CVE still draws, and every missing fact is listed as an assumption.</p></li>
+            <li><h3>Incident log</h3><p>Choose Incident log. The dialog shows the log format and a Download a sample log link; choose Choose log file… and pick a JSON file of timestamped actions, the same shape the assistant accepts: an object with actions, or a bare array, where each action has ts, actor and action. The board is rebuilt in the browser with its timeline, and Replay incident appears at the top left of the canvas.</p></li>
           </ol>
           <aside class="guide-tip">
             <h3>Your own CVE database</h3>
