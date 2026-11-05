@@ -38,7 +38,10 @@ export function urlsInMessage(text) {
 }
 async function pdfText(content,signal) {
   const bytes=Uint8Array.from(atob(content),c=>c.charCodeAt(0));
-  const { extractBinary }=await import('./document-readers.js');
+  // document-limits.js is already loaded with the attachment panel, so only
+  // a reader removed by a deploy can fail here; the reply asks for a reload.
+  const { lazyImport }=await import('./document-limits.js');
+  const { extractBinary }=await lazyImport(()=>import('./document-readers.js'));
   return extractBinary(new File([bytes],'source.pdf',{type:'application/pdf'}),{signal});
 }
 export function createWebReader({backend=BACKEND,fetchImpl=globalThis.fetch,parseHtml=extractPage,parsePdf=pdfText}={}) {

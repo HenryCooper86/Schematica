@@ -1,5 +1,5 @@
 import { tr } from '../i18n.js';
-import { LIMITS, documentAbortError } from './document-limits.js';
+import { LIMITS, documentAbortError, lazyImport, workerError } from './document-limits.js';
 
 const DOCX_ERRORS = {
   unreadable: () => tr('DOCX could not be read. It may be corrupt, encrypted, or unsupported.'),
@@ -32,20 +32,22 @@ export async function extractBinary(file, { signal, data } = {}) {
       data ??= await file.arrayBuffer(); check();
       if (data.byteLength !== file.size) throw Error(tr('File size changed during reading.'));
       if (kind === 'docx') {
-        worker = new Worker(new URL('./docx-worker.js', import.meta.url));
+        const script = new URL('./docx-worker.js', import.meta.url);
+        worker = new Worker(script);
         return await new Promise((resolve, reject) => {
           // The worker cannot translate: it reports codes and the library's own
           // messages, and the wording is chosen here.
           worker.onmessage = ({ data: result }) => result.error ? reject(Error(Object.hasOwn(DOCX_ERRORS, result.error) ? DOCX_ERRORS[result.error]() : tr('DOCX reader failed. The document may be corrupt or unsupported.')))
             : resolve({ text: result.text, warnings: [...(result.warnings || []), ...(result.truncated ? [tr('Partial extraction: only the first 100,000 characters are available.')] : [])] });
-          worker.onerror = () => reject(Error(tr('DOCX reader failed. The document may be corrupt or unsupported.')));
+          worker.onerror = (event) => { workerError(event, script, () => Error(tr('DOCX reader failed. The document may be corrupt or unsupported.'))).then(reject); };
           worker.onmessageerror = () => reject(Error(tr('DOCX reader returned an unreadable response.')));
           worker.postMessage({ data, maxChars: LIMITS.textChars }, [data]);
         });
       }
-      const pdfjs = await import('../../vendor/pdfjs/pdf.mjs'); check();
-      worker = new Worker(new URL('../../vendor/pdfjs/pdf.worker.mjs', import.meta.url), { type: 'module' });
-      worker.onerror = () => stop(Error(tr('PDF reader failed. Try a recent browser or export as text.')));
+      const pdfjs = await lazyImport(() => import('../../vendor/pdfjs/pdf.mjs')); check();
+      const script = new URL('../../vendor/pdfjs/pdf.worker.mjs', import.meta.url);
+      worker = new Worker(script, { type: 'module' });
+      worker.onerror = (event) => { workerError(event, script, () => Error(tr('PDF reader failed. Try a recent browser or export as text.'))).then(stop); };
       pdfWorker = new pdfjs.PDFWorker({ port: worker });
       loadingTask = pdfjs.getDocument({ data: new Uint8Array(data), worker: pdfWorker,
         cMapUrl: new URL('../../vendor/pdfjs/cmaps/', import.meta.url).href,

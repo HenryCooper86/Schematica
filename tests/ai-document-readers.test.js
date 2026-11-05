@@ -74,3 +74,32 @@ test('binary snapshots retain size and cancellation boundaries before worker par
   controller.abort();
   await assert.rejects(extractBinary(file, { data: new ArrayBuffer(2), signal: controller.signal }), { name: 'AbortError' });
 });
+
+test('a reader that a deploy removed asks for a reload instead of blaming the document', async t => {
+  const { lazyImport, workerLoadFailed, workerError } = await import('../src/ai/document-limits.js');
+  // The browser's own wording differs per engine; all of them mean the file is gone.
+  await assert.rejects(lazyImport(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module'))), /Schematica was updated\. Reload to continue\./);
+  assert.equal(await lazyImport(async () => 'module'), 'module');
+  assert.equal(workerLoadFailed(new Event('error')), true);
+  assert.equal(workerLoadFailed({ message: 'Uncaught RangeError: bad zip' }), false);
+  const fallback = () => Error('reader failed');
+  const head = (status) => async (url, init) => { assert.equal(init.method, 'HEAD'); return { status }; };
+  assert.equal((await workerError(new Event('error'), 'w.js', fallback, head(200))).message, 'reader failed', 'a script that is still there is not a removed release (no module workers, blocked)');
+  assert.equal((await workerError(new Event('error'), 'w.js', fallback, async () => { throw new TypeError('offline'); })).message, 'reader failed');
+  assert.equal((await workerError({ message: 'Uncaught SyntaxError' }, 'w.js', fallback, head(404))).message, 'reader failed', 'a running worker\'s error is never a release change');
+  assert.match((await workerError(new Event('error'), 'w.js', fallback, head(404))).message, /Schematica was updated/);
+
+  // A DOCX worker whose script 404s fires a plain error event.
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  class MissingWorker {
+    postMessage() { queueMicrotask(() => this.onerror?.(new Event('error'))); }
+    terminate() {}
+  }
+  Object.defineProperty(globalThis, 'Worker', { configurable: true, value: MissingWorker });
+  t.mock.method(globalThis, 'fetch', async () => ({ status: 404 }));
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'Worker', previous); else delete globalThis.Worker; });
+  const bytes = readFileSync(new URL('./fixtures/documents/requirements.docx', import.meta.url));
+  await assert.rejects(extractBinary(new File([bytes], 'source.docx')), /Schematica was updated/);
+  const out = await importDocuments([new File([bytes], 'source.docx')]);
+  assert.equal(out.issues[0].message, 'Schematica was updated. Reload to continue.', 'the attachment panel shows the reload hint');
+});

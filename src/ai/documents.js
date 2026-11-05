@@ -1,6 +1,6 @@
 // Collection policy is independent of browser parsers and storage.
 import { tr } from '../i18n.js';
-import { LIMITS, documentAbortError } from './document-limits.js';
+import { LIMITS, documentAbortError, lazyImport } from './document-limits.js';
 export { LIMITS };
 const TEXT_EXTENSIONS = ['txt','md','markdown','csv','tsv','json','yaml','yml','xml','html','css','js','mjs','cjs','jsx','ts','tsx','py','pyw','java','c','h','cpp','cc','cxx','c++','hpp','hh','hxx','cs','go','rs','rb','php','sh','sql','toml','ini','log','rst','diff','patch','ps1','pl'];
 export const SUPPORTED_ACCEPT = [...TEXT_EXTENSIONS, 'pdf', 'docx'].map(x => `.${x}`).join(',');
@@ -58,7 +58,7 @@ export async function importDocuments(files, { existing = [], extractBinary, sig
         catch { throw Error(tr('Not valid UTF-8 text. Export as UTF-8 and retry.')); }
         if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) throw Error(tr('Binary data cannot be imported as text.'));
       } else {
-        const reader = extractBinary || (await import('./document-readers.js')).extractBinary;
+        const reader = extractBinary || (await lazyImport(() => import('./document-readers.js'))).extractBinary;
         // Parsing may transfer this buffer to its worker; hashing and duplicate
         // detection are complete, and no later import step needs its bytes.
         const result = await cancellable(reader(file, { signal, data }), signal);
