@@ -55,8 +55,10 @@ and `CADDY_CONFIG=./deploy/Caddyfile.ip` in `.env`. This uses Let's Encrypt's
 short-lived IP certificates with automatic renewal; port 80 must remain
 reachable for HTTP validation and port 443 for visitors. The IP configuration
 requires Caddy 2.11 or newer (validated with 2.11.4).
-Its default proxy handling flushes `text/event-stream` responses immediately,
-so replies remain streamed. See [Caddy's proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#streaming).
+Both Caddyfiles serve HTTP/1.1 and HTTP/2 only (`protocols h1 h2`): Compose
+publishes TCP 443, so advertising HTTP/3 over UDP would send browsers to a
+port that never answers. Caddy's default proxy handling flushes
+`text/event-stream` responses immediately, so replies remain streamed. See [Caddy's proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#streaming).
 Both Caddyfiles compress what they proxy (`encode zstd gzip`). The app serves
 its pages with `Cache-Control: no-cache` plus a weak ETag and Last-Modified,
 so a browser revalidates them on every load. When the image was built with
@@ -78,15 +80,24 @@ so a cold visit requests every module at once instead of one dependency
 layer per round trip.
 The app container runs as an unprivileged user with a read-only filesystem.
 Only Caddy publishes ports; its certificate state lives in persistent volumes.
-Neither the app nor the supplied Caddy configuration logs request bodies or
-provider keys. Do not add request-header/body logging at a reverse proxy.
+Caddy writes one JSON access line per request with the `Authorization`,
+`X-Api-Key`, `Cookie` and `Proxy-Authorization` headers deleted. The app logs
+one line per upstream failure (the provider or source host, the status, an
+error code) and the first refusal of a rate-limited client; it never logs a
+request body, key, token, or a source URL's path or query. Keep those header
+filters if you change the log format. The app keeps idle connections open
+for 130 seconds, longer than Caddy's two-minute upstream keep-alive, so Caddy
+never reuses a socket the app is closing (a reused, closing socket turns a
+POST into a 502).
 
 ```sh
 curl -fsS https://YOUR_DOMAIN/healthz
 docker compose logs --tail=50 app web
 ```
 
-To update, copy the tested code and run `docker compose up -d --build` again.
+To update, copy the tested code and run `docker compose build --pull` and
+`docker compose pull web`, then `docker compose up -d` again (`--pull` keeps
+the Node and Caddy base images on their current patch releases).
 To roll back, restore the previous code revision and rebuild. Existing streams
 may be interrupted during restart. Keep the Caddy volumes when stopping the
 deployment (`docker compose down` without `--volumes`).
@@ -107,18 +118,38 @@ and keep its upstream Host header equal to the website hostname. Set:
 | `AI_BASE_URLS` | Empty | Comma-separated additional trusted provider base URLs. |
 | `CVE_SOURCE_URL` | Empty | A private CVE database as a URL template containing `{id}`, such as `http://cve.internal.example:8080/api/v1/cves/{id}`. When set, the site's **Build from a source → CVE id** in the Assistant panel asks this server at `/api/cve/{id}` first and falls back to CVE.org and NVD for ids the database does not hold. The browser never sees the upstream address. |
 | `CVE_SOURCE_HEADERS` | Empty | A JSON object of request headers the database needs, such as `{"x-cve-api-token":"…","x-cve-actor":"schematica"}`. The token stays on the server. |
+| `TRUSTED_PROXIES` | Loopback and private networks | Comma-separated addresses or CIDR ranges of reverse proxies whose `X-Forwarded-For` is believed, or `none`. Docker puts Caddy on a private network, so the default fits Compose. A connection from any other address is limited by its own address, whatever header it sends. Only used with `PUBLIC_ORIGIN`. |
 | `SCHEMATICA_RELEASE` | Empty | The full commit of a deployed release; the deploy script passes it as a build argument so assets are served under an immutable `r/<commit>/` path. Leave empty for local runs. |
 | `SCHEMATICA_TEAM_DIR`, `SCHEMATICA_TEAM_IDENTITIES` | Empty | Enable shared team reviews; both are required together and must point outside the repository. See [team reviews](team-reviews.md). |
 
 Every response carries `X-Frame-Options: DENY`, a `Content-Security-Policy`
 of `frame-ancestors 'none'; base-uri 'none'; object-src 'none'`, a
 `Permissions-Policy` that allows only the microphone (the recorder's
-narration) and, on an `https` origin, `Strict-Transport-Security`. The
-proxied endpoints (`/api/ai`, `/api/web`, `/api/cve`) share 16 upstream
-slots, at most 8 per client address (the forwarded address behind the
-reverse proxy); a slot is taken only once the request body has been read,
-so a stalled upload holds a socket until the 30 s request timeout, not a
-slot. A caller that exceeds either limit receives `429` with `Retry-After`.
+narration) and, on an `https` origin, `Strict-Transport-Security`.
+
+The proxied endpoints are open to anyone who can reach the site (the
+`X-Schematica-Client` marker and the Origin check stop other websites, not
+scripts), so each has its own limits per client address:
+
+| Endpoint | Rate (burst, then per minute) | Concurrent (all clients / one client) |
+| --- | --- | --- |
+| `/api/ai` | 60, then 60 | 16 / 8 |
+| `/api/web` | 10, then 20 | 8 / 2 |
+| `/api/cve` | 20, then 30 | 8 / 4 |
+
+The pools are separate, so slow source downloads never take the assistant's
+slots. The client address is the right-most `X-Forwarded-For` entry when the
+connection comes from a trusted proxy (`TRUSTED_PROXIES`), otherwise the
+socket address; an IPv6 client is counted per /64. The Compose network is
+IPv4-only, so if the site ever gets an AAAA record, Docker hands IPv6 visitors
+to Caddy from the bridge gateway and they would all share one rate-limit key:
+either enable IPv6 on the Compose network (`enable_ipv6` with an IPv6 subnet)
+or keep the AAAA record off. A slot is taken only once
+the request body has been read, so a stalled upload holds a socket until the
+30 s request timeout, not a slot. A caller over a limit receives `429` with
+`Retry-After`. The server does not require `Sec-Fetch-Site`: browsers send it
+only to HTTPS or localhost origins, so an operator serving `PUBLIC_ORIGIN`
+over plain HTTP would lose the assistant, and a script can forge it anyway.
 
 A server-configured CVE database powers **Build from a source → CVE id** in the Assistant panel without the
 assistant. Set `CVE_SOURCE_URL` to a template such as
@@ -128,6 +159,10 @@ them, `CVE_SOURCE_HEADERS` to a JSON object of request headers, for example
 site at `/api/cve/{id}`; the server fetches the record, rejecting redirects, and
 returns only its JSON. The upstream address and token stay on the server. Ids the
 database does not hold return 404 and the browser falls back to CVE.org and NVD.
+It also falls back when the database is unreachable, slow, failing (5xx) or
+rate-limited (429), so an outage costs the private data, not the feature. The
+server logs the cause (`cve source unreachable (ECONNREFUSED)`) without the
+URL, which may carry a token in its query.
 The server reads a CVE JSON 5 record, an NVD 2.0 response, a plain summary, or a
 research database's full record (the CVE under `cve.effective`, the CVSS under the
 assessment payload, versions under `affected_versions.ranges`). To apply a change
@@ -155,7 +190,13 @@ and does not persist keys, conversations, or boards. Keys are forwarded only
 to enabled endpoints over the configured connection. Browser storage remains
 opt-in through **Remember**. The backend is not an account/login service.
 
-Requests are limited to 8 MiB and 16 concurrent provider calls. A call has
+What reaches the provider: the board's text, the user's messages, the text
+of attached documents, and text the server read from URLs, with the user's
+key. The provider's own data policy applies to it. The assistant settings
+show the same note.
+
+Requests are limited to 8 MiB and 16 concurrent provider calls (see the
+limits table above). A call has
 120 seconds to deliver its body and receive the provider's response headers;
 once the reply is streaming, only 120 seconds of silence between chunks ends
 it, so a long reply that keeps arriving is never cut off mid-stream.

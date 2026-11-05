@@ -1,4 +1,26 @@
+{
+	# HTTP/1.1 and HTTP/2 only: Compose publishes TCP 443, so advertising
+	# HTTP/3 (UDP) would send browsers to a port that never answers.
+	servers {
+		protocols h1 h2
+	}
+}
+
 {$SCHEMATICA_DOMAIN} {
 	encode zstd gzip
+	# One JSON access line per request in `docker compose logs web`. Caddy
+	# already redacts Authorization and Cookie; delete every header that can
+	# carry a provider key or team credential outright.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>X-Api-Key delete
+				request>headers>Cookie delete
+				request>headers>Proxy-Authorization delete
+			}
+		}
+	}
 	reverse_proxy app:3000
 }

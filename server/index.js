@@ -2,6 +2,7 @@ import { createTeamService } from './team-api.js';
 import { readJsonBody } from './json-body.js';
 import { fetchPublicSource, WEB_TIMEOUT_MS } from './web.js';
 import { createServer } from 'node:http';
+import { BlockList, isIP } from 'node:net';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { dirname, extname, resolve, sep } from 'node:path';
@@ -93,6 +94,78 @@ export function parseCveSource(url = '', headers = '') {
   }
   return { url, headers: parsed };
 }
+// Behind the reverse proxy every connection comes from the proxy, so the
+// client is the address the proxy appended to X-Forwarded-For. That header is
+// believed only from a trusted peer: a caller that reaches the Node port
+// directly from elsewhere is limited by its own socket address, whatever it
+// claims. The default trusts loopback and private networks, where Docker
+// places Caddy; TRUSTED_PROXIES replaces the list ("none" trusts no one).
+const DEFAULT_TRUSTED_PROXIES = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '::1/128', 'fc00::/7'];
+export function parseTrustedProxies(value = DEFAULT_TRUSTED_PROXIES) {
+  const list = new BlockList();
+  const entries = Array.isArray(value) ? value : String(value).split(',').map((s) => s.trim()).filter(Boolean);
+  if (entries.length === 1 && entries[0] === 'none') return list;
+  for (const entry of entries) {
+    const [address, bits, extra] = entry.split('/');
+    const family = isIP(address);
+    const max = family === 4 ? 32 : 128;
+    const prefix = bits === undefined ? max : Number(bits);
+    if (!family || extra !== undefined || !Number.isInteger(prefix) || prefix < 0 || prefix > max || (bits !== undefined && !/^\d+$/.test(bits))) {
+      throw new Error('TRUSTED_PROXIES must be a comma-separated list of IP addresses or CIDR ranges, or "none".');
+    }
+    list.addSubnet(address, prefix, family === 4 ? 'ipv4' : 'ipv6');
+  }
+  return list;
+}
+const unmapped = (address) => String(address || '').replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+// One IPv6 subscriber usually holds a whole /64, so its addresses share a key.
+function clientKey(address) {
+  if (isIP(address) !== 6) return address;
+  const [head, tail] = address.split('%')[0].toLowerCase().split('::');
+  const groups = (part) => (part ? part.split(':') : []).flatMap((g) => {
+    if (!g.includes('.')) return [g];
+    const [a, b, c, d] = g.split('.').map(Number);
+    return [((a << 8) | b).toString(16), ((c << 8) | d).toString(16)];
+  });
+  const left = groups(head), right = groups(tail);
+  const full = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return full.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':') + '::/64';
+}
+
+// Token buckets per client and endpoint: a burst, then a steady rate. The
+// assistant makes at most 12 provider calls per request, reads at most four
+// sources, and looks up one CVE per import, so these are far above real use.
+const DEFAULT_RATE_LIMITS = {
+  ai: { burst: 60, perMinute: 60 },
+  web: { burst: 10, perMinute: 20 },
+  cve: { burst: 20, perMinute: 30 },
+};
+// Concurrent upstream work per endpoint, in separate pools so a slow source
+// download can never starve the assistant's provider calls.
+const DEFAULT_POOLS = { ai: { max: 16, perClient: 8 }, web: { max: 8, perClient: 2 }, cve: { max: 8, perClient: 4 } };
+// The map is kept in least-recently-seen order (each use moves its key to the
+// end), so past maxClients the oldest entries go in constant time, never a
+// scan. An evicted client starts again with a full bucket, which only happens
+// once 10,000 other addresses have been seen since it last called.
+function createRateLimiter({ burst, perMinute, maxClients = 10_000 }, now) {
+  const buckets = new Map();
+  const refill = (bucket, t) => Math.min(burst, bucket.tokens + ((t - bucket.at) * perMinute) / 60_000);
+  return (key) => {
+    const t = now();
+    const bucket = buckets.get(key) || { tokens: burst, at: t, warned: false };
+    bucket.tokens = refill(bucket, t); bucket.at = t;
+    buckets.delete(key); buckets.set(key, bucket);
+    while (buckets.size > maxClients) buckets.delete(buckets.keys().next().value);
+    if (bucket.tokens >= 1) { bucket.tokens -= 1; bucket.warned = false; return { wait: 0 }; }
+    const first = !bucket.warned; bucket.warned = true;
+    return { wait: Math.max(1, Math.ceil(((1 - bucket.tokens) * 60) / perMinute)), first };
+  };
+}
+// The cause of an upstream failure, for the operator's log: an error code or
+// name, never a message that could carry a URL, header or key.
+const causeOf = (err) => String(err?.cause?.code || err?.code || err?.cause?.name || err?.name || 'Error').replace(/[^\w.-]/g, '').slice(0, 40);
+const hostOf = (value) => { try { return new URL(value).host; } catch { return 'invalid-url'; } };
+
 const CVE_ID = /^CVE-\d{4}-\d{4,}$/i;
 const CVE_TIMEOUT_MS = 15_000;
 const CVE_BODY_LIMIT = 4 * 1024 * 1024;
@@ -100,7 +173,8 @@ const CVE_BODY_LIMIT = 4 * 1024 * 1024;
 export function createAppServer({
   teamService = null, root = ROOT, fetchImpl = globalThis.fetch, baseUrls = DEFAULT_BASE_URLS, webFetch = fetchPublicSource,
   publicOrigin = '', maxBodyBytes = 8 * 1024 * 1024, timeoutMs = 120_000, idleTimeoutMs = 120_000, maxConcurrent = 16,
-  maxPerClient = 8, cveSource = null, release = '',
+  maxPerClient = 8, cveSource = null, release = '', trustedProxies = DEFAULT_TRUSTED_PROXIES, rateLimits = {}, pools = {},
+  log = (line) => console.warn(line), now = Date.now,
 } = {}) {
   const allowed = baseUrls.map(parseBase);
   // A deployed release serves its scripts, styles and vendor files under
@@ -115,20 +189,43 @@ export function createAppServer({
   const publicUrl = publicOrigin ? new URL(publicOrigin) : null;
   if (publicUrl && (!['https:', 'http:'].includes(publicUrl.protocol) || publicUrl.username || publicUrl.password
     || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash)) throw new Error('PUBLIC_ORIGIN must be a website origin, such as https://schematica.example.com.');
-  let active = 0;
+  const trusted = trustedProxies instanceof BlockList ? trustedProxies : parseTrustedProxies(trustedProxies);
+  const note = (route, detail) => { try { log(`${new Date(now()).toISOString()} ${route} ${detail}`); } catch { /* logging never fails a request */ } };
+  // Local mode ignores forwarded headers. A public deployment believes the
+  // right-most X-Forwarded-For entry (the one its own proxy wrote) only when
+  // the connection comes from a trusted proxy address.
+  const clientOf = (req) => {
+    const peer = unmapped(req.socket.remoteAddress);
+    if (publicUrl && isIP(peer) && trusted.check(peer, isIP(peer) === 4 ? 'ipv4' : 'ipv6')) {
+      const nearest = unmapped(String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean).at(-1));
+      if (isIP(nearest)) return clientKey(nearest);
+    }
+    return clientKey(peer);
+  };
+  const limiters = Object.fromEntries(Object.entries(DEFAULT_RATE_LIMITS).map(([route, rate]) => [route, createRateLimiter({ ...rate, ...rateLimits[route] }, now)]));
+  const throttle = (route, req, res) => {
+    const client = clientOf(req);
+    const { wait, first } = limiters[route](client);
+    if (!wait) return;
+    if (first) note(route, `rate limited ${client}`);
+    res.setHeader('retry-after', String(wait));
+    throw error(429, `Too many requests from your address. Wait ${wait} seconds and try again.`, POLICY_CODE);
+  };
   // Upstream work (a provider stream, a source fetch, a CVE lookup) takes a
   // slot only once the request is fully read, so a caller that stalls its
-  // body holds a socket, which the request timeout closes, not a slot. A
-  // per-client cap keeps one caller from taking every slot with cheap
-  // requests; behind the reverse proxy the client is the forwarded address.
-  const perClient = new Map();
-  const clientOf = (req) => (publicUrl && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
-  const claim = (req, res, message) => {
+  // body holds a socket, which the request timeout closes, not a slot. Each
+  // endpoint has its own pool, and a per-client cap keeps one caller from
+  // taking every slot of a pool with cheap requests.
+  const slots = Object.fromEntries(Object.entries(DEFAULT_POOLS).map(([route, pool]) => [route, {
+    ...pool, ...(route === 'ai' ? { max: maxConcurrent, perClient: maxPerClient } : {}), ...pools[route], active: 0, clients: new Map(),
+  }]));
+  const claim = (route, req, res, message) => {
+    const pool = slots[route];
     const client = clientOf(req);
-    const mine = perClient.get(client) || 0;
-    if (active >= maxConcurrent || mine >= maxPerClient) { res.setHeader('retry-after', '5'); throw error(429, message); }
-    active++; perClient.set(client, mine + 1);
-    return () => { active--; const left = perClient.get(client) - 1; if (left > 0) perClient.set(client, left); else perClient.delete(client); };
+    const mine = pool.clients.get(client) || 0;
+    if (pool.active >= pool.max || mine >= pool.perClient) { res.setHeader('retry-after', '5'); throw error(429, message); }
+    pool.active++; pool.clients.set(client, mine + 1);
+    return () => { pool.active--; const left = pool.clients.get(client) - 1; if (left > 0) pool.clients.set(client, left); else pool.clients.delete(client); };
   };
   const publicRoot = realpath(root);
 
@@ -176,9 +273,11 @@ export function createAppServer({
         let id;
         try { id = decodeURIComponent(url.pathname.slice('/api/cve/'.length)).toUpperCase(); } catch { id = ''; }
         if (!CVE_ID.test(id) || url.search) throw error(400, 'Ask for one CVE id, such as /api/cve/CVE-2021-44228.');
-        const release = claim(req, res, 'The server is busy. Try again shortly.');
+        throttle('cve', req, res);
+        const release = claim('cve', req, res, 'The server is busy. Try again shortly.');
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), CVE_TIMEOUT_MS);
+        let timedOut = false;
+        const timer = setTimeout(() => { timedOut = true; controller.abort(); }, CVE_TIMEOUT_MS);
         const disconnected = () => controller.abort();
         req.on('aborted', disconnected); res.on('close', disconnected);
         try {
@@ -186,15 +285,18 @@ export function createAppServer({
           try {
             upstream = await fetchImpl(cveSource.url.replace('{id}', encodeURIComponent(id)), { headers: { accept: 'application/json', ...cveSource.headers }, redirect: 'error', signal: controller.signal });
           } catch (err) {
+            // The template may carry a token in its query, so only the cause is logged.
+            if (timedOut) note('cve', 'source timed out');
+            else if (!controller.signal.aborted) note('cve', `source unreachable (${causeOf(err)})`);
             if (controller.signal.aborted) throw error(504, 'The CVE record source did not answer in time.');
             throw error(502, 'The CVE record source could not be reached.');
           }
           if (upstream.status === 404) throw error(404, `The CVE record source has no record for ${id}.`);
-          if (!upstream.ok) throw error(502, `The CVE record source answered ${upstream.status}.`);
-          if (Number(upstream.headers.get('content-length')) > CVE_BODY_LIMIT) throw error(502, 'The CVE record is too large.');
+          if (!upstream.ok) { note('cve', `source answered ${upstream.status}`); throw error(502, `The CVE record source answered ${upstream.status}.`); }
+          if (Number(upstream.headers.get('content-length')) > CVE_BODY_LIMIT) { note('cve', 'source record too large'); throw error(502, 'The CVE record is too large.'); }
           const text = await upstream.text();
-          if (text.length > CVE_BODY_LIMIT) throw error(502, 'The CVE record is too large.');
-          try { JSON.parse(text); } catch { throw error(502, 'The CVE record source did not return JSON.'); }
+          if (text.length > CVE_BODY_LIMIT) { note('cve', 'source record too large'); throw error(502, 'The CVE record is too large.'); }
+          try { JSON.parse(text); } catch { note('cve', 'source did not return JSON'); throw error(502, 'The CVE record source did not return JSON.'); }
           if (res.destroyed) return;
           res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
           res.end(text);
@@ -212,7 +314,8 @@ export function createAppServer({
           throw error(403, 'Use the assistant from this website. Cross-origin API access is not enabled.', POLICY_CODE);
         }
         if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw error(415, 'Use application/json for source requests.');
-        let release = null;
+        throttle('web', req, res);
+        let release = null, sourceHost = '-';
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), WEB_TIMEOUT_MS);
         const disconnected = () => controller.abort();
@@ -220,14 +323,17 @@ export function createAppServer({
         try {
           const { value: body } = await assistantBody(req, 8192, controller.signal, 'A source request holds one URL of at most 4096 characters.');
           if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => k !== 'url')) throw error(400, 'A source request contains only a URL.');
-          release = claim(req, res, 'The assistant server is busy. Try again shortly.');
+          sourceHost = hostOf(body.url);
+          release = claim('web', req, res, 'The assistant server is busy. Try again shortly.');
           const source = await webFetch(body.url, { signal: controller.signal });
           if (res.destroyed) return;
           res.writeHead(200, { 'content-type':'application/json', 'cache-control':'no-store' });
           res.end(JSON.stringify(source));
         } catch (err) {
           if (res.destroyed) return;
-          if (controller.signal.aborted) throw error(504, 'Source request timed out.');
+          if (controller.signal.aborted) { note('web', `${sourceHost} timed out`); throw error(504, 'Source request timed out.'); }
+          // Only the host is logged: a path or query can carry a reader's private link.
+          if (sourceHost !== '-') note('web', `${sourceHost} ${err.status || 500} ${err.code === 'schematica_web' ? err.message : causeOf(err)}`);
           throw err;
         } finally {
           clearTimeout(timer); req.off('aborted', disconnected); res.off('close', disconnected); release?.();
@@ -245,7 +351,8 @@ export function createAppServer({
         const target = targetFor(req, allowed);
         if (req.method === 'POST' && !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw error(415, 'Use application/json for assistant requests.');
         if (req.method === 'POST' && !req.headers.authorization && !req.headers['x-api-key']) throw error(401, 'Enter your provider API key in assistant settings.');
-        let release = null;
+        throttle('ai', req, res);
+        let release = null, contacted = false;
         const controller = new AbortController();
         let timedOut = false;
         // A total cap covers reading the body and waiting for the provider's
@@ -259,14 +366,17 @@ export function createAppServer({
         try {
           // The provider receives the client's bytes untouched, not a re-serialisation.
           const body = req.method === 'POST' ? (await assistantBody(req, maxBodyBytes, controller.signal)).raw : undefined;
-          release = claim(req, res, 'The assistant server is busy. Try again shortly.');
+          release = claim('ai', req, res, 'The assistant server is busy. Try again shortly.');
           const headers = new Headers({ 'user-agent': 'Schematica' });
           for (const name of FORWARD_HEADERS) if (req.headers[name]) headers.set(name, req.headers[name]);
+          contacted = true;
           const upstream = await fetchImpl(target, { method: req.method, headers, body, redirect: 'manual', signal: controller.signal });
           if (upstream.status >= 300 && upstream.status < 400) {
             await upstream.body?.cancel();
+            note('ai', `${hostOf(target)} redirected (${upstream.status})`);
             throw error(502, 'The provider redirected the request. Update its Base URL in assistant settings.');
           }
+          if (upstream.status >= 400) note('ai', `${hostOf(target)} answered ${upstream.status}`);
           res.statusCode = upstream.status;
           res.setHeader('cache-control', 'no-store');
           res.setHeader('x-accel-buffering', 'no');
@@ -281,6 +391,9 @@ export function createAppServer({
             await pipeline(Readable.fromWeb(upstream.body), heartbeat, res);
           } else res.end();
         } catch (err) {
+          // A browser that went away (Stop, closed tab) is not a fault worth a line.
+          const gone = controller.signal.aborted && !timedOut;
+          if (contacted && !err.status && !gone) note('ai', `${hostOf(target)} ${res.headersSent ? 'stream interrupted' : 'unreachable'} (${timedOut ? 'timeout' : causeOf(err)})`);
           if (res.headersSent || res.destroyed) { res.destroy(); return; }
           if (err.status) throw err;
           throw error(timedOut ? 504 : 502, timedOut ? 'The provider request timed out. Try again.' : 'The server could not reach the provider. Check its Base URL and try again.');
@@ -355,6 +468,11 @@ export function createAppServer({
   });
   server.requestTimeout = 30_000;
   server.headersTimeout = 15_000;
+  // Caddy keeps idle upstream connections for two minutes. If Node closed
+  // them first (its default is 5 s), Caddy could send the next request down a
+  // socket that is already closing, and a POST is not retried: the browser
+  // would get a 502. Outlasting the proxy leaves the close to it.
+  server.keepAliveTimeout = 130_000;
   return server;
 }
 
@@ -370,6 +488,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     cveSource: parseCveSource(process.env.CVE_SOURCE_URL || '', process.env.CVE_SOURCE_HEADERS || ''),
     publicOrigin: process.env.PUBLIC_ORIGIN || '',
     release: process.env.SCHEMATICA_RELEASE || '',
+    trustedProxies: process.env.TRUSTED_PROXIES || DEFAULT_TRUSTED_PROXIES,
     baseUrls: [...DEFAULT_BASE_URLS, ...(process.env.AI_BASE_URLS || '').split(',').map((s) => s.trim()).filter(Boolean)],
   });
   const host = process.env.HOST || '127.0.0.1';

@@ -72,11 +72,16 @@ class ReleaseTests(unittest.TestCase):
                 tar.addfile(env, io.BytesIO(b'SCHEMATICA_DOMAIN=evil.example\n'))
             archive.seek(0)
             calls = []
+            overrides = []
 
             def compose(path, *args, **kwargs):
                 calls.append((path, args, kwargs))
-                if failure == 'activation' and args[0] == 'up' and path != previous:
+                if kwargs.get('override'):
+                    overrides.append(kwargs['override'].read_text())
+                if failure in ('activation', 'rollback') and args[0] == 'up' and path != previous:
                     raise RuntimeError('activation failed')
+                if failure == 'rollback' and args[0] == 'up' and path == previous:
+                    raise RuntimeError('rollback failed')
 
             def run(*args, **kwargs):
                 if failure == 'tests' and args[:2] == ('docker', 'run'):
@@ -87,28 +92,42 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual((base / 'current').resolve(), previous)
                 if failure == 'health' and path != previous:
                     raise RuntimeError('health failed')
-            with patch.object(release, 'BASE', base), patch.object(release, 'eligible') as gate, patch.object(release, 'github_open', return_value=archive), patch.object(release, 'run', side_effect=run), patch.object(release, 'compose', side_effect=compose), patch.object(release, 'healthy', side_effect=healthy):
+            with patch.object(release, 'prune') as prune, patch.object(release, 'BASE', base), patch.object(release, 'eligible') as gate, patch.object(release, 'github_open', return_value=archive), patch.object(release, 'run', side_effect=run), patch.object(release, 'compose', side_effect=compose), patch.object(release, 'healthy', side_effect=healthy):
                 if failure == 'gate':
                     gate.side_effect = [None, ValueError('main changed during build')]
                 if failure:
                     with self.assertRaises((RuntimeError, ValueError)):
                         release.deploy(SHA, TOKEN)
                     self.assertEqual((base / 'current').resolve(), previous)
+                    attempts = [p for p in (base / 'releases').iterdir() if p != previous]
+                    if failure == 'rollback':
+                        self.assertEqual(len(attempts), 1, 'a release whose rollback failed stays for inspection')
+                    else:
+                        self.assertEqual(attempts, [], 'a failed attempt never becomes a rollback target')
+                    self.assertFalse((base / 'previous').exists())
                 else:
                     release.deploy(SHA, TOKEN)
                     self.assertEqual((base / 'current' / 'REVISION').read_text().strip(), SHA)
                     self.assertEqual((base / 'current' / '.env').read_text(), 'SCHEMATICA_DOMAIN=bionicloud.net\n')
+                    self.assertEqual((base / 'previous').resolve(), previous, 'the manual rollback target is recorded')
                 builds = [c for c in calls if c[1][0] == 'build']
                 if builds:
-                    self.assertEqual(builds[0][1], ('build', '--build-arg', f'SCHEMATICA_RELEASE={SHA}', 'app'),
-                                     'the image carries the release commit for immutable asset paths')
+                    self.assertEqual(builds[0][1], ('build', '--pull', '--build-arg', f'SCHEMATICA_RELEASE={SHA}', 'app'),
+                                     'the image carries the release commit and the current base image')
+                verbs = [c[1][0] for c in calls if c[0] != previous]
+                if 'up' in verbs:
+                    self.assertLess(verbs.index('pull'), verbs.index('up'), 'Caddy is refreshed before activation')
+                    self.assertEqual(next(c[1] for c in calls if c[1][0] == 'pull'), ('pull', 'web'))
+                self.assertEqual(prune.called, failure is None, 'only a healthy activation prunes')
                 rollback = [c for c in calls if c[0] == previous and c[1][0] == 'up']
                 if failure in ('tests', 'gate'):
                     self.assertFalse(any(c[1][0] == 'up' for c in calls))
-                self.assertEqual(bool(rollback), failure in ('activation', 'health'))
+                self.assertEqual(bool(rollback), failure in ('activation', 'health', 'rollback'))
                 if rollback:
                     self.assertIn('--no-build', rollback[0][1])
                     self.assertIsNotNone(rollback[0][2]['override'])
+                    self.assertIn(f'image: schematica-rollback:{SHA[:12]}', overrides[0])
+                    self.assertIn(f'image: schematica-rollback-web:{SHA[:12]}', overrides[0], 'the previous Caddy image comes back too')
 
     @requires_data_filter
     def test_success_switches_current_only_after_health(self):
@@ -127,12 +146,48 @@ class ReleaseTests(unittest.TestCase):
         self.simulate('health')
 
     @requires_data_filter
+    def test_failed_rollback_keeps_the_attempt_for_inspection(self):
+        self.simulate('rollback')
+
+    @requires_data_filter
     def test_test_failure_leaves_live_release_untouched(self):
         self.simulate('tests')
 
     @requires_data_filter
     def test_main_changing_during_build_prevents_activation(self):
         self.simulate('gate')
+
+    def test_prune_keeps_current_previous_and_newest_rollback_images(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder).resolve()
+            releases = base / 'releases'
+            names = ['20261101-000000-old', '20261102-000000-older', '20261103-000000-prev', '20261104-000000-cur']
+            for name in names:
+                (releases / name).mkdir(parents=True)
+            calls = []
+
+            def run(*args, capture=False):
+                calls.append(args)
+                if args[:2] == ('docker', 'images'):
+                    return f'{SHA[:12]} bbbbbbbbbbbb cccccccccccc'
+                return '' if capture else None
+            with patch.object(release, 'BASE', base), patch.object(release, 'run', side_effect=run):
+                release.prune(releases / names[3], releases / names[2], SHA)
+            self.assertEqual(sorted(p.name for p in releases.iterdir()), names[2:])
+            removals = [c for c in calls if c[:2] == ('docker', 'rmi')]
+            self.assertEqual(removals, [('docker', 'rmi', 'schematica-rollback:bbbbbbbbbbbb', 'schematica-rollback:cccccccccccc'),
+                                        ('docker', 'rmi', 'schematica-rollback-web:bbbbbbbbbbbb', 'schematica-rollback-web:cccccccccccc')],
+                             'the newest rollback images, tagged with the live commit, stay')
+            self.assertIn(('docker', 'image', 'prune', '--force'), calls)
+            self.assertIn(('docker', 'builder', 'prune', '--force'), calls)
+
+    def test_prune_failure_never_fails_a_finished_deployment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder).resolve()
+            (base / 'releases' / 'cur').mkdir(parents=True)
+            with patch.object(release, 'BASE', base), patch.object(release, 'run', side_effect=RuntimeError('docker unavailable')):
+                release.prune(base / 'releases' / 'cur', base / 'releases' / 'cur', SHA)
+            self.assertTrue((base / 'releases' / 'cur').is_dir())
 
 
 if __name__ == '__main__':

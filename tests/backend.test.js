@@ -404,3 +404,137 @@ test('the CVE proxy is absent until a source is configured, and refuses cross-or
   });
   assert.match(runtime, /export const CVE_PROXY = false;/);
 });
+
+// A raw request, so a test can present the public Host and forwarded headers
+// the way the reverse proxy does.
+function call(server, { method = 'GET', path, headers = {}, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ host: '127.0.0.1', port: server.address().port, method, path, headers }, (res) => {
+      let text = ''; res.setEncoding('utf8');
+      res.on('data', (d) => (text += d));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text }));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+async function listen(t, options) {
+  const server = createAppServer(options);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((r) => { server.close(r); server.closeAllConnections(); }));
+  return server;
+}
+const PUBLIC = { host: 'schematica.example.com', origin: 'https://schematica.example.com', 'x-schematica-client': '1' };
+const webCall = (server, headers = {}, url = 'https://example.com/a') => call(server, { method: 'POST', path: '/api/web', headers: { ...PUBLIC, 'content-type': 'application/json', ...headers }, body: JSON.stringify({ url }) });
+const source = (url) => ({ url, contentType: 'text/plain', encoding: 'text', content: 'ok', bytes: 2, fetchedAt: '2026-11-05T00:00:00Z' });
+
+test('each endpoint has a per-client rate limit that answers 429 with a wait and refills over time', async (t) => {
+  let clock = 1_000_000;
+  const lines = [];
+  const server = await listen(t, { publicOrigin: 'https://schematica.example.com', now: () => clock, log: (l) => lines.push(l),
+    rateLimits: { web: { burst: 2, perMinute: 6 } }, webFetch: async (url) => source(url), fetchImpl: async () => Response.json({ data: [] }) });
+  assert.equal((await webCall(server)).status, 200);
+  assert.equal((await webCall(server)).status, 200);
+  const limited = await webCall(server);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers['retry-after'], '10', 'one token refills in 60/6 seconds');
+  assert.equal(JSON.parse(limited.text).error.code, POLICY_CODE, 'the panel does not read the server limit as the provider');
+  assert.match(JSON.parse(limited.text).error.message, /Too many requests from your address/);
+  await webCall(server);
+  assert.equal(lines.filter((l) => / web rate limited /.test(l)).length, 1, 'one log line per burst of refusals, not one per request');
+  // Another endpoint keeps its own budget.
+  const models = await call(server, { path: '/api/ai', headers: { ...PUBLIC, 'x-schematica-target': 'https://ollama.com/v1/models' } });
+  assert.equal(models.status, 200);
+  clock += 10_000;
+  assert.equal((await webCall(server)).status, 200, 'the bucket refills');
+});
+
+test('the client is the forwarded address only behind a trusted proxy, and spoofed hops do not count', async (t) => {
+  const limits = { rateLimits: { web: { burst: 1, perMinute: 1 } }, webFetch: async (url) => source(url), log: () => {} };
+  const behindProxy = await listen(t, { publicOrigin: 'https://schematica.example.com', ...limits });
+  assert.equal((await webCall(behindProxy, { 'x-forwarded-for': '203.0.113.7' })).status, 200);
+  assert.equal((await webCall(behindProxy, { 'x-forwarded-for': '203.0.113.7' })).status, 429);
+  assert.equal((await webCall(behindProxy, { 'x-forwarded-for': '203.0.113.8' })).status, 200, 'another client behind the proxy has its own budget');
+  // The proxy appends the address it saw; a value the caller wrote earlier in the list is ignored.
+  assert.equal((await webCall(behindProxy, { 'x-forwarded-for': '198.51.100.1, 203.0.113.7' })).status, 429);
+  // An IPv6 subscriber's /64 is one client.
+  assert.equal((await webCall(behindProxy, { 'x-forwarded-for': '2001:db8:1:2::1' })).status, 200);
+  assert.equal((await webCall(behindProxy, { 'x-forwarded-for': '2001:db8:1:2:ffff:ffff:ffff:fffe' })).status, 429);
+
+  // A direct caller (here loopback is not a trusted proxy) cannot pick its own address.
+  const direct = await listen(t, { publicOrigin: 'https://schematica.example.com', trustedProxies: 'none', ...limits });
+  assert.equal((await webCall(direct, { 'x-forwarded-for': '203.0.113.1' })).status, 200);
+  assert.equal((await webCall(direct, { 'x-forwarded-for': '203.0.113.2' })).status, 429, 'X-Forwarded-For from an untrusted peer is ignored');
+});
+
+test('TRUSTED_PROXIES accepts addresses and CIDR ranges and refuses anything else', async () => {
+  const { parseTrustedProxies } = await import('../server/index.js');
+  const list = parseTrustedProxies('172.18.0.0/16, 10.1.2.3, fd00::/8');
+  assert.equal(list.check('172.18.0.5', 'ipv4'), true);
+  assert.equal(list.check('10.1.2.3', 'ipv4'), true);
+  assert.equal(list.check('10.1.2.4', 'ipv4'), false);
+  assert.equal(list.check('fd12::1', 'ipv6'), true);
+  assert.equal(parseTrustedProxies('none').check('127.0.0.1', 'ipv4'), false);
+  for (const bad of ['proxy.internal', '10.0.0.0/33', '10.0.0.0/8/1', '10.0.0.0/x']) assert.throws(() => parseTrustedProxies(bad), /TRUSTED_PROXIES/, bad);
+});
+
+test('source downloads have their own small pool and never take the assistant slots', async (t) => {
+  const held = [];
+  const server = await listen(t, { publicOrigin: 'https://schematica.example.com', maxConcurrent: 2, maxPerClient: 2, log: () => {},
+    webFetch: () => new Promise((resolve) => held.push(resolve)), fetchImpl: async () => Response.json({ data: [] }) });
+  const first = webCall(server), second = webCall(server);
+  while (held.length < 2) await new Promise((resolve) => setImmediate(resolve));
+  const third = await webCall(server);
+  assert.equal(third.status, 429, 'two downloads per client at a time');
+  assert.match(JSON.parse(third.text).error.message, /busy/);
+  const models = await call(server, { path: '/api/ai', headers: { ...PUBLIC, 'x-schematica-target': 'https://ollama.com/v1/models' } });
+  assert.equal(models.status, 200, 'the assistant pool is untouched by stalled downloads');
+  for (const resolve of held) resolve(source('https://example.com/a'));
+  assert.equal((await first).status, 200);
+  assert.equal((await second).status, 200);
+});
+
+test('upstream failures are logged with their cause, never with keys, tokens or paths', async (t) => {
+  const lines = [];
+  const log = (l) => lines.push(l);
+  const refused = Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('connect ECONNREFUSED 10.0.0.9:8080'), { code: 'ECONNREFUSED' }) });
+  const cveServer = await listen(t, { log, cveSource: parseCveSource('http://cve.internal.example:8080/cves/{id}?token=query-secret', '{"x-cve-api-token":"header-secret"}'), fetchImpl: async () => { throw refused; } });
+  const origin = `http://127.0.0.1:${cveServer.address().port}`;
+  assert.equal((await fetch(`${origin}/api/cve/CVE-2021-44228`, { headers: { 'x-schematica-client': '1' } })).status, 502);
+  assert.match(lines.at(-1), / cve source unreachable \(ECONNREFUSED\)$/);
+
+  const failing = await listen(t, { log, fetchImpl: async (url) => (url.endsWith('/models') ? Response.json({ error: 'bad key' }, { status: 401 }) : Promise.reject(refused)) });
+  const aiOrigin = `http://127.0.0.1:${failing.address().port}`;
+  const aiHeaders = { 'x-schematica-client': '1', origin: aiOrigin, authorization: 'Bearer key-secret' };
+  assert.equal((await fetch(`${aiOrigin}/api/ai`, { method: 'POST', headers: { ...aiHeaders, 'content-type': 'application/json', 'x-schematica-target': TARGET }, body: '{}' })).status, 502);
+  assert.match(lines.at(-1), / ai ollama\.com unreachable \(ECONNREFUSED\)$/);
+  assert.equal((await fetch(`${aiOrigin}/api/ai`, { headers: { ...aiHeaders, 'x-schematica-target': 'https://ollama.com/v1/models' } })).status, 401);
+  assert.match(lines.at(-1), / ai ollama\.com answered 401$/);
+
+  const web = await listen(t, { log, webFetch: async () => { throw Object.assign(new Error('Source returned HTTP 403. It may require login or block automated readers.'), { status: 502, code: 'schematica_web' }); } });
+  const webOrigin = `http://127.0.0.1:${web.address().port}`;
+  const response = await fetch(`${webOrigin}/api/web`, { method: 'POST', headers: { 'x-schematica-client': '1', origin: webOrigin, 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://docs.example.com/private/share?key=link-secret' }) });
+  assert.equal(response.status, 502);
+  assert.match(lines.at(-1), / web docs\.example\.com 502 Source returned HTTP 403/);
+
+  for (const line of lines) assert.doesNotMatch(line, /secret|10\.0\.0\.9|private\/share/, line);
+});
+
+test('idle keep-alive connections outlast the reverse proxy so it never reuses a closing socket', async (t) => {
+  const server = await listen(t, {});
+  assert.ok(server.keepAliveTimeout > 120_000, 'longer than Caddy\'s two-minute upstream keep-alive');
+});
+
+test('rate-limit memory is capped by evicting the least recently seen client, without scanning', async (t) => {
+  const server = await listen(t, { publicOrigin: 'https://schematica.example.com', log: () => {},
+    rateLimits: { web: { burst: 1, perMinute: 1, maxClients: 2 } }, webFetch: async (url) => source(url) });
+  const from = (ip) => webCall(server, { 'x-forwarded-for': ip });
+  assert.equal((await from('203.0.113.1')).status, 200);
+  assert.equal((await from('203.0.113.1')).status, 429);
+  assert.equal((await from('203.0.113.2')).status, 200);
+  assert.equal((await from('203.0.113.1')).status, 429, 'a refused call still counts as recent use');
+  assert.equal((await from('203.0.113.3')).status, 200, 'a third client evicts the least recently seen one (.2)');
+  assert.equal((await from('203.0.113.1')).status, 429, 'the recently limited client is still limited');
+  assert.equal((await from('203.0.113.2')).status, 200, 'the evicted client starts with a fresh bucket');
+});

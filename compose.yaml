@@ -1,3 +1,7 @@
+# The deploy helper passes -p schematica; naming the project here as well
+# makes a hand-run `docker compose` from any release directory address the
+# same containers (schematica-app-1, schematica-web-1) and volumes.
+name: schematica
 services:
   app:
     build:
@@ -11,7 +15,13 @@ services:
       AI_BASE_URLS: ${AI_BASE_URLS:-}
       CVE_SOURCE_URL: ${CVE_SOURCE_URL:-}
       CVE_SOURCE_HEADERS: ${CVE_SOURCE_HEADERS:-}
+      # Peers whose X-Forwarded-For is believed; empty means loopback and
+      # private networks, where Docker puts Caddy.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     read_only: true
+    # The server finishes open streams for up to 10 s after SIGTERM; give it
+    # longer than that before Docker sends SIGKILL.
+    stop_grace_period: 20s
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     # A runaway process or an unbounded log must not take the whole instance.

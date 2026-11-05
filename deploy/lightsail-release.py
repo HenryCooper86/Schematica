@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -124,66 +125,120 @@ def deploy(sha, token):
         return
     release = BASE / 'releases' / f'{time.strftime("%Y%m%d-%H%M%S", time.gmtime())}-{sha[:12]}'
     release.mkdir(mode=0o755)
-    with tempfile.TemporaryDirectory(prefix='schematica-release-') as scratch:
-        archive = Path(scratch) / 'source.tar.gz'
-        url = f'https://api.github.com/repos/{REPO}/tarball/{sha}'
-        with github_open(url, token, timeout=60) as source, archive.open('wb') as out:
-            while chunk := source.read(1024 * 1024):
-                out.write(chunk)
-        with tarfile.open(archive) as tar:
-            # The request pins the full commit. GitHub abbreviates public archive
-            # roots, while private signed archives retain the full hash.
-            roots = (f'{REPO.replace("/", "-")}-{sha}',
-                     f'{REPO.replace("/", "-")}-{sha[:7]}')
-            prefix = None
-            members = []
-            for member in tar.getmembers():
-                if prefix is None:
-                    root = member.name.partition('/')[0]
-                    if root not in roots:
+    # A release directory that never went live, or whose activation was rolled
+    # back to a healthy previous release, is removed, so the only directories
+    # left are ones that served traffic. If the rollback itself fails, the
+    # directory stays for inspection.
+    activating = False
+    try:
+        with tempfile.TemporaryDirectory(prefix='schematica-release-') as scratch:
+            archive = Path(scratch) / 'source.tar.gz'
+            url = f'https://api.github.com/repos/{REPO}/tarball/{sha}'
+            with github_open(url, token, timeout=60) as source, archive.open('wb') as out:
+                while chunk := source.read(1024 * 1024):
+                    out.write(chunk)
+            with tarfile.open(archive) as tar:
+                # The request pins the full commit. GitHub abbreviates public archive
+                # roots, while private signed archives retain the full hash.
+                roots = (f'{REPO.replace("/", "-")}-{sha}',
+                         f'{REPO.replace("/", "-")}-{sha[:7]}')
+                prefix = None
+                members = []
+                for member in tar.getmembers():
+                    if prefix is None:
+                        root = member.name.partition('/')[0]
+                        if root not in roots:
+                            raise ValueError('Unexpected archive root')
+                        prefix = root + '/'
+                    if member.name == prefix.rstrip('/'):
+                        continue
+                    if not member.name.startswith(prefix):
                         raise ValueError('Unexpected archive root')
-                    prefix = root + '/'
-                if member.name == prefix.rstrip('/'):
-                    continue
-                if not member.name.startswith(prefix):
-                    raise ValueError('Unexpected archive root')
-                member.name = member.name[len(prefix):]
-                if not member.name:
-                    continue
-                if not (member.isfile() or member.isdir()):
-                    raise ValueError('Release archives must contain only files and directories')
-                members.append(member)
-            tar.extractall(release, members=members, filter='data')
-        # Environment and TLS state stay on the server, outside the archive.
-        (release / '.env').write_bytes((previous / '.env').read_bytes())
-        (release / '.env').chmod(0o600)
-        (release / 'REVISION').write_text(sha + '\n')
-        compose(release, 'config', '--quiet')
-        old_image = run('docker', 'inspect', 'schematica-app-1', '--format', '{{.Image}}', capture=True)
-        rollback_tag = 'schematica-rollback:' + sha[:12]
-        run('docker', 'tag', old_image, rollback_tag)
-        override = Path(scratch) / 'rollback.yaml'
-        override.write_text(f'services:\n  app:\n    image: {rollback_tag}\n    pull_policy: never\n')
-        # The image carries its commit so the app serves immutable per-release
-        # asset paths; a restart by hand keeps it without any environment.
-        compose(release, 'build', '--build-arg', f'SCHEMATICA_RELEASE={sha}', 'app')
-        run('docker', 'run', '--rm', '--network', 'none', '--read-only',
-            '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
-            '--tmpfs', '/tmp:rw,nosuid,nodev', '--entrypoint', 'node',
-            '-v', f'{release}:/verification:ro', '-w', '/verification', 'schematica-app', '--test')
-        eligible(sha, token)  # A newer push during the build must not be overwritten.
-        try:
-            compose(release, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '120')
-            healthy(release)
-            link = BASE / ('current-' + sha)
-            link.symlink_to(release)
-            os.replace(link, BASE / 'current')
-        except Exception:
-            print('Activation failed; restoring the previous image and configuration.', flush=True)
-            compose(previous, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '120', override=override)
-            healthy(previous)
-            raise
+                    member.name = member.name[len(prefix):]
+                    if not member.name:
+                        continue
+                    if not (member.isfile() or member.isdir()):
+                        raise ValueError('Release archives must contain only files and directories')
+                    members.append(member)
+                tar.extractall(release, members=members, filter='data')
+            # Environment and TLS state stay on the server, outside the archive.
+            (release / '.env').write_bytes((previous / '.env').read_bytes())
+            (release / '.env').chmod(0o600)
+            (release / 'REVISION').write_text(sha + '\n')
+            compose(release, 'config', '--quiet')
+            # Both running images are kept under the attempted commit's tag, so a
+            # failed activation restores the previous app and the previous Caddy
+            # even though this deploy pulls a newer Caddy.
+            rollback_tag = 'schematica-rollback:' + sha[:12]
+            web_rollback_tag = 'schematica-rollback-web:' + sha[:12]
+            run('docker', 'tag', run('docker', 'inspect', 'schematica-app-1', '--format', '{{.Image}}', capture=True), rollback_tag)
+            run('docker', 'tag', run('docker', 'inspect', 'schematica-web-1', '--format', '{{.Image}}', capture=True), web_rollback_tag)
+            override = Path(scratch) / 'rollback.yaml'
+            override.write_text(f'services:\n  app:\n    image: {rollback_tag}\n    pull_policy: never\n'
+                                f'  web:\n    image: {web_rollback_tag}\n    pull_policy: never\n')
+            # The image carries its commit so the app serves immutable per-release
+            # asset paths; a restart by hand keeps it without any environment.
+            # --pull and the web pull bring in the current Node and Caddy patch
+            # releases; without them the first images ever pulled run forever.
+            compose(release, 'build', '--pull', '--build-arg', f'SCHEMATICA_RELEASE={sha}', 'app')
+            compose(release, 'pull', 'web')
+            run('docker', 'run', '--rm', '--network', 'none', '--read-only',
+                '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
+                '--tmpfs', '/tmp:rw,nosuid,nodev', '--entrypoint', 'node',
+                '-v', f'{release}:/verification:ro', '-w', '/verification', 'schematica-app', '--test')
+            eligible(sha, token)  # A newer push during the build must not be overwritten.
+            activating = True
+            try:
+                compose(release, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '120')
+                healthy(release)
+                link = BASE / ('current-' + sha)
+                link.symlink_to(release)
+                os.replace(link, BASE / 'current')
+            except Exception:
+                print('Activation failed; restoring the previous image and configuration.', flush=True)
+                compose(previous, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '120', override=override)
+                healthy(previous)
+                activating = False  # The previous release is live and healthy again.
+                raise
+    except Exception:
+        if not activating:
+            shutil.rmtree(release, ignore_errors=True)
+        raise
     print(f'Deployed and healthy: {sha}', flush=True)
+    # BASE/previous names the release that was live before this one: the
+    # manual rollback target, which the prune below keeps.
+    try:
+        link = BASE / ('previous-' + sha)
+        link.symlink_to(previous)
+        os.replace(link, BASE / 'previous')
+    except OSError as error:
+        print(f'Warning: could not record the previous release ({error}).', flush=True)
+    prune(release, previous, sha)
+
+
+def prune(current, previous, sha):
+    """Keep the live and previous releases and the newest rollback images.
+
+    The rollback images tagged with this commit hold what it replaced, so with
+    the previous release directory they are a one-step manual rollback. Older
+    releases, older rollback images, dangling images and dangling build cache
+    go. A failed prune leaves a working deployment and only prints a warning.
+    """
+    try:
+        keep = {current.resolve(), previous.resolve()}
+        for entry in (BASE / 'releases').iterdir():
+            if entry.is_dir() and not entry.is_symlink() and entry.resolve() not in keep:
+                shutil.rmtree(entry)
+        for repository in ('schematica-rollback', 'schematica-rollback-web'):
+            tags = run('docker', 'images', '--format', '{{.Tag}}', repository, capture=True).split()
+            stale = [f'{repository}:{tag}' for tag in tags if tag != sha[:12]]
+            if stale:
+                run('docker', 'rmi', *stale)
+        run('docker', 'image', 'prune', '--force')
+        run('docker', 'builder', 'prune', '--force')
+        print('Pruned superseded releases and images.', flush=True)
+    except Exception as error:  # noqa: BLE001 - the deployment itself succeeded
+        print(f'Warning: pruning failed ({error}); remove old releases by hand.', flush=True)
 
 
 def read_request(stream):

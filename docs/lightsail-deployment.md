@@ -8,21 +8,23 @@
 - OS: Ubuntu 24.04 LTS, 2 GB RAM
 - Active release: `/opt/schematica/current`
 - Release directory: resolved by `readlink -f /opt/schematica/current`
-- Docker Compose project: `schematica`
+- Docker Compose project: `schematica` (named in `compose.yaml` and passed as `-p schematica`)
 - Initial deployment documented: 2026-09-15
-- Previous deployment-workflow verification: `4f59918`, 2026-10-07; CI, Pages and Lightsail passed.
-- Latest deployment: `9911a89`, 2026-10-28, on the Node 24 image; CI, Lightsail and Pages passed and both sites were verified with `scripts/verify-release.mjs`.
-- Read-only verification on 2026-10-15: production health and selected production/Pages asset hashes matched committed revision `bcfdb2d`; Pages' revision marker matched too. No deployment was performed, and uncommitted audit fixes are not implied to be live.
+- Deployed commit: `/opt/schematica/current/REVISION` on the server, or the
+  latest successful run of the Lightsail workflow in GitHub Actions. This page
+  does not record it, because every successful push to `main` changes it.
+- bionicloud.net is the only published site. The GitHub Pages copy is switched
+  off (see [Deployment recovery](#deployment-recovery-and-credential-rotation)).
 
 GitHub Actions deploys a successful `CI` push run on `main` through
 [the Lightsail workflow](../.github/workflows/lightsail.yml). The server separately
 checks that the requested hash is still `main` and that its latest CI run succeeded.
 It checks again after building/testing, before activation. Each release's `REVISION`
-file records the full hash. GitHub Pages publishes from `main` separately through
-[the Pages workflow](../.github/workflows/pages.yml), with GitHub Actions selected
-as its publishing source. Its `revision.json` records the published commit. All
-three workflows use the explicit Ubuntu 22.04 runner pool after the default pool
-left builds queued without assigning a runner on 15 September 2026.
+file records the full hash. [The Pages workflow](../.github/workflows/pages.yml)
+is kept but disabled: the repository is private and the plan does not include
+private Pages. All workflows use the explicit Ubuntu 22.04 runner pool after
+the default pool left builds queued without assigning a runner on 15 September
+2026. Every action is pinned to a full commit hash with its version in a comment.
 
 The workflow uses a dedicated SSH key with a forced deployment command, no shell,
 no forwarding, and a pinned server host key. The operator's administrative key is
@@ -47,27 +49,44 @@ match the owner/repository and either the full requested hash (private signed
 archive) or its seven-character abbreviation (public archive). Safe extraction
 is limited to regular files and directories.
 
-The helper builds the app and runs Node tests inside the unprivileged application
+The helper builds the app with `--pull`, so each release starts from the current
+`node:24-bookworm-slim` patch release, and pulls the current `caddy:2-alpine`
+before activation. It runs the Node tests inside the unprivileged application
 container before replacing live containers. Compose health checks, public HTTPS
 health, and a served application-file hash must pass before the `current` symlink
-changes. An activation/health failure restores the retained previous image and
-configuration without rebuilding. Caddy volumes are retained throughout.
+changes. Before building, it tags the running app and Caddy images as
+`schematica-rollback:<attempted-commit-12>` and
+`schematica-rollback-web:<attempted-commit-12>`; an activation/health failure
+restores both, with the previous release's configuration, without rebuilding.
+Caddy volumes are retained throughout.
+
+A release directory that never went live, or whose activation was rolled back
+to a healthy previous release, is deleted, so a failed attempt never becomes a
+rollback target (if the rollback itself fails, the directory stays for
+inspection). After a healthy activation the helper points
+`/opt/schematica/previous` at the release that was live before, then prunes:
+it keeps the current and that previous release directory and the newest rollback images (the ones tagged
+with the live commit, which hold what it replaced), removes older release
+directories and rollback images, then runs `docker image prune --force` and
+`docker builder prune --force`. A failed prune prints a warning and leaves the
+new release live.
 
 Server command changes require an operator to reinstall that file, root-owned
 and mode `0755`, using the administrative SSH identity. Preserve the old helper
 and install the replacement atomically before enabling the updated workflow;
 repository pushes do not rewrite the restricted entry point. Python 3.12 or newer is required
 for safe tar extraction. A host lock and workflow concurrency prevent overlapping
-deployments. The helper keeps every release directory and rollback image it
-makes; prune them after each deployment as described under
-[Keep only the latest](#keep-only-the-latest).
+deployments. See [Reinstall the deployment helper](#reinstall-the-deployment-helper).
 
 The deployment's `.env` sets `SCHEMATICA_DOMAIN=bionicloud.net` and
-`CADDY_CONFIG=./deploy/Caddyfile`. To let the CVE explainer use a private CVE
-database, add `CVE_SOURCE_URL` (a `{id}` template) and, if needed,
-`CVE_SOURCE_HEADERS` (a JSON object of request headers) to the same `.env`, then
-recreate the app container with `docker compose --env-file .env up -d app` from
-the current release directory. The token stays on the server and out of Git. DNS points to the Lightsail static IP above.
+`CADDY_CONFIG=./deploy/Caddyfile`. The CVE explainer's private database is
+`CVE_SOURCE_URL` (a `{id}` template) plus `CVE_SOURCE_HEADERS` (a JSON object of
+request headers holding the token) in the same `.env`; see
+[Rotate the CVE token](#rotate-the-cve-token-or-change-the-cve-source). Each
+deployment copies `.env` from the live release, so an edit there carries
+forward. The token stays on the server and out of Git. Use an `https://`
+source unless it is on the same host or private network: the token travels in a
+request header. DNS points to the Lightsail static IP above.
 Caddy manages the domain's trusted HTTPS certificate and automatic renewal.
 Keep inbound TCP 80 and 443 enabled and the static IP attached to this instance.
 The previous IP-based configuration is saved on the server in
@@ -92,6 +111,56 @@ Public health check:
 curl -fsS https://bionicloud.net/healthz
 ```
 
+### Read the logs
+
+Both containers log to Docker's JSON files (10 MB × 3 each, rotated).
+
+- `app` prints one line per upstream failure, never a key, token, URL path or
+  query: `… cve source unreachable (ECONNREFUSED)`, `… cve source answered 500`,
+  `… ai api.openai.com answered 401`, `… web example.com 502 Source returned
+  HTTP 403…`, and the first refusal of a client that hit a rate limit
+  (`… web rate limited 203.0.113.7`).
+- `web` (Caddy) prints one JSON access line per request with the
+  `Authorization`, `X-Api-Key`, `Cookie` and `Proxy-Authorization` headers
+  deleted.
+
+```sh
+cd /opt/schematica/current
+sudo docker compose -p schematica logs --since 1h app
+sudo docker compose -p schematica logs --since 1h --no-log-prefix web | grep '"http.log.access' | tail -20
+# With jq installed: client, method, path, status
+sudo docker compose -p schematica logs --since 1h --no-log-prefix web | grep '"http.log.access' \
+  | jq -r '[.request.client_ip, .request.method, .request.uri, .status] | @tsv' | sort | uniq -c | sort -rn | head
+```
+
+The CVE proxy's own check, from the server (prints only the status or the
+error code):
+
+```sh
+sudo docker exec schematica-app-1 node -e "fetch(process.env.CVE_SOURCE_URL.replace('{id}','CVE-2021-44228'),{headers:JSON.parse(process.env.CVE_SOURCE_HEADERS||'{}')}).then(r=>console.log(r.status),e=>console.log(e.cause?.code||e.name))"
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'x-schematica-client: 1' https://bionicloud.net/api/cve/CVE-2021-44228
+```
+
+While the database is down, browsers fall back to CVE.org and NVD.
+
+### Rotate the CVE token or change the CVE source
+
+The edit is made in the live release's `.env`; the next deployment copies it.
+Recreate only the app container, from the image it is running now (the
+mutable `schematica-app` tag can hold an untested build after a failed deploy):
+
+```sh
+cd "$(readlink -f /opt/schematica/current)"
+sudoedit .env    # change CVE_SOURCE_HEADERS (the token) or CVE_SOURCE_URL
+sudo docker tag "$(sudo docker inspect schematica-app-1 --format '{{.Image}}')" schematica-live:current
+printf 'services:\n  app:\n    image: schematica-live:current\n    pull_policy: never\n' | sudo tee /opt/schematica/live-image.yaml >/dev/null
+sudo docker compose -p schematica --env-file .env -f compose.yaml -f /opt/schematica/live-image.yaml up -d --no-build --wait app
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'x-schematica-client: 1' https://bionicloud.net/api/cve/CVE-2021-44228   # expect 200
+```
+
+To switch the database off, delete both `CVE_SOURCE_*` lines and run the same
+commands; the explainer then uses CVE.org and NVD only.
+
 Do not remove the Caddy data volume: it holds the ACME account and renewable
 certificate state. See [backend.md](backend.md) for deployment and update
 instructions. Export/import boards when moving from a static copy of the
@@ -104,13 +173,17 @@ requires the user's provider key, entered in the website's assistant settings.
 
 ## Keep only the latest
 
-After every successful deployment, remove everything the new release
-superseded, on both sides. Nothing older than the current release and its
-rollback image is kept.
+The helper prunes the server after each healthy deployment (see above): the
+current and previous release directories and the newest rollback images stay.
+To check:
+
+```sh
+ls -1 /opt/schematica/releases; sudo docker images | grep schematica-rollback; df -h /
+```
 
 On GitHub, list the deployment records and artifacts, keep the records for the
 current commit, mark each older record inactive, then delete it; delete older
-artifacts (failure evidence from earlier runs and previous Pages packages):
+artifacts (failure evidence from earlier runs):
 
 ```sh
 gh api repos/HenryCooper86/Schematica/deployments --jq '.[] | "\(.id) \(.environment) \(.sha[0:7])"'
@@ -120,22 +193,7 @@ gh api repos/HenryCooper86/Schematica/actions/artifacts --jq '.artifacts[] | "\(
 gh api -X DELETE repos/HenryCooper86/Schematica/actions/artifacts/<id>
 ```
 
-On the server, remove every release directory except the current one and every
-rollback image except the newest. The rollback tag carries the commit it was
-made for and holds the image that commit replaced, so the tag that matches the
-current `REVISION` is the newest and the one to keep; it is the previous
-release's image, for manual recovery.
-
-```sh
-cur=$(readlink -f /opt/schematica/current)
-for d in /opt/schematica/releases/*/; do [ "${d%/}" = "$cur" ] || sudo rm -rf -- "${d%/}"; done
-keep=$(cut -c1-12 "$cur/REVISION")
-sudo docker images --format '{{.Repository}}:{{.Tag}}' | grep '^schematica-rollback:' | grep -v ":$keep\$" | xargs -r sudo docker rmi
-ls -1 /opt/schematica/releases; sudo docker images | grep schematica-rollback
-```
-
-Then confirm the live sites with `node scripts/verify-release.mjs https://bionicloud.net/ --health`
-and, while Pages is enabled, `node scripts/verify-release.mjs <pages-url> --pages`.
+Then confirm the live site with `node scripts/verify-release.mjs https://bionicloud.net/ --health`.
 
 
 ## Deployment recovery and credential rotation
@@ -158,11 +216,54 @@ moving to a plan that allows private Pages, create the site with
 and run `gh workflow enable pages.yml`; the next CI success then publishes. Changing the repository's visibility is an
 explicit owner decision, not an automated recovery step.
 
-For emergency recovery, use the administrative SSH key, inspect `REVISION` and
-Compose logs, then bring up the desired previous release with its retained image.
-The automatic rollback tag is `schematica-rollback:<attempted-commit-first-12>`.
-Do not assume the mutable `schematica-app` tag is the previous image after a failed
-build/test attempt. Preserve `.env` and the Caddy data/config volumes.
+### Roll back to the previous release
+
+A deployment that fails its checks rolls itself back. To roll back one that
+passed but misbehaves, use the administrative SSH key. The release that was live
+before (`/opt/schematica/previous`) and the rollback images tagged with the
+live commit (they hold what that commit replaced) are kept by the prune:
+
+```sh
+cur=$(readlink -f /opt/schematica/current)
+prev=$(readlink -e /opt/schematica/previous) && [ "$prev" != "$cur" ] || echo 'No previous release recorded; stop here'
+tag=$(cut -c1-12 "$cur/REVISION")
+cat "$prev/REVISION"; sudo docker images | grep "$tag"     # confirm the target and both images
+sudo cp -p "$cur/.env" "$prev/.env"                          # keep any token rotated since
+printf 'services:\n  app:\n    image: schematica-rollback:%s\n    pull_policy: never\n  web:\n    image: schematica-rollback-web:%s\n    pull_policy: never\n' "$tag" "$tag" \
+  | sudo tee /opt/schematica/rollback.yaml >/dev/null
+cd "$prev"
+sudo docker compose -p schematica --env-file .env -f compose.yaml -f /opt/schematica/rollback.yaml up -d --no-build --wait
+sudo ln -sfn "$prev" /opt/schematica/current.new && sudo mv -T /opt/schematica/current.new /opt/schematica/current
+sudo rm /opt/schematica/previous     # the bad release must not become the next rollback target
+curl -fsS https://bionicloud.net/healthz
+```
+
+Then revert or fix the commit on `main`; the next successful CI run deploys
+it normally. Do not rerun CI for the bad commit: it is still `main`, so the
+helper would deploy it again. Do not assume the mutable `schematica-app` tag is
+the previous image after a failed build/test attempt. Preserve `.env` and the
+Caddy data/config volumes. (Rollback images made before the helper started
+tagging Caddy have no `schematica-rollback-web` tag; drop the `web` lines from
+`rollback.yaml` for those.)
+
+### Reinstall the deployment helper
+
+`/usr/local/sbin/schematica-deploy` is a root-owned copy; pushes never update
+it. After a change to `deploy/lightsail-release.py` is on `main`, install it
+from a checkout of that commit with the administrative SSH identity, keeping
+the old copy:
+
+```sh
+scp deploy/lightsail-release.py ubuntu@18.226.225.37:/tmp/schematica-deploy.new
+ssh ubuntu@18.226.225.37 'set -e
+  sudo cp -p /usr/local/sbin/schematica-deploy /usr/local/sbin/schematica-deploy.previous
+  sudo install -o root -g root -m 0755 /tmp/schematica-deploy.new /usr/local/sbin/schematica-deploy.next
+  sudo /usr/bin/python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" /usr/local/sbin/schematica-deploy.next
+  sudo mv -f /usr/local/sbin/schematica-deploy.next /usr/local/sbin/schematica-deploy
+  rm -f /tmp/schematica-deploy.new'
+```
+
+To undo: `sudo mv -f /usr/local/sbin/schematica-deploy.previous /usr/local/sbin/schematica-deploy`.
 
 To rotate the deployment key, generate a new Ed25519 key, append its public key to
 `ubuntu`'s `authorized_keys` with the exact restriction:
