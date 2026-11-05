@@ -10,7 +10,7 @@ import { nodePart, profileFor } from './rdk/profiles.js';
 import { checkRdk } from './rdk/checks.js';
 import { busComponents, powerRails, railCells, railRuntimes, formatCurrent, formatCapacity, formatHours, parseVoltageRange } from './power.js';
 import { EXCLUSIVE_BUSES, UNTYPED_BUSES } from './buses.js';
-import { tr } from './i18n.js';
+import { tr, fmtList } from './i18n.js';
 
 // The comparison form of an I2C address: surrounding whitespace and the case
 // of the hex prefix and digits carry no meaning. Empty when there is none.
@@ -80,7 +80,7 @@ export function checkDoc(doc) {
         findings.push({
           level: 'error',
           rule: 'i2c-addr-conflict',
-          message: tr('I2C address {addr} is used by {names} on the same bus.', { addr, names: nodes.map((n) => n.label).join(tr(' and ')) }),
+          message: tr('I2C address {addr} is used by {names} on the same bus.', { addr, names: fmtList(nodes.map((n) => n.label)) }),
           ids: nodes.map((n) => n.id),
         });
       }
@@ -114,7 +114,7 @@ export function checkDoc(doc) {
         rule,
         message: ports.length === 1
           ? tr('{label}\'s {port} pin is unconnected.', { label: n.label, port: ports[0] })
-          : tr('{label}\'s {ports} pins are unconnected.', { label: n.label, ports: ports.join(tr(' and ')) }),
+          : tr('{label}\'s {ports} pins are unconnected.', { label: n.label, ports: fmtList(ports) }),
         ids: [n.id],
       });
     }
@@ -240,7 +240,7 @@ export function checkDoc(doc) {
     // More than one supply feeds this rail, so no message may pin its draw on
     // any single one of them.
     const shared = rail.sources.length > 1;
-    const names = rail.sources.map((s) => s.node.label).join(tr(' and '));
+    const names = fmtList(rail.sources.map((s) => s.node.label));
     const label = rail.sources.length ? rail.sources[0].node.label : '';
 
     if (!rail.sources.length) {
@@ -306,7 +306,7 @@ export function checkDoc(doc) {
       // was carried across from downstream says nothing here, because a
       // derived number is no reason to demand a rating.
       const quiet = rail.sources.filter((s) => s.currents.limitMa == null);
-      const who = quiet.map((s) => s.node.label).join(tr(' and '));
+      const who = fmtList(quiet.map((s) => s.node.label));
       findings.push({
         level: 'info',
         rule: 'power-budget-unknown',
@@ -374,8 +374,8 @@ export function checkDoc(doc) {
         rule: 'battery-runtime',
         message: r.shared
           ? (assumed
-            ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', { names: r.labels.join(tr(' and ')), hours, draw })
-            : tr('{names} hold {capacity} between them; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', { names: r.labels.join(tr(' and ')), capacity, draw, hours }))
+            ? tr('{names}: about {hours} h between them at {draw} under the selected operating and conversion assumptions.', { names: fmtList(r.labels), hours, draw })
+            : tr('{names} hold {capacity} between them; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', { names: fmtList(r.labels), capacity, draw, hours }))
           : (assumed
             ? tr('{label}: about {hours} h at {draw} under the selected operating and conversion assumptions.', { label: r.label, hours, draw })
             : tr('{label} holds {capacity}; at a continuous {draw} that is about {hours} h, ignoring duty cycle and conversion efficiency.', { label: r.label, capacity, draw, hours })),

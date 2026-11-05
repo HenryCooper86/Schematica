@@ -98,6 +98,13 @@ export function keepFocus(panel) {
 // longer, in place of confirm(): the default happens at once and the button
 // is the way back.
 let toastTimer = null;
+// Long messages stay up long enough to read (about 70 ms a character, which
+// suits Chinese too), never less than the old fixed time and never past 15 s;
+// a message with a button keeps its longer floor.
+export function toastDuration(message, hasAction = false) {
+  const reading = 1500 + String(message ?? '').length * 70;
+  return Math.min(15000, Math.max(hasAction ? 9000 : 3600, reading));
+}
 export function toast(message, { action = null } = {}) {
   const t = document.getElementById('toast');
   t.textContent = message;
@@ -114,7 +121,7 @@ export function toast(message, { action = null } = {}) {
   }
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, action ? 9000 : 3600);
+  toastTimer = setTimeout(() => { t.hidden = true; }, toastDuration(message, !!action));
 }
 
 // showModal() throws on a dialog that is already open.

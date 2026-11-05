@@ -28,36 +28,52 @@ const LABELS = {
 export function bindMenu(button, menu, { onOpen } = {}) {
   const wrap = button.parentElement;
   let dismiss = null;
+  const items = () => [...menu.querySelectorAll('button:not([hidden])')];
   function close({ focus = false } = {}) {
     if (menu.hidden) return;
     menu.hidden = true;
     button.setAttribute('aria-expanded', 'false');
     button.classList.remove('active');
-    if (dismiss) { window.removeEventListener('pointerdown', dismiss, true); dismiss = null; }
+    if (dismiss) {
+      window.removeEventListener('pointerdown', dismiss, true);
+      wrap.removeEventListener('focusout', dismissOnFocusOut);
+      dismiss = null;
+    }
     if (focus) button.focus();
+  }
+  // Tabbing out of the trigger or the menu closes it, as a pointer click
+  // elsewhere does; focus moving between the two stays put.
+  function dismissOnFocusOut(e) {
+    if (e.relatedTarget && !wrap.contains(e.relatedTarget)) close();
   }
   function open() {
     onOpen?.();
     menu.hidden = false;
+    menu.setAttribute('role', 'menu');
+    for (const item of items()) item.setAttribute('role', 'menuitem');
     button.setAttribute('aria-expanded', 'true');
     button.classList.add('active');
     dismiss = (e) => { if (!wrap.contains(e.target)) close(); };
     window.addEventListener('pointerdown', dismiss, true);
+    wrap.addEventListener('focusout', dismissOnFocusOut);
   }
   button.addEventListener('click', () => (menu.hidden ? open() : close()));
   button.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); if (menu.hidden) open(); menu.querySelector('button:not([hidden])')?.focus(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (menu.hidden) open(); items()[0]?.focus(); }
+    else if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); close({ focus: true }); }
   });
   // A chosen item runs its own handler first, then the menu closes. A
   // keyboard activation (detail 0) hands focus back to the menu button, or it
   // would stay on a button inside the hidden menu; a pointer leaves it be.
   menu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => close({ focus: !e.detail }), 0); });
   menu.addEventListener('keydown', (e) => {
-    const items = [...menu.querySelectorAll('button:not([hidden])')];
-    const at = items.indexOf(document.activeElement);
+    const list = items();
+    const at = list.indexOf(document.activeElement);
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close({ focus: true }); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length]?.focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); list[(at + 1) % list.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); list[(at - 1 + list.length) % list.length]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); list[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); list[list.length - 1]?.focus(); }
   });
   return { open, close };
 }

@@ -122,8 +122,14 @@ test('every key the overlay lists is compared by a keydown handler in src/', () 
 
 // The reverse, over every key and not only the letters: a binding on Home,
 // Tab or + would otherwise be invisible to the overlay and to this test.
+// Home and End move focus to the first and last row of an open toolbar menu
+// (bindMenu in src/ui/toolbar-more.js). That is the standard menu keyboard
+// pattern inside a focused menu, not a board shortcut, so the overlay does not
+// list it.
+const MENU_NAVIGATION = new Set(['Home', 'End']);
+
 test('every key a keydown handler compares is listed in the overlay', () => {
-  const covered = new Set(rows.flatMap((r) => r.keys).flatMap(comparedAs));
+  const covered = new Set([...rows.flatMap((r) => r.keys).flatMap(comparedAs), ...MENU_NAVIGATION]);
   const unlisted = [...handled.keys()].filter((k) => !covered.has(k))
     .map((k) => `${JSON.stringify(k)} (${where(k).join(', ')})`);
   assert.deepEqual(unlisted, [], 'a keydown handler compares a key the overlay never mentions: add a row to SHORTCUT_GROUPS, or, if the key is read for something other than a shortcut, note it here with the reason');

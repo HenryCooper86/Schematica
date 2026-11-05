@@ -88,3 +88,25 @@ export function fmtNumber(n) {
   const v = Number(n);
   return Number.isFinite(v) ? v.toLocaleString(HTML_LANG[getLang()]) : String(n ?? '');
 }
+
+// "A, B and C" in the interface language (A、B和C in Chinese), for a list that
+// used to be joined with a translated " and ". Part labels are usually Latin,
+// so the Chinese connectors get a space against a Latin or digit neighbour,
+// the spacing the rest of the Chinese interface uses ("b 和 c").
+export function fmtList(items) {
+  const list = [...items].map(String);
+  try {
+    const parts = new Intl.ListFormat(HTML_LANG[getLang()], { style: 'long', type: 'conjunction' }).formatToParts(list);
+    if (getLang() !== 'zh') return parts.map((p) => p.value).join('');
+    const ascii = /[A-Za-z0-9]/;
+    return parts.map((p, i) => {
+      if (p.type === 'element') return p.value;
+      const before = parts[i - 1]?.value.slice(-1) ?? '';
+      const after = parts[i + 1]?.value[0] ?? '';
+      return (ascii.test(before) && /[\u4e00-\u9fff]/.test(p.value[0]) ? ' ' : '') + p.value
+        + (ascii.test(after) && /[\u4e00-\u9fff]/.test(p.value.slice(-1)) ? ' ' : '');
+    }).join('');
+  } catch {
+    return list.join(', ');
+  }
+}

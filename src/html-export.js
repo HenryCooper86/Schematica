@@ -245,13 +245,13 @@ function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment)
 export function buildHTML(doc, options = {}) {
   const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
   const light = (options.theme || getTheme()) === 'light';
-  const data = { doc, bounds: exportBounds(doc), labels: { results: tr('Choose a matching part'), play: tr('Play'), pause: tr('Pause'), offlineLink: tr('For an offline file, send the HTML file together with this moment fragment.'), linkHelp: tr('Copy this link to open this chapter and stop.') },
+  const data = { doc, bounds: exportBounds(doc), labels: { results: tr('Choose a matching part'), play: tr('Play'), pause: tr('Pause'), offlineLink: tr('For an offline file, send the HTML file together with this moment fragment.'), linkHelp: tr('Copy this link to open this step and stop.') },
     nodes: doc.nodes.map(n => ({ id: n.id, label: [n.label, n.sublabel].filter(Boolean).join(' — '), rect: nodeRect(n),
       search: nodeHaystack(n) })),
     zones: doc.zones.map(z => ({ id: z.id, rect: zoneRect(z) })),
     steps: (doc.journey || []).map(s => { const r = resolveStep(doc, s); return { ...s, view: r.view, ids: [...r.ids], stops: (s.stops || []).map((stop,i) => {
       const result = resolveStoryStop(doc,s,i), node = doc.nodes.find(n => n.id === stop.node);
-      return {...stop, label: node?.label || tr('Missing part'), view: result.view, ids: [...result.ids], relationship: storyRelationshipText(doc,s,i), caption: (node ? '' : tr('Missing part') + ': ' + stop.node + '. ') + (stop.caption || s.caption || '')};
+      return {...stop, label: node?.label || tr('Missing part'), view: result.view, ids: [...result.ids], relationship: storyRelationshipText(doc,s,i), caption: node ? (stop.caption || s.caption || '') : tr('Missing part: {id}. {caption}', { id: stop.node, caption: stop.caption || s.caption || '' }).trim()};
     }) }; }) };
   return `<!doctype html><html lang="${HTML_LANG[getLang()] || getLang()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(doc.title)}</title><style>
@@ -265,7 +265,7 @@ body{height:100dvh;display:flex;flex-direction:column}main{flex:1;min-height:180
 <label class="story-control">${esc(tr('Story'))}<select id="chapters">${option('', tr('Choose a story step'))}${data.steps.map(s => option(s.id, s.label)).join('')}</select></label><button id="present" aria-pressed="false">${esc(tr('Present'))}</button></header>
 <main>${buildExportSVG(doc, options)}</main>
 <section id="story-controls"${data.steps.length ? '' : ' hidden'}>
-<nav id="chapter-rail" aria-label="${esc(tr('Story chapters'))}"></nav><nav id="stop-rail" aria-label="${esc(tr('Story stops'))}"></nav>
+<nav id="chapter-rail" aria-label="${esc(tr('Story steps'))}"></nav><nav id="stop-rail" aria-label="${esc(tr('Story stops'))}"></nav>
 <div id="relationship"></div><div id="caption" role="status"></div>
 <div id="player"><button id="previous" aria-label="${esc(tr('Previous step'))}">←</button><span id="progress"></span><button id="next" aria-label="${esc(tr('Next step'))}">→</button>
 <button id="play">${esc(tr('Play'))}</button><label>${esc(tr('Speed'))}<select id="speed"><option value="8000">0.5×</option><option value="4000" selected>1×</option><option value="2000">2×</option></select></label>

@@ -801,6 +801,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (/[\r\n]/.test(original)) return;
     editing = { id, field, original };
     editor.value = original;
+    editor.setAttribute('aria-label', tr('Edit text on the board'));
     editor.style.left = `${Math.min(cx - 100, window.innerWidth - 210)}px`;
     editor.style.top = `${cy - 14}px`;
     editor.hidden = false;

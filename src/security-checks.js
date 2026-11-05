@@ -5,7 +5,7 @@
 // Findings: { level, rule, message, ids } like the design rules in drc.js.
 
 import { nodePart } from './rdk/profiles.js';
-import { tr } from './i18n.js';
+import { tr, fmtList } from './i18n.js';
 
 const hostile = (node) => nodePart(node).threat || node.disposition === 'adversary';
 
@@ -88,7 +88,7 @@ export function securityChecks(doc) {
     findings.push({
       level: 'warning',
       rule: 'duplicate-ip',
-      message: tr('IP address {ip} is used by {names}.', { ip: String(nodes[0].fields.ip).trim(), names: nodes.map((n) => n.label).join(tr(' and ')) }),
+      message: tr('IP address {ip} is used by {names}.', { ip: String(nodes[0].fields.ip).trim(), names: fmtList(nodes.map((n) => n.label)) }),
       ids: nodes.map((n) => n.id),
     });
   }
