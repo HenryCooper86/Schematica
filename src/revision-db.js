@@ -8,6 +8,37 @@ export const MAX_REVISIONS = 30;
 export const MAX_BYTES = 6 * 1024 * 1024;
 export const revisionBytes = entry => JSON.stringify(entry).length * 2;
 
+// A named revision ("Save revision") is a milestone the user chose to keep:
+// it does not count toward MAX_REVISIONS, so a run of automatic snapshots
+// (before a replace, a conflict) cannot push it out. The byte budget still
+// bounds the total, and it drops automatic snapshots before named ones.
+export const isNamedRevision = entry => entry.reason === "manual";
+
+// The ids to delete from one project's entries (any order). The newest entry
+// always stays.
+export function rotationDeletes(entries) {
+  const sorted = [...entries].sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+  const drop = new Set();
+  let autos = 0;
+  sorted.forEach((entry, index) => {
+    if (isNamedRevision(entry)) return;
+    autos += 1;
+    if (index && autos > MAX_REVISIONS) drop.add(entry.id);
+  });
+  let bytes = 0;
+  for (const entry of sorted) if (!drop.has(entry.id)) bytes += revisionBytes(entry);
+  // Oldest first, automatic before named, never the newest entry.
+  for (const named of [false, true]) {
+    for (let i = sorted.length - 1; i > 0 && bytes > MAX_BYTES; i--) {
+      const entry = sorted[i];
+      if (drop.has(entry.id) || isNamedRevision(entry) !== named) continue;
+      drop.add(entry.id);
+      bytes -= revisionBytes(entry);
+    }
+  }
+  return drop;
+}
+
 // Rotation and insertion share a transaction: quota errors retain the old store.
 export function openRevisionDB(indexedDB) {
   return new Promise((resolve, reject) => {
@@ -45,16 +76,18 @@ export function openRevisionDB(indexedDB) {
                 (a, b) => b.at - a.at || b.id.localeCompare(a.id),
               );
               // Rotation is per project: one busy board never evicts another's history.
-              const counts = new Map();
-              sorted.forEach((entry) => {
+              const byProject = new Map();
+              for (const entry of sorted) {
                 const project = entry.project || "main";
-                const tally = counts.get(project) || { count: 0, bytes: 0 };
-                tally.count += 1; tally.bytes += revisionBytes(entry);
-                counts.set(project, tally);
-                if (tally.count > 1 && (tally.count > MAX_REVISIONS || tally.bytes > MAX_BYTES))
-                  store.delete(entry.id);
+                if (!byProject.has(project)) byProject.set(project, []);
+                byProject.get(project).push(entry);
+              }
+              const drop = new Set();
+              for (const group of byProject.values()) for (const id of rotationDeletes(group)) drop.add(id);
+              for (const entry of sorted) {
+                if (drop.has(entry.id)) store.delete(entry.id);
                 else store.put(entry);
-              });
+              }
             } catch (error) {
               try {
                 tx.abort();

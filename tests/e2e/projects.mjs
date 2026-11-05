@@ -51,7 +51,7 @@ export async function runProjectChecks({ js, key, check, sleep, waitFor, resize,
   check('the folder menu includes save status, file download and recovery', await js(`document.querySelector('#projects-menu .project-save-status').textContent.includes('Autosaved in this browser') && !!document.querySelector('[data-project-save]') && !!document.querySelector('[data-project-revisions]')`));
   check('the folder explains automatic saving and labels the optional file action as a backup', await js(`document.querySelector('[data-project-save]').textContent === 'Download backup' && document.getElementById('projects-menu').textContent.includes('Changes save automatically in this browser.')`));
   await js(`document.querySelector('[data-project-revisions]').click(); true`);
-  check('Review versions opens recovery and dismisses the folder menu', await js(`document.getElementById('engineering-dialog').open && document.getElementById('projects-menu').hidden && !!document.querySelector('#engineering-body [name=label]')`));
+  check('Restore a revision opens recovery and dismisses the folder menu', await js(`document.getElementById('engineering-dialog').open && document.getElementById('projects-menu').hidden && !!document.querySelector('#engineering-body [name=label]')`));
   await js(`document.getElementById('engineering-dialog').close(); true`);
   await waitFor(`!document.getElementById('engineering-dialog').open && document.activeElement.id === 'btn-projects'`);
   await js(`document.getElementById('btn-projects').click(); true`);

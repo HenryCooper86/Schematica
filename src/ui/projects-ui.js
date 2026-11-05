@@ -6,7 +6,7 @@
 import { toast, escAttr as esc } from './press.js';
 import { tr, onLanguageChange, fmtDate } from '../i18n.js';
 
-export function initProjects({ projects, store, navigation, revisions, autosave, engineering, getSaveFeedback, save, reload = () => location.reload() }) {
+export function initProjects({ projects, store, navigation, revisions, autosave, persistence = null, engineering, getSaveFeedback, save, reload = () => location.reload() }) {
   // The button ships in index.html beside the title so the first paint has it.
   const button = document.getElementById('btn-projects');
   const menu = document.createElement('div');
@@ -56,7 +56,10 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   const leave = () => {
     if (engineering?.confirmDiscardDrafts() === false) return false;
     if (!autosave.flush()) {
-      toast(tr('Autosave failed: this browser\'s storage is full or blocked. Save the board to a file to keep it.'));
+      // A refused write after another tab's change is a conflict, not a full disk.
+      toast(persistence?.pending()
+        ? tr('Another tab changed this board. Open Review to choose which version to keep.')
+        : tr('Autosave failed: this browser\'s storage is full or blocked. Save the board to a file to keep it.'));
       return false;
     }
     history.replaceState(null, '', location.pathname + location.search);
@@ -75,7 +78,7 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
     const list = projects.list();
     menu.innerHTML = `<div class="project-save-status"><strong></strong><small></small></div>
       <button type="button" role="menuitem" data-project-save>${esc(tr('Download backup'))}</button>
-      <button type="button" role="menuitem" data-project-revisions>${esc(tr('Review versions'))}</button>
+      <button type="button" role="menuitem" data-project-revisions>${esc(tr('Restore a revision'))}</button>
       <div class="menu-group">${esc(tr('Projects on this device'))}</div>`
       + list.map(p => `<button type="button" role="menuitemradio" data-project="${esc(p.id)}" aria-checked="${p.active}"><span class="example-name">${esc(p.title)}</span><small>${esc(p.active ? tr('Open now') : tr('Edited {time}', { time: when(p.updatedAt) }))} · ${esc(backupText(p))}</small></button>`).join('')
       + `<div class="menu-group">${esc(tr('Actions'))}</div>

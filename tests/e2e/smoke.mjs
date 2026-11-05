@@ -839,6 +839,10 @@ try {
   const unsaved = await js(`(() => { const t = document.getElementById('toast'); return { hidden: t.hidden, text: t.textContent }; })()`);
   await js(`Storage.prototype.setItem = window.__setItem; true`);
   check('a failed autosave tells the user', unsaved.hidden === false && /autosave/i.test(unsaved.text), JSON.stringify(unsaved));
+  // Autosave is still in its failed state, so leaving the page (the next
+  // loadBoard navigates) must raise the browser's leave-page prompt. The
+  // harness fails the run if this expected dialog never opens.
+  expectedDialogs.push('');
 
   // Swimlane lanes: a selected swimlane grows a grab line on every divider;
   // dragging one trades space between the two lanes it separates while the

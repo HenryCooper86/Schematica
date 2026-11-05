@@ -2,6 +2,7 @@ import { createSettings } from './ai/settings.js';
 import { createStartupRecovery, RECOVERY_PREFIX } from './startup-recovery.js';
 import { createProjects } from './projects.js';
 import { initProjects } from './ui/projects-ui.js';
+import { hasWork, unloadRisk, configureReplace } from './ui/board-guard.js';
 import { initTeamReview } from './ui/team-review.js';
 import { initOnboarding } from './ui/onboarding.js';
 import { initConnections } from './ui/connections.js';
@@ -72,15 +73,17 @@ store.beforeReplace.add(() => {
   if (navigation.navigating()) return;
   if (engineeringUI?.confirmDiscardDrafts() === false) return false;
   const previous = navigation.rootDoc();
-  if (previous.nodes.length || previous.notes.length || previous.zones.length || previous.engineering) revisions.save(previous, previous.title, 'before-replace');
+  // replaceBoard may already have kept this exact board (and checked it stuck).
+  if (hasWork(previous) && !revisions.list().some(r => r.reason === 'before-replace' && r.text === JSON.stringify(previous))) revisions.save(previous, previous.title, 'before-replace');
   navigation.reset();
 });
+configureReplace({ revisions, getRootDoc: () => navigation.rootDoc() });
 window.addEventListener('focus', () => revisions.refresh().catch(() => {}));
 let persistence;
 try {
   persistence = conflictStorage(storage, { getDoc: () => navigation.rootDoc(), revisions, key: projects.key(),
     onConflict: () => { showSaveState(); toast(tr('Another tab changed this board. Open Review to choose which version to keep.'), {
-      action: { label: tr('Review versions'), run: () => engineeringUI?.openRevisions() },
+      action: { label: tr('Open Revisions'), run: () => engineeringUI?.openRevisions() },
     }); } });
 } catch { persistence = conflictStorage(null, { getDoc: () => navigation.rootDoc(), revisions, key: projects.key(), onConflict: () => {} }); }
 window.addEventListener('storage', event => {
@@ -154,7 +157,13 @@ store.subscribe(change => render(change === 'selection' ? 'selection' : 'all'));
 let animRaf = null;
 let lastAnimFrame = 0;
 
+// The footprint animation is decorative motion: honour the reader's setting
+// and follow it if it changes while the page is open.
+const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+reduceMotion?.addEventListener?.('change', () => syncAnimation());
+
 function needsTicker() {
+  if (reduceMotion?.matches) return false;
   return store.doc.wires.some((w) => w.style === 'sneakernet'
     && (w.flow === 'on' || (w.flow !== 'off' && tools.ui.animate)));
 }
@@ -212,12 +221,18 @@ revisions.subscribe(showSaveState); startupRecovery.subscribe(showSaveState); on
 const autosave = createAutosave({ store, storage: startupRecovery.protect(persistence), getDoc: () => navigation.rootDoc(), key: projects.key(), onStatus: state => { autosaveState = state; showSaveState(); }, onError: () => {
   if (persistence.pending()) return;
   if (startupRecovery.blocked()) {
-    toast(tr('Autosave is paused to protect the original data. Export your current board or retry recovery.'), { action: { label: tr('Review versions'), run: () => engineeringUI?.openRevisions() } });
+    toast(tr('Autosave is paused to protect the original data. Export your current board or retry recovery.'), { action: { label: tr('Open Revisions'), run: () => engineeringUI?.openRevisions() } });
     return;
   }
   toast(tr('Autosave failed: this browser\'s storage is full or blocked. Save the board to a file to keep it.'));
 } });
 showSaveState();
+// Closing the tab while a save is failing, a conflict is open or a revision is
+// only in memory would lose work the status chip has already flagged.
+window.addEventListener('beforeunload', event => {
+  if (unloadRisk({ autosave: autosaveState, conflict: persistence.pending(), blocked: startupRecovery.blocked(),
+    pendingRevisions: revisions.list().some(r => !r.durable) })) { event.preventDefault(); event.returnValue = ''; }
+});
 window.addEventListener('pagehide', () => autosave.flush());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') autosave.flush();
@@ -264,7 +279,7 @@ store.subscribe(() => {
 
 // ---- Panels, dialogs, menus ----
 initPalette({ svg, store, tools, library, editor, storage });
-initLegend();
+initLegend({ store });
 initCompare({ store, getRootDoc: () => navigation.rootDoc() });
 explorer = initExplore({ store, tools, svg, render });
 dialogs = initDialogs({ store, getRootDoc: () => navigation.rootDoc() });
@@ -272,7 +287,7 @@ engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation,
 const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
-projectsUI = initProjects({ projects, store, navigation, revisions, autosave, engineering: engineeringUI,
+projectsUI = initProjects({ projects, store, navigation, revisions, autosave, persistence, engineering: engineeringUI,
   getSaveFeedback, save: () => dialogs.saveJSON() });
 // Run after the project registry has recorded the downloaded file.
 document.addEventListener('schematica:board-saved', showSaveState);

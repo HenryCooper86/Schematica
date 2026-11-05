@@ -4,7 +4,7 @@ import { newDoc } from '../src/state.js';
 function memory() { const map = new Map(); return { get length(){return map.size;}, key:i=>[...map.keys()][i], getItem:k=>map.get(k)??null, setItem:(k,v)=>map.set(k,v), removeItem:k=>map.delete(k) }; }
 test('revisions survive another instance and retain the latest 30 snapshots', () => {
   const storage=memory(), a=createRevisions(storage); let last;
-  for(let i=0;i<35;i++) last=a.save(newDoc('Board '+i));
+  for(let i=0;i<35;i++) last=a.save(newDoc('Board '+i),'Board '+i,'before-replace');
   const b=createRevisions(storage); assert.equal(b.list().length,30); assert.equal(b.restore(last.id).title,'Board 34');
 });
 test('a failed durable write retains the snapshot in memory and reports the failure', () => {
@@ -115,7 +115,7 @@ test('failed fallback retry reports the error and retains pending and old durabl
 test('fallback count rotation waits for durable writes and retains every pending snapshot', async () => {
   const storage = transientStorage(), revisions = createRevisions(storage);
   storage.blocked = true;
-  const pending = Array.from({ length: 31 }, (_, i) => revisions.save(newDoc('Pending ' + i)));
+  const pending = Array.from({ length: 31 }, (_, i) => revisions.save(newDoc('Pending ' + i), 'Pending ' + i, 'before-replace'));
   assert.equal(revisions.list().length, 31);
   assert.equal(revisions.restore(pending[0].id).title, 'Pending 0');
   await revisions.retry();
@@ -177,8 +177,8 @@ test('fallback instances observe externally removed durable revisions', () => {
 
 test('fallback instances observe another writer rotating durable revisions', () => {
   const storage = memory(), first = createRevisions(storage), other = createRevisions(storage);
-  const oldest = first.save(newDoc('Rotated elsewhere'));
-  for (let i = 0; i < 30; i++) other.save(newDoc('Other ' + i));
+  const oldest = first.save(newDoc('Rotated elsewhere'), 'x', 'before-replace');
+  for (let i = 0; i < 30; i++) other.save(newDoc('Other ' + i), 'x', 'before-replace');
   assert.equal(first.list().length, 30);
   assert.throws(() => first.restore(oldest.id), /Revision not found/);
   assert.ok(first.list().every(e => e.durable));
@@ -341,4 +341,27 @@ test('another tab that keeps editing during an open conflict does not flood the 
   assert.equal(p.pending().doc.title, 'Theirs 19', 'the pending conflict follows the newest remote board');
   p.resolve();
   assert.equal(p.pending(), null);
+});
+
+test('named revisions are exempt from count rotation but automatic ones still rotate', () => {
+  const storage = memory(), r = createRevisions(storage);
+  const named = r.save(newDoc('Release 1.0'), 'Release 1.0');
+  for (let i = 0; i < 35; i++) r.save(newDoc('Auto ' + i), 'Auto ' + i, 'before-replace');
+  for (let i = 0; i < 5; i++) r.save(newDoc('Named ' + i));
+  const fresh = createRevisions(storage);
+  assert.equal(fresh.list().filter(e => e.reason === 'before-replace').length, 30);
+  assert.equal(fresh.list().filter(e => e.reason === 'manual').length, 6);
+  assert.equal(fresh.restore(named.id).title, 'Release 1.0');
+});
+
+test('the byte budget drops automatic snapshots before named ones', () => {
+  const storage = memory(), r = createRevisions(storage);
+  const large = title => ({ ...newDoc(title), notes: [{ id: 'note', x: 0, y: 0, text: 'x'.repeat(1.2 * 1024 * 1024) }] });
+  const named = r.save(large('Named large'), 'Named large');
+  r.save(large('Auto large'), 'Auto large', 'before-replace');
+  r.save(large('Auto newer'), 'Auto newer', 'before-replace');
+  const titles = createRevisions(storage).list().map(e => e.label);
+  assert.ok(titles.includes('Named large'));
+  assert.ok(titles.includes('Auto newer'));
+  assert.ok(!titles.includes('Auto large'));
 });

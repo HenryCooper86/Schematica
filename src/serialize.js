@@ -19,6 +19,18 @@ export function serialize(doc) {
   return JSON.stringify(doc, null, 2);
 }
 
+// The text Save writes. It is pretty-printed unless that would push the file
+// past what Open accepts (assertBoardSize counts bytes), then compact. `bytes`
+// lets the caller warn when even the compact file is over the limit.
+export function serializeFile(doc) {
+  const size = text => (text.length * 3 <= MAX_BOARD_BYTES ? text.length : new TextEncoder().encode(text).length);
+  let text = serialize(doc);
+  if (size(text) <= MAX_BOARD_BYTES) return { text, bytes: size(text), tooLarge: false };
+  text = JSON.stringify(doc);
+  const bytes = size(text);
+  return { text, bytes, tooLarge: bytes > MAX_BOARD_BYTES };
+}
+
 // One entry per schema step: MIGRATIONS[n] takes a raw schema-n file and
 // returns its schema-(n+1) shape. The runner stamps the new version, so a
 // step only rewrites the fields that changed. Tolerant field-level upgrades
@@ -81,7 +93,7 @@ export function deserialize(text, { depth = 0 } = {}) {
 
   const warnings = [];
   if (typeof raw.schema === 'number' && raw.schema > SCHEMA_VERSION) {
-    warnings.push(tr('File schema {found} is newer than this app understands ({known}); loading best-effort.', { found: raw.schema, known: SCHEMA_VERSION }));
+    warnings.push(tr('File schema {found} is newer than this app understands ({known}); loading best-effort. Fields this app does not know are dropped when you save.', { found: raw.schema, known: SCHEMA_VERSION }));
   }
   raw = migrateRaw(raw);
 

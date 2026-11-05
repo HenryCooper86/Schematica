@@ -2,7 +2,8 @@
 import { EXAMPLES, EXAMPLE_GROUPS, localizedExample } from '../examples.js';
 import { boardMode, orderExampleGroups } from '../board-mode.js';
 import { serialize, deserialize } from '../serialize.js';
-import { toast, escAttr } from './press.js';
+import { escAttr } from './press.js';
+import { boardHasWork, replaceBoard } from './board-guard.js';
 import { tr, trd, getLang } from '../i18n.js';
 
 export function initExamplesMenu({ store }) {
@@ -31,9 +32,9 @@ export function initExamplesMenu({ store }) {
     const shown = EXAMPLES.map((ex) => localizedExample(ex, getLang()));
     // The guided walkthrough opens the First project panel, which loads its
     // own starter boards; it sits above the example groups.
-    menu.innerHTML = `<button id="examples-guide" data-guide="1"><span class="example-name">${escAttr(tr('Guided walkthrough'))}</span> <small>${escAttr(tr('Start here'))}</small></button>`
+    menu.innerHTML = `<button id="examples-guide" data-guide="1"><span class="example-name">${escAttr(tr('Guided walkthrough'))}</span> <small>${escAttr(tr('Hardware, UART'))}</small></button>`
       + orderExampleGroups(EXAMPLE_GROUPS, boardMode(store.doc).mode).map((group) => `<div class="menu-group">${escAttr(trd(group))}</div>`
-      + shown.filter((ex) => ex.group === group).map((ex) => `<button data-example="${escAttr(ex.id)}"><span class="example-name">${escAttr(ex.name)}</span>${ex.doc.journey.some(s => s.stops?.length) ? ` <small>${escAttr(tr('Guided story'))}</small>` : ''}</button>`).join('')).join('');
+      + shown.filter((ex) => ex.group === group).map((ex) => `<button data-example="${escAttr(ex.id)}"><span class="example-name">${escAttr(ex.name)}</span>${ex.doc.journey.some(s => s.stops?.length) ? ` <small>${escAttr(tr('Has story'))}</small>` : ''}</button>`).join('')).join('');
     const r = btn.getBoundingClientRect();
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
@@ -47,7 +48,7 @@ export function initExamplesMenu({ store }) {
     menu.style.left = `${Math.max(gap, Math.min(r.left, window.innerWidth - bounds.width - gap))}px`;
     menu.style.top = `${Math.max(gap, useBelow ? r.bottom + 6 : r.top - bounds.height - 6)}px`;
     menu.querySelectorAll('button').forEach((b) => {
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         if (b.dataset.guide) {
           close();
           document.dispatchEvent(new CustomEvent('schematica:open-guide'));
@@ -56,10 +57,12 @@ export function initExamplesMenu({ store }) {
         const ex = shown.find((e2) => e2.id === b.dataset.example);
         close();
         if (!ex) return;
-        if (!confirm(tr('Load "{name}"? Anything not saved to a file is lost.', { name: ex.name }))) return;
+        // An empty board has nothing to lose; otherwise the old board is
+        // kept as a revision (replaceBoard says so after the load).
+        if (boardHasWork(store) && !confirm(tr('Load "{name}"? The current board is kept in Review → Revisions.', { name: ex.name }))) return;
         const { doc, warnings } = deserialize(serialize(ex.doc));
-        if (store.replaceDoc(doc) === false) return;
-        if (warnings.length) toast(tr('Example loaded with warnings:\n\n{list}', { list: warnings.join('\n') }));
+        const notice = warnings.length ? tr('Example loaded with warnings:\n\n{list}', { list: warnings.join('\n') }) : '';
+        if (await replaceBoard(store, doc, { notice })) document.getElementById('btn-fit')?.click();
       });
     });
     setTimeout(() => {

@@ -5,32 +5,36 @@ import { buildHTML } from '../html-export.js';
 // File and export actions: new/save/open, the export dialog (PNG, SVG, PDF,
 // seamless loop GIF), the BOM and design-rule dialogs, and share links.
 import { newDoc, deleteItems, lockedKeptMessage } from '../state.js';
-import { serialize, deserializeFile } from '../serialize.js';
+import { serializeFile, deserializeFile } from '../serialize.js';
+import { hasWork, replaceBoard } from './board-guard.js';
 import { buildExportSVG, exportBounds, exportPNG, exportPDF, download, copyPNG } from '../export.js';
 import { encodeGIF } from '../gif.js';
 import { LOOP_MS, bakeFrame, esc } from '../render.js';
-import { buildBOM, bomCSV, bomMarkdown, bomHeaders, bomTotalMa, bomSummary } from '../bom.js';
+import { buildBOM, bomCSV, bomMarkdown, bomHeaders, bomTotalMa, bomSummary, bomVisibleColumns } from '../bom.js';
 import { formatCurrent, formatCapacity, formatHours, powerSummary } from '../power.js';
 import { showsPower } from '../board-mode.js';
 import { checkDoc, NEEDS_AUTHOR } from '../drc.js';
 import { encodeShare } from '../share.js';
 import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel } from './press.js';
-import { tr, trd, onLanguageChange } from '../i18n.js';
+import { tr, trd, fmtList, onLanguageChange } from '../i18n.js';
 
 export function initDialogs({ store, getRootDoc = () => store.doc }) {
   const safeName = (ext, doc = store.doc) => `${(doc.title || 'schematica').replace(/[^\w-]+/g, '_')}${ext}`;
 
   function saveJSON() {
     const doc = getRootDoc();
-    download(safeName('.schematica.json', doc), serialize(doc), 'application/json');
+    // Compact when the readable form would exceed what Open accepts.
+    const file = serializeFile(doc);
+    download(safeName('.schematica.json', doc), file.text, 'application/json');
+    if (file.tooLarge) toast(tr('This board is larger than the 16 MiB Open limit, so this app cannot reopen the file. Split it into subsystems.'));
     // The project registry records this as the board's file backup.
     document.dispatchEvent(new CustomEvent('schematica:board-saved'));
   }
 
   document.getElementById('btn-clear').addEventListener('click', () => {
-    if (confirm(tr('Clear this project’s board? Download a file copy first if you need to keep it.'))) {
-      store.replaceDoc(newDoc(getRootDoc().title));
-    }
+    const work = hasWork(getRootDoc());
+    if (work && !confirm(tr('Clear this project’s board? The current board is kept in Review → Revisions.'))) return;
+    replaceBoard(store, newDoc(getRootDoc().title));
   });
   document.getElementById('btn-save').addEventListener('click', saveJSON);
   document.getElementById('btn-remove').addEventListener('click', () => {
@@ -170,20 +174,25 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
   const bomDialog = document.getElementById('bom-dialog');
   function renderBOM() {
     const bomRows = buildBOM(store.doc);
+    // Only the columns some line fills (bomVisibleColumns); Notes is clamped
+    // to two lines with the full text in its tooltip.
+    const cols = bomVisibleColumns(bomRows);
+    const cells = (r) => [
+      `<td>${esc(r.kind === 'custom' ? r.part : trd(r.part))}</td>`, `<td>${esc(r.sublabel)}</td>`, `<td>${r.qty}</td>`,
+      `<td class="wrap">${esc(r.refs.join(', '))}</td>`, `<td>${esc(r.addrs.join(', '))}</td>`,
+      `<td>${esc(r.rails.join(', '))}</td>`, `<td>${esc(formatCurrent(r.currentMa))}</td>`, `<td>${esc(r.statuses.map(statusLabel).join(', '))}</td>`,
+      `<td>${esc(r.flags.map(flagLabel).join(', '))}</td>`,
+      `<td class="wrap notes" title="${esc(r.notes.join('; '))}"><span>${esc(r.notes.join('; '))}</span></td>`,
+    ];
     // A catalogue part shows its translated name; a custom part's name is the
     // user's own text and stays as typed.
-    const body = bomRows.map((r) => (
-      `<tr><td>${esc(r.kind === 'custom' ? r.part : trd(r.part))}</td><td>${esc(r.sublabel)}</td><td>${r.qty}</td>`
-      + `<td class="wrap">${esc(r.refs.join(', '))}</td><td>${esc(r.addrs.join(', '))}</td>`
-      + `<td>${esc(r.rails.join(', '))}</td><td>${esc(formatCurrent(r.currentMa))}</td><td>${esc(r.statuses.map(statusLabel).join(', '))}</td>`
-      + `<td>${esc(r.flags.map(flagLabel).join(', '))}</td><td class="wrap">${esc(r.notes.join('; '))}</td></tr>`
-    )).join('');
-    const head = bomHeaders().map((h) => `<th>${esc(h)}</th>`).join('');
+    const body = bomRows.map((r) => { const c = cells(r); return `<tr>${cols.map((i) => c[i]).join('')}</tr>`; }).join('');
+    const headers = bomHeaders();
+    const head = cols.map((i) => `<th>${esc(headers[i])}</th>`).join('');
     // The board total sits in a foot row of the same shape as the lines above
     // it, and only when something on the board declared a current.
     const total = bomTotalMa(bomRows);
-    const foot = total == null ? '' : `<tfoot><tr><th>${esc(tr('Sum of part currents'))}</th><th></th><th></th><th></th><th></th>`
-      + `<th></th><th>${esc(formatCurrent(total))}</th><th></th><th></th><th></th></tr></tfoot>`;
+    const foot = total == null ? '' : `<tfoot><tr>${cols.map((i) => `<th>${i === 0 ? esc(tr('Sum of part currents')) : i === 6 ? esc(formatCurrent(total)) : ''}</th>`).join('')}</tr></tfoot>`;
     document.getElementById('bom-table').innerHTML = bomRows.length
       ? `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table>`
         + bomSummary(store.doc, bomRows).map((line) => `<p class="bom-summary">${esc(line)}</p>`).join('')
@@ -255,7 +264,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     const dash = '—';
     const rows = rails.map((r, i) => {
       const facts = [
-        [tr('Supply'), r.sources.length ? r.sources.join(tr(' and ')) : tr('none drawn')],
+        [tr('Supply'), r.sources.length ? fmtList(r.sources) : tr('none drawn')],
         // A rail fed by several supplies shows their limits added up, which is
         // an upper bound and not a promise that they share the load.
         [r.sources.length > 1 ? tr('Limits together') : tr('Limit'), r.limitMa == null ? dash
@@ -420,8 +429,8 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
       if (request !== openRequest) return;
       if (store.inBatch() || store.generation !== generation || JSON.stringify(getRootDoc()) !== snapshot)
         throw new Error(tr('The board changed while the file was loading. Open the file again.'));
-      if (store.replaceDoc(doc) === false) return;
-      if (warnings.length) toast(tr('Opened with warnings:\n\n{list}', { list: warnings.join('\n') }));
+      const notice = warnings.length ? tr('Opened with warnings:\n\n{list}', { list: warnings.join('\n') }) : '';
+      if (!await replaceBoard(store, doc, { notice })) return;
     } catch (err) {
       if (request === openRequest) toast(err.message);
     }

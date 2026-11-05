@@ -1,4 +1,4 @@
-import { openRevisionDB, validRevision, revisionBytes, MAX_REVISION_TIME, MAX_REVISIONS, MAX_BYTES } from "./revision-db.js";
+import { openRevisionDB, validRevision, rotationDeletes, MAX_REVISION_TIME } from "./revision-db.js";
 import { uid } from "./state.js";
 import { deserialize } from "./serialize.js";
 import { tr } from "./i18n.js";
@@ -140,17 +140,14 @@ export function createRevisions(
     // Keep the newest snapshot even if unusually large. Pending snapshots
     // must survive failed writes and never displace older durable snapshots.
     if (wrote) {
-      let bytes = 0;
-      list().filter(item => item.durable && !item.sidecar).forEach((item, index) => {
-        bytes += revisionBytes(item);
-        if (index && (index >= MAX_REVISIONS || bytes > MAX_BYTES)) {
-          try {
-            storage.removeItem(REVISION_PREFIX + item.id);
-          } catch (error) {
-            onError(error);
-          }
+      const kept = list().filter(item => item.durable && !item.sidecar);
+      for (const id of rotationDeletes(kept)) {
+        try {
+          storage.removeItem(REVISION_PREFIX + id);
+        } catch (error) {
+          onError(error);
         }
-      });
+      }
     }
     notify();
   }

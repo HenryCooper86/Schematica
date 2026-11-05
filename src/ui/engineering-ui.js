@@ -21,6 +21,7 @@ import { powerSummary, formatCurrent } from '../power.js';
 import { exposePort } from '../subsystems.js';
 import { download } from '../export.js';
 import { serialize } from '../serialize.js';
+import { replaceBoard } from './board-guard.js';
 import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, downloadCSV, levelLabel } from './press.js';
 import { tr, fmtDate, onLanguageChange } from '../i18n.js';
 
@@ -47,7 +48,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
     if (drafts.hasChanges()) { event.preventDefault(); event.returnValue = ''; }
   });
   const labels = () => ({ readiness: tr('Readiness'), revisions: tr('Revisions'), interfaces: tr('Interfaces'), requirements: tr('Requirements'), decisions: tr('Decisions'),
-    impact: tr('Change impact'), budgets: tr('Budget assumptions'), subsystems: tr('Subsystems'), report: tr('Technical report'), review: tr('Review package'), interchange: tr('Import and export'), views: tr('Saved views'), comments: tr('Review comments'), matrix: tr('Verification matrix') });
+    impact: tr('Change impact'), budgets: tr('Budget assumptions'), subsystems: tr('Subsystems'), report: tr('Technical report'), review: tr('Review package'), interchange: tr('Import and export'), views: tr('Saved views'), comments: tr('Local review comments'), matrix: tr('Verification matrix') });
   // Six sections cover everyday work, in the order a reviewer needs them:
   // is it ready, the package, the report, then the records behind them. The
   // formal systems-engineering records sit behind "Advanced", which stays
@@ -113,7 +114,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       const conflict = persistence.pending();
       body.innerHTML = (conflict ? `<aside role="alert"><p>${esc(tr('Another tab changed this board. Both versions are kept in revisions.'))}</p>${act('keep', tr('Keep this version'))}${conflict.doc ? act('remote', tr('Open other version')) : ''}</aside>` : '')
         + `<form>${input('label', tr('Revision name'), navigation.rootDoc().title)}${submit(tr('Save revision'))}</form>`
-        + (revisions.list().some(r => !r.durable) ? act('retry', tr('Retry saving revisions')) : '') + `<p>${esc(tr('Up to 30 recent revisions are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
+        + (revisions.list().some(r => !r.durable) ? act('retry', tr('Retry saving revisions')) : '') + `<p>${esc(tr('Named revisions are kept until the storage limit; up to 30 automatic ones are kept on this device. Export important milestones to a file.'))}</p><ul>${revisions.list().map(r => `<li><strong>${esc(r.label)}</strong> <span>${esc(r.durable ? tr('Saved on this device') : tr('Not saved — export or retry'))}</span> <time>${esc(fmtDate(r.at))}</time>
           <button data-restore="${esc(r.id)}">${esc(tr('Restore'))}</button><button data-export="${esc(r.id)}">${esc(tr('Export'))}</button><button data-baseline="${esc(r.id)}">${esc(tr('Use as baseline'))}</button></li>`).join('')}</ul>`;
       formHandler = data => { revisions.save(navigation.rootDoc(), data.get('label')); saved(submittingForm); paint(); };
       actions.keep = () => { persistence.resolve(); startupRecovery.protect(persistence).setItem(persistence.key, JSON.stringify(navigation.rootDoc())); flush(); paint(); };
@@ -249,7 +250,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       reportDispose = renderTechnicalReport({ body, store, baseline, onSaved: saved });
     } else if (tab === 'review') {
       const findings = reviewFindings(store.doc);
-      body.innerHTML = `<p>${esc(baseline ? tr('Baseline: {title}', { title: baseline.title }) : tr('Choose a revision as the baseline to include a comparison.'))}</p>${act('technical-report', tr('Create technical report'))}${act('package', tr('Download review package'))}${baseline ? impactSummary(impactAnalysis(baseline,navigation.rootDoc())) : ''}
+      body.innerHTML = `<p>${esc(tr('An engineering handoff in one HTML file: the diagram, findings, interfaces, requirements and the board data. For a PDF for clients or managers, use Technical report.'))}</p><p>${esc(baseline ? tr('Baseline: {title}', { title: baseline.title }) : tr('Choose a revision as the baseline to include a comparison.'))}</p>${act('technical-report', tr('Create technical report'))}${act('package', tr('Download review package'))}${baseline ? impactSummary(impactAnalysis(baseline,navigation.rootDoc())) : ''}
         <p>${esc(tr('Reviewed exceptions retain the finding and its rationale. They expire when relevant design data changes.'))}</p>
         <ul>${findings.map(f => `<li><strong>${esc(levelLabel(f.level))} · ${esc(f.rule)}</strong> ${esc(f.message)} ${f.exception ? `<p>${esc(f.exception.owner)}: ${esc(f.exception.rationale)}</p>${act('unreview-' + f.id, tr('Remove exception'))}` : `<button data-finding="${esc(f.id)}">${esc(tr('Review exception'))}</button>`}</li>`).join('')}</ul>
         ${selected && findings.some(f => f.id === selected) ? `<form>${input('owner', tr('Reviewer'))}${area('rationale', tr('Exception rationale'))}${submit(tr('Save reviewed exception'))}</form>` : ''}`;
@@ -268,9 +269,9 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
         <p>${esc(tr('KiCad updates preserve authored layout and annotations. Removed allocations remain missing; unsafe removals must be resolved before updating.'))}</p>
         <label>${esc(tr('Preview KiCad update'))}<input type="file" id="engineering-kicad-update" accept=".xml,.net"></label><div id="kicad-update-preview" role="status"></div>${act('icd', tr('Export ICD CSV'))}`;
       actions.icd = () => downloadCSV('interfaces.csv', interfaceCSV(store.doc));
-      const importFile = (id, fn) => { body.querySelector(id).onchange = safe(async e => { const file = e.target.files[0]; if (!file) return; assertBoardFileSize(file); const stamp = captureKiCadUpdate(store); const text = await file.text(); assertKiCadUpdateCurrent(store, stamp); fn(text); paint(); }); };
+      const importFile = (id, fn) => { body.querySelector(id).onchange = safe(async e => { const file = e.target.files[0]; if (!file) return; assertBoardFileSize(file); const stamp = captureKiCadUpdate(store); const text = await file.text(); assertKiCadUpdateCurrent(store, stamp); await fn(text); paint(); }); };
       importFile('#engineering-csv', csv => edit(doc => importInterfaces(doc, csv)));
-      importFile('#engineering-kicad', xml => store.replaceDoc(importKiCad(xml)));
+      importFile('#engineering-kicad', xml => replaceBoard(store, importKiCad(xml)));
       let updateRequest = 0;
       body.querySelector('#engineering-kicad-update').onchange = safe(async e => {
         const request = ++updateRequest, file = e.target.files[0], target = body.querySelector('#kicad-update-preview');
