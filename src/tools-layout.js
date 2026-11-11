@@ -1,6 +1,17 @@
 import { rectsIntersect, nodeRect, NOTE_W, noteHeight, zoneMembers } from './geometry.js';
 import { findItem, isLocked } from './state.js';
 
+// The unlocked zones whose frame lies wholly inside `zone`: they travel with
+// it, as their cards already do (zoneMembers tests card centres against the
+// outer frame too), or an inner frame would be left behind its own cards.
+function nestedZones(doc, zone) {
+  return (doc.zones || []).filter((z) => z.id !== zone.id && !isLocked(z)
+    && z.x >= zone.x && z.y >= zone.y && z.x + z.w <= zone.x + zone.w && z.y + z.h <= zone.y + zone.h
+    // Two frames of the same size are not one inside the other.
+    && (z.w < zone.w || z.h < zone.h));
+}
+const passengers = (doc, zone) => [...zoneMembers(doc, zone), ...nestedZones(doc, zone).map((z) => z.id)];
+
 // A moving selection includes unlocked items carried by its selected zones.
 export function movableSelection(doc, selection) {
   const orig = new Map();
@@ -14,7 +25,7 @@ export function movableSelection(doc, selection) {
   for (const id of [...orig.keys()]) {
     const found = findItem(doc, id);
     if (found?.type !== 'zone') continue;
-    for (const mid of zoneMembers(doc, found.item)) {
+    for (const mid of passengers(doc, found.item)) {
       if (orig.has(mid)) continue;
       const member = findItem(doc, mid);
       if (!member || isLocked(member.item)) continue;
@@ -45,7 +56,7 @@ export function applyMoves(doc, moves, own) {
   for (const move of moves) {
     const found = findItem(doc, move.id);
     if (found?.type !== 'zone') continue;
-    for (const id of zoneMembers(doc, found.item)) {
+    for (const id of passengers(doc, found.item)) {
       if (own.has(id) || rides.has(id)) continue;
       const passenger = findItem(doc, id);
       if (passenger && !isLocked(passenger.item)) {

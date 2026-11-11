@@ -145,6 +145,8 @@ export function checkDoc(doc) {
     return n ? nodePart(n).ports.find((p) => p.id === ref.port)?.bus : undefined;
   };
   for (const w of doc.wires) {
+    // A relationship link or a flow arrow may join any two ports.
+    if (UNTYPED_BUSES.has(w.bus)) continue;
     const ends = [busOf(w.from), busOf(w.to)];
     if (ends[0] !== undefined && ends[1] !== undefined && (!ends.includes(w.bus) || !portsCompatible(...ends, w.bus))) {
       findings.push({
@@ -159,6 +161,8 @@ export function checkDoc(doc) {
   // 4b. A second wire on a port whose physical link has exactly two ends.
   const onPort = new Map();
   for (const w of doc.wires) {
+    // A relationship link is not a second cable on the port.
+    if (UNTYPED_BUSES.has(w.bus)) continue;
     for (const ref of [w.from, w.to]) {
       if (!EXCLUSIVE_BUSES.has(busOf(ref))) continue;
       const key = JSON.stringify([ref.node, ref.port]);

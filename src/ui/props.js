@@ -6,7 +6,7 @@ import {
 import { BUSES, BUS_ORDER } from '../buses.js';
 import { presetsFor, presetPatch } from '../presets.js';
 import { DISPOSITIONS, CONDITIONS } from '../palette.js';
-import { partOf, definitionFrom } from '../custom.js';
+import { partOf, definitionFrom, fieldValue, setFieldValue } from '../custom.js';
 import { partChangePatch } from '../part-change.js';
 import { nodePart } from '../rdk/profiles.js';
 import { onPress, escAttr, toast, keepFocus, focusSelector, statusLabel, flagLabel } from './press.js';
@@ -126,7 +126,7 @@ function colorSwatchRow(current) {
 // A stored value outside the vocabulary stays selectable so old boards read back.
 function schemaFields(part, item, doc) {
   return part.fields.map((fd) => {
-    const v = item.fields?.[fd.id] ?? '';
+    const v = fieldValue(item, fd.id) ?? '';
     if (item.kind === 'rdksoftware' && fd.id === 'target') return propField(trd(fd.label), `<select data-field="target">${targetOptions(item, doc)}</select>`);
     if (fd.options) {
       const opts = fd.options.includes(v) || !v ? fd.options : [v, ...fd.options];
@@ -342,7 +342,7 @@ export function createPropsPanel({ store, editor, tools }) {
         if (!cur) return;
         const fields = { ...(cur.fields || {}) };
         input.value = input.value.trim();
-        if (input.value) fields[input.dataset.field] = input.value;
+        if (input.value) setFieldValue(fields, input.dataset.field, input.value);
         else delete fields[input.dataset.field];
         // An empty map is dropped on load; no key keeps the doc round-trip clean.
         updateItem(store, item.id, { fields: Object.keys(fields).length ? fields : undefined });

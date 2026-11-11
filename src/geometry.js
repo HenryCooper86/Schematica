@@ -1,5 +1,5 @@
 import { BUSES } from './buses.js';
-import { partOf } from './custom.js';
+import { partOf, fieldValue } from './custom.js';
 import { displayPart } from './rdk/profiles.js';
 import { DISPOSITIONS, CONDITIONS, SEVERITY_COLORS } from './palette.js';
 import { laneSpans, LANE_TITLE_H } from './lanes.js';
@@ -71,9 +71,9 @@ export function nodeMeta(node) {
   if (!part.threat || part.figure) lines.push(['sublabel', node.sublabel]);
   if (part.custom) {
     lines.push(['addr', node.addr], ['rail', node.rail]);
-    for (const fd of part.fields || []) lines.push([`fields.${fd.id}`, node.fields?.[fd.id]]);
+    for (const fd of part.fields || []) lines.push([`fields.${fd.id}`, fieldValue(node, fd.id)]);
   } else if (part.fields && !part.trio) {
-    for (const fd of part.fields) if (fd.id !== 'severity') lines.push([`fields.${fd.id}`, node.fields?.[fd.id]]);
+    for (const fd of part.fields) if (fd.id !== 'severity') lines.push([`fields.${fd.id}`, fieldValue(node, fd.id)]);
   } else {
     lines.push(['addr', node.addr], ['rail', node.rail]);
   }
@@ -858,23 +858,6 @@ export function wireGeomToPoint(node, pt, port, shape = node.shape) {
   return leadGeometry(start, { x: r2(start.q.x + n.x * reach), y: r2(start.q.y + n.y * reach) }, toward.c2, { p: end, q: end });
 }
 
-// The port of `node` (from `ports`) on the side facing `toward` — a point or
-// another card's box. Ties keep the earlier port. Use it to choose between
-// equivalent ports (same bus, same name) so a wire leaves the side it heads
-// for; `ports` should already be narrowed to the interchangeable set.
-export function facingPort(rect, ports, toward) {
-  const c = rectCenter(rect);
-  const t = toward.w != null ? rectCenter(toward) : toward;
-  let best = null, bestScore = -Infinity;
-  for (const port of ports) {
-    const p = portPosition(rect, port), n = portNormal(port);
-    const dx = t.x - p.x, dy = t.y - p.y, len = Math.hypot(dx, dy) || 1;
-    const score = (dx * n.x + dy * n.y) / len - Math.hypot(p.x - c.x, p.y - c.y) * 1e-6;
-    if (score > bestScore + 1e-9) { best = port; bestScore = score; }
-  }
-  return best;
-}
-
 // A point on the wire's curve. A pinned wire's straight leads (s1/s2 mark
 // where they meet the curve) are not part of t's range.
 export function curvePoint(geo, t) {
@@ -1252,7 +1235,9 @@ export function noteHeight(text) {
 // centers against the raw frame alone.
 export function contentBounds(doc, scene = null) {
   const rects = [
-    ...doc.nodes.map(nodeRect),
+    // A card's tag row (status, disposition, condition) may run past a narrow
+    // card's right edge; it is drawn, so it is part of the picture.
+    ...doc.nodes.map((n) => { const r = nodeRect(n); return { ...r, w: Math.max(r.w, tagRowEnd(nodeTags(n))) }; }),
     ...(doc.zones || []).map(zoneRect),
     ...(doc.notes || []).map((n) => ({ x: n.x, y: n.y, w: NOTE_W, h: noteHeight(n.text) })),
   ];

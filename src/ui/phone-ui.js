@@ -13,7 +13,7 @@ import { checkDoc } from '../drc.js';
 import { validationCoverage, reviewReadiness, coverageSummary, coverageScope } from '../validation-coverage.js';
 import { verdictText, findingsLine } from './readiness-view.js';
 import { buildBOM } from '../bom.js';
-import { partOf } from '../custom.js';
+import { partOf, fieldValue } from '../custom.js';
 import { BUSES } from '../buses.js';
 import { CONDITIONS, DISPOSITIONS } from '../palette.js';
 import { contentBounds } from '../geometry.js';
@@ -57,7 +57,7 @@ export function nodeFacts(node) {
   add(tr('Interface address'), node.addr);
   add(tr('Voltage rail'), node.rail);
   for (const fd of part.fields || []) {
-    const v = node.fields?.[fd.id];
+    const v = fieldValue(node, fd.id);
     add(trd(fd.label), fd.options ? trd(v ?? '') : v);
   }
   if (node.status) add(tr('Lifecycle'), statusLabel(node.status));

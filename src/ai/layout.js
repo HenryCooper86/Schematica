@@ -346,6 +346,9 @@ function placeOne(doc, nodeId, hint = {}, skip = new Set(), newZoneIds = new Set
     if (y !== undefined) zone.h = Math.max(zone.h, up(y + size.h + ZONE_PAD - zone.y));
   }
   if (y === undefined) y = startY;
+  // A card wider than the zone would hang off its right edge and, with its
+  // centre outside, stop being a member of the zone it was added to.
+  if (zone && !zone.locked) zone.w = Math.max(zone.w, up(x + size.w + ZONE_PAD - zone.x));
   node.x = x;
   node.y = y;
 }

@@ -1,5 +1,5 @@
 import { partChangePatch } from './part-change.js';
-import { selectedEngineering, mergeEngineering } from './engineering.js';
+import { selectedEngineering, mergeEngineering, normalizeSpec } from './engineering.js';
 import { getPart } from './palette.js';
 import { normalizePart, partOf } from './custom.js';
 import { tr, trd } from './i18n.js';
@@ -309,7 +309,14 @@ export function updateItem(store, id, props) {
   store.apply((doc) => {
     const found = findItem(doc, id);
     if (!found) return;
-    if (found.type === 'wire' && found.item.spec && Object.hasOwn(props, 'arrow')) found.item.spec.direction = ({ fwd: 'from-to', back: 'to-from', both: 'bidirectional' })[props.arrow] || '';
+    if (found.type === 'wire' && found.item.spec && Object.hasOwn(props, 'arrow')) {
+      found.item.spec.direction = ({ fwd: 'from-to', back: 'to-from', both: 'bidirectional' })[props.arrow] || '';
+      // A spec that held only the direction is now blank, and a blank spec
+      // does not survive a save and reload: drop it here so the board in
+      // memory and the saved one stay the same design.
+      const spec = normalizeSpec(found.item.spec);
+      if (spec) found.item.spec = spec; else delete found.item.spec;
+    }
     const patch = found.type === 'node' ? partChangePatch(found.item, props) : props;
     for (const [key, value] of Object.entries(patch)) {
       // A patch from a file or a script must not reach the item's prototype.
@@ -382,6 +389,17 @@ export function deleteItems(store, ids) {
     doc.wires = doc.wires.filter(
       (w) => !dead.has(w.id) && !dead.has(w.from.node) && !dead.has(w.to.node),
     );
+    // An incident timeline names the parts and wires each event touched. A
+    // reload drops the ids that are gone (normalizeIncident), so drop them
+    // now: the replay must not differ between this session and the next.
+    if (doc.incident?.events) {
+      const nodeIds = new Set(doc.nodes.map((n) => n.id));
+      const wireIds = new Set(doc.wires.map((w) => w.id));
+      for (const e of doc.incident.events) {
+        if (e.nodes?.some((id) => !nodeIds.has(id))) e.nodes = e.nodes.filter((id) => nodeIds.has(id));
+        if (e.wires?.some((id) => !wireIds.has(id))) e.wires = e.wires.filter((id) => wireIds.has(id));
+      }
+    }
   });
   return { removed: dead.size, kept };
 }

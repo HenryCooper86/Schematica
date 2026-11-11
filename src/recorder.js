@@ -236,12 +236,19 @@ export function createRecorder(svg, { notify: notifyUser = (m) => alert(m) } = {
         gifTimer = setInterval(async () => {
           const drew = await pumpFrame();
           if (gifSession !== session || !recording || !drew) return;
+          // A tick is skipped while the previous frame is still decoding, so
+          // frames are not evenly spaced: each one is shown until the next
+          // was captured, or the GIF would play faster than what was recorded.
+          const at = performance.now();
+          const prev = gifFrames[gifFrames.length - 1];
+          if (prev) prev.delayMs = at - prev.at;
           gifFrames.push({
+            at,
             data: ctx.getImageData(0, 0, canvas.width, canvas.height).data,
             width: canvas.width,
             height: canvas.height,
           });
-          if (gifFrames.length >= GIF_MAX_FRAMES) {
+          if (gifFrames.length >= GIF_MAX_FRAMES || at - startedAt >= GIF_MAX_FRAMES * 1000 / GIF_FPS) {
             stop(tr('GIF recording reached the 60-second limit and was saved.'));
             return;
           }

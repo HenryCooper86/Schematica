@@ -84,7 +84,7 @@ export function groupSubsystem(store, ids, name, { depth: parentDepth = 0 } = {}
     const id = 'p' + (ports.length + 1);
     const portName = exposedName(port?.name || end.port, taken);
     taken.add(portName.toLowerCase());
-    ports.push({ id, name: portName, side: port?.side || 'right', bus: wire.bus });
+    ports.push({ id, name: portName, side: port?.side || 'right', bus: port?.bus || wire.bus });
     exposed.push({ port: id, node: end.node, childPort: end.port });
     portMap.set(key, id);
   }

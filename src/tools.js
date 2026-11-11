@@ -12,6 +12,7 @@ import { createClipboardCommands } from './ui/clipboard-commands.js';
 import { BUSES, BUS_ORDER } from './buses.js';
 import { nodePart } from './rdk/profiles.js';
 import { presetPatch } from './presets.js';
+import { fieldValue, setFieldValue } from './custom.js';
 import { esc } from './render.js';
 import { toast } from './ui/press.js';
 import { tr, trd } from './i18n.js';
@@ -106,14 +107,19 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (!b) { zoomReset(); return; }
     const r = svg.getBoundingClientRect();
     const M = 40;
+    // The hint bar floats over the canvas's bottom edge: a board fitted to the
+    // full height would put its lowest cards under it.
+    const hint = document.getElementById('hintbar');
+    const below = Math.max(M, hint?.offsetHeight ? hint.offsetHeight + 14 + 10 : 0);
+    const H = r.height - M - below;
     const z = Math.min(4, Math.max(0.2, Math.min(
       (r.width - M * 2) / Math.max(b.w, 1),
-      (r.height - M * 2) / Math.max(b.h, 1),
+      H / Math.max(b.h, 1),
       1.5,
     )));
     view.zoom = z;
     view.x = r.width / 2 - (b.x + b.w / 2) * z;
-    view.y = r.height / 2 - (b.y + b.h / 2) * z;
+    view.y = M + H / 2 - (b.y + b.h / 2) * z;
     requestRender('view');
   }
 
@@ -534,6 +540,8 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       ui.marquee = null;
       if (m && m.w > 16 && m.h > 16) {
         const rect = { x: doSnap(m.x), y: doSnap(m.y), w: doSnap(m.w), h: doSnap(m.h) };
+        // A zone is born at least as large as its handles will let it be.
+        if (!drag.lane) { rect.w = Math.max(rect.w, ZONE_MIN.w); rect.h = Math.max(rect.h, ZONE_MIN.h); }
         const id = drag.lane ? addSwimlane(store, rect) : addZone(store, rect);
         store.setSelection([id]);
       }
@@ -879,7 +887,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
 
   // Meta lines of schema parts edit into node.fields ("fields.<id>").
   function readField(item, field) {
-    return field.startsWith('fields.') ? item.fields?.[field.slice(7)] : item[field];
+    return field.startsWith('fields.') ? fieldValue(item, field.slice(7)) : item[field];
   }
 
   function fieldPatch(item, field, value) {
@@ -889,7 +897,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (field === 'sublabel') return presetPatch(item, value);
     if (!field.startsWith('fields.')) return { [field]: value };
     const fields = { ...(item.fields || {}) };
-    if (value.trim()) fields[field.slice(7)] = value.trim();
+    if (value.trim()) setFieldValue(fields, field.slice(7), value.trim());
     else delete fields[field.slice(7)];
     // An empty map is dropped on load, so keep the in-memory doc identical to
     // its serialized form: no key rather than {}.

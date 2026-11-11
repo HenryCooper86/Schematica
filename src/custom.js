@@ -78,6 +78,19 @@ function normalizeIcon(raw, name, warnings) {
 // `ids` is the raw ids of every entry that will make it into the output, in
 // order, and the returned allocator must be called once per entry in that
 // same order.
+// A field's stored value. Field ids are free text within ID_RE, so one may be
+// a name every object inherits (`constructor`, `toString`): only the node's
+// own entry is the user's value.
+export function fieldValue(node, id) {
+  return node?.fields && Object.hasOwn(node.fields, id) ? node.fields[id] : undefined;
+}
+
+// The matching write: plain assignment to `__proto__` would set the map's
+// prototype and lose the edit.
+export function setFieldValue(fields, id, value) {
+  Object.defineProperty(fields, id, { value, writable: true, enumerable: true, configurable: true });
+}
+
 function idAllocator(prefix, ids) {
   const isValid = (id) => id && id.length <= LIMITS.id && ID_RE.test(id);
   const reserved = new Set();

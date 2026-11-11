@@ -244,7 +244,7 @@ export function reconstructIncident(parsed) {
   for (const step of steps) {
     for (const name of [step.actor, step.target]) {
       if (!name || kinds.has(name)) continue;
-      kinds.set(name, step.kind || nodeKinds[name] || DEFAULT_KIND);
+      kinds.set(name, step.kind || (Object.hasOwn(nodeKinds, name) && typeof nodeKinds[name] === 'string' ? nodeKinds[name] : '') || DEFAULT_KIND);
       names.push(name);
     }
   }

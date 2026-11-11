@@ -36,7 +36,7 @@ const ABSTRACT_KINDS = new Set(['internet', 'asn', 'ipaddress', 'cloud', 'organi
 export function isComponent(node, part = partOf(node)) {
   if (part.threat || part.figure || part.shape || part.net || NOT_COMPONENTS.has(part.category) || ABSTRACT_KINDS.has(node.kind)) return false;
   // A KiCad net hub is a junction drawn for the net, not a part on the board.
-  return !(node.kind === 'custom' && String(node.id).startsWith('kn_'));
+  return !(node.kind === 'custom' && String(node.localId ?? node.id).startsWith('kn_'));
 }
 
 export function buildBOM(doc) {

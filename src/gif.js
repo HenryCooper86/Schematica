@@ -182,7 +182,11 @@ export function encodeGIF(frames, { delayMs = 100, loop = true } = {}) {
   const delay = Math.round(delayMs / 10);
   const lookup = new Map();
   for (const f of frames) {
-    out.bytes([0x21, 0xF9, 0x04, 0x04, delay & 0xFF, (delay >> 8) & 0xFF, 0x00, 0x00]);
+    // A frame may carry its own delay (a recording whose captures were not
+    // evenly spaced); GIF delays are hundredths of a second, 2 at the least
+    // because browsers play anything shorter at their own slow default.
+    const d = Number.isFinite(f.delayMs) ? Math.max(2, Math.min(0xFFFF, Math.round(f.delayMs / 10))) : delay;
+    out.bytes([0x21, 0xF9, 0x04, 0x04, d & 0xFF, (d >> 8) & 0xFF, 0x00, 0x00]);
     out.u8(0x2C);
     out.u16(0);
     out.u16(0);

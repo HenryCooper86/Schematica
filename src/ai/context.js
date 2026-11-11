@@ -3,7 +3,7 @@
 import { MODES } from '../board-mode.js';
 import { rdkProfile, referenceText } from '../rdk/guide.js';
 import { PARTS, CATEGORIES } from '../palette.js';
-import { partOf } from '../custom.js';
+import { partOf, fieldValue } from '../custom.js';
 import { BUSES, BUS_ORDER } from '../buses.js';
 import { PRESETS } from '../presets.js';
 import { zoneMembers } from '../geometry.js';
@@ -35,7 +35,7 @@ export function nodeLine(doc, node) {
   // The model must see a lock: it cannot remove the node, and arrange leaves it.
   if (node.locked) s += ' locked=true';
   for (const fd of part.fields || []) {
-    const v = node.fields?.[fd.id];
+    const v = fieldValue(node, fd.id);
     if (v) s += ` ${fd.id}=${value(v)}`;
   }
   if (node.interfacePorts) s += ` interfaces=${JSON.stringify(node.interfacePorts)}`;
