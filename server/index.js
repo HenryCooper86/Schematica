@@ -416,7 +416,7 @@ export function createAppServer({
       try { pathname = decodeURIComponent(url.pathname); } catch { throw error(400, 'Invalid URL.'); }
       // resolve() would collapse an empty segment and let a doubled slash
       // reach the committed runtime.js past the override below.
-      if (pathname.includes('//')) throw error(404, 'Not found.');
+      if (pathname.includes('//') || (pathname.length > 1 && pathname.endsWith('/'))) throw error(404, 'Not found.');
       let immutable = false;
       const versioned = releasePrefix ? pathname.match(RELEASE_PATH) : null;
       if (versioned) {

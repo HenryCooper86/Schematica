@@ -17,5 +17,5 @@ if (unknown) { console.error(`Unknown argument: ${unknown}\n${USAGE}`); process.
 const child = spawn(process.execPath, [fileURLToPath(new URL('../tests/e2e/smoke.mjs', import.meta.url))], {
   stdio: 'inherit', env: { ...process.env, BENCHMARK_ONLY: '1', BENCHMARK_OUTPUT: args[0] || 'docs/benchmark-latest.json' },
 });
-child.on('exit', code => { process.exitCode = code || 0; });
+child.on('exit', (code, signal) => { process.exitCode = code ?? (signal ? 1 : 0); });
 child.on('error', error => { console.error(error.message); process.exitCode = 1; });

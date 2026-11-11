@@ -42,6 +42,8 @@ function corsHeaders(request, env) {
     h.set('access-control-allow-methods', 'GET, POST, OPTIONS');
     h.set('access-control-allow-headers', request.headers.get('access-control-request-headers') || 'authorization, content-type');
     h.set('access-control-max-age', '86400');
+    // Without this a browser hides the provider's retry-after from the app.
+    h.set('access-control-expose-headers', 'retry-after, x-request-id');
   }
   return h;
 }

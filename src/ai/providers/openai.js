@@ -68,7 +68,9 @@ export function createOpenAIAccumulator(onText) {
     push(chunk) {
       if (chunk === '[DONE]' || typeof chunk !== 'object' || !chunk) return;
       if (chunk.error) {
-        failure = mapHttpError(Number(chunk.error.code) || 0, chunk, 'The endpoint');
+        // The code is an HTTP status on some servers and a name on others.
+        const named = /rate_limit|too_many_requests/i.test(`${chunk.error.code} ${chunk.error.type}`) ? 429 : 0;
+        failure = mapHttpError(Number(chunk.error.code) || Number(chunk.error.status) || named, chunk, 'The endpoint');
         return;
       }
       if (chunk.usage) {
@@ -84,16 +86,24 @@ export function createOpenAIAccumulator(onText) {
         reasoning += d.reasoning_content;
         if (reasoning.length > MAX_STREAM_TEXT) overflow(tr('The reply exceeded 2 MB of text; ask for a shorter answer.'));
       }
-      if (d.content) {
-        text += d.content;
+      // Most servers stream a string; some stream content parts, of which
+      // only the text parts are the reply (thinking parts are not).
+      const content = Array.isArray(d.content)
+        ? d.content.map((part) => (part?.type === 'text' && typeof part.text === 'string' ? part.text : '')).join('')
+        : typeof d.content === 'string' ? d.content : '';
+      if (content) {
+        text += content;
         if (text.length > MAX_STREAM_TEXT) overflow(tr('The reply exceeded 2 MB of text; ask for a shorter answer.'));
-        onText?.(d.content);
+        onText?.(content);
       }
       for (const tc of d.tool_calls || []) {
         // The index is the provider's slot for a parallel call. It is used as
         // an array index, so anything but a small non-negative integer is a
         // broken stream (5e7 would walk a sparse array; -1 would lose the call).
+        // A server that sends no index at all continues the call it last
+        // opened with chunks that carry arguments only (no id, no name).
         let i = calls.length;
+        if ((tc.index === undefined || tc.index === null) && calls.length && !tc.id && !tc.function?.name) i = calls.length - 1;
         if (tc.index !== undefined && tc.index !== null) {
           if (!Number.isInteger(tc.index) || tc.index < 0 || tc.index >= MAX_TOOL_CALLS) overflow(tr('The provider sent a malformed tool call index.'));
           i = tc.index;
