@@ -262,6 +262,9 @@ export function initAssistant({ store, tools, render, svg, library = null, setti
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('dialog[open]')) return;
+    // A presentation or an incident replay hides the assistant; opening it
+    // there would act out of sight.
+    if (document.getElementById('app')?.classList.contains('presenting')) return;
     if (e.repeat) return;
     if (e.key.toLowerCase() === 'a') toggle();
   });

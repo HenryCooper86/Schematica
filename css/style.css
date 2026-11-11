@@ -445,8 +445,11 @@ g.node:hover .ports,
   display: flex;
   overflow: hidden;
 }
-/* A trimmed tail fades out instead of ending on a cut "…" mid-key. */
-#hintbar .hint-items { min-width: 0; overflow: hidden; text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+/* A narrow window hides whole items from the tail (shortcuts-ui.js), so no
+   word is ever cut mid-way. */
+#hintbar .hint-items { min-width: 0; overflow: hidden; }
+#hintbar .hint-item { font-style: normal; }
+#hintbar .hint-item[hidden] { display: none; }
 #hintbar .hint-more { flex: none; }
 #hintbar .hint-more::before { content: '\00b7'; margin: 0 4px; }
 #hintbar kbd {
@@ -471,7 +474,7 @@ g.node:hover .ports,
   right: 14px;
   width: 262px;
   max-height: calc(100% - 28px - var(--ai-reserve, 0px)); /* ends above the assistant */
-  background: rgba(13, 18, 32, 0.96);
+  background: rgb(13, 18, 32);
   border: 1px solid var(--line2);
   border-radius: 14px;
   padding: 14px;
@@ -713,6 +716,9 @@ g.node:hover .ports,
   color: var(--text);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
+/* The assistant owns this corner while it is open: the legend steps left of it
+   instead of covering its fields. */
+#app:has(#assistant:not([hidden])) #legend { right: calc(14px + 380px + 12px); }
 #legend h3 { margin: 0 0 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--faint); }
 .legend-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; line-height: 1.9; color: var(--muted); }
 .legend-empty { margin: 0; font-size: 11.5px; color: var(--muted); }
@@ -807,7 +813,7 @@ g.node:hover .ports,
   right: 14px;
   width: 282px;
   max-height: calc(100% - 28px - var(--ai-reserve, 0px));
-  background: rgba(13, 18, 32, 0.96);
+  background: rgb(13, 18, 32);
   border: 1px solid var(--line2);
   border-radius: 14px;
   padding: 14px;
@@ -1176,6 +1182,7 @@ g.node:hover .ports,
 #ai-settings .ai-buttons button:disabled { opacity: 0.5; cursor: default; }
 #ai-settings #ai-save { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-strong); }
 #ai-settings #ai-save:hover { background: #12395a; color: #bae6fd; }
+html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in srgb, var(--accent) 22%, var(--bg1)); color: var(--accent-strong); }
 .ai-result {
   display: flex;
   align-items: flex-start;
@@ -1329,6 +1336,9 @@ g.node:hover .ports,
   font-family: inherit;
 }
 #present-nav button:hover { color: var(--text); background: var(--bg3); }
+/* Text controls rest like the chapter chips above them. */
+#present-nav button:not(#present-prev, #present-next, #present-exit) { background: var(--bg1); border: 1px solid var(--line2); padding: 5px 8px; }
+#present-nav button:not(#present-prev, #present-next, #present-exit):hover { background: var(--bg3); }
 #present-counter { font-family: var(--mono); font-size: 11.5px; color: var(--muted); min-width: 46px; text-align: center; }
 
 /* ---- Recording ---- */
@@ -1682,7 +1692,8 @@ html {
 .pe-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .pe-table td { padding: 3px; vertical-align: middle; }
 .pe-table td:first-child { width: 30%; }
-.pe-table .dialog-check { font-size: 11.5px; white-space: nowrap; }
+.pe-table .dialog-check { font-size: 11.5px; white-space: nowrap; flex-wrap: nowrap; }
+.pe-table [data-fopts]::placeholder { font-size: 11px; }
 .pe-move { white-space: nowrap; text-align: right; }
 .pe-move button {
   background: var(--bg2); border: 1px solid var(--line); color: var(--muted); border-radius: 6px;
@@ -1780,7 +1791,9 @@ html {
 #canvas .layer-diagram[data-depth="normal"] .node:not([data-reading-focus]) [data-detail="fine"] { visibility: hidden; }
 #app.presenting #explore-panel { display: none; }
 
-.journey-step .step-actions { flex-wrap: wrap; }
+.journey-step .step-actions { flex-wrap: wrap; gap: 3px; }
+.journey-step .step-actions [data-jact="stops"] { flex: 1 1 100%; }
+.journey-step .step-actions button:not([data-jact="stops"]) { padding: 3px 5px; }
 .journey-step small { color: var(--muted); font-size: 10px; }
 #canvas .story-muted { opacity: 0.2; }
 #canvas .wire.story-match:not(.invalid) .vis { stroke: var(--accent); stroke-width: 3; }
@@ -1837,6 +1850,7 @@ html[data-theme="light"] {
   --danger: #b91c1c; --danger-strong: #dc2626; --danger-bg: #fef2f2; --danger-bg-hover: #fee2e2; --danger-line: #fca5a5; --danger-line-hover: #f87171;
 }
 html[data-theme="light"] :is(#props, #journey-panel, #assistant, #legend, #bus-popover, #examples-menu, #hintbar, #toast) { background: rgba(255,255,255,.97); }
+html[data-theme="light"] :is(#props, #journey-panel) { background: #fff; }
 html[data-theme="light"] .bus-chip { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
 html[data-theme="light"] .swatches .swatch.active { border-color: #334155; }
 html[data-theme="light"] .ai-result.ok { color: #166534; }
@@ -1991,7 +2005,7 @@ html[data-theme="light"] .change-legend .legend-moved { border-color: #6d28d9; }
 #engineering-dialog[data-section=interfaces] fieldset:first-of-type label { margin: 0; }
 #interface-worklist { margin: 0 0 20px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg0); }
 #interface-worklist h3 { margin: 0 0 8px; }
-#interface-worklist > ul { max-height: 230px; overflow: auto; }
+#interface-worklist > ul { max-height: 300px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; padding-right: 4px; }
 #interface-worklist li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #interface-worklist li button { text-align: left; }
 #interface-worklist li button[aria-current=true] { border-color: var(--accent); color: var(--text); }
@@ -2002,6 +2016,13 @@ html[data-theme="light"] .change-legend .legend-moved { border-color: #6d28d9; }
 #engineering-dialog[data-section=revisions] form { grid-template-columns: minmax(0, 1fr) auto; max-width: 660px; align-items: end; }
 #engineering-dialog[data-section=interchange] #engineering-body > label { margin: 16px 0; }
 #engineering-dialog:is([data-section=requirements], [data-section=decisions]) #engineering-body > div { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+/* Buttons that sit straight in the tab body keep a gap from each other and
+   from the text under them; checkbox rows keep a gap from the field above. */
+#engineering-body > button { margin: 0 8px 14px 0; }
+#engineering-body > button + p, #engineering-body > button + button + p { margin-top: 2px; }
+#engineering-dialog label + label:has(input[type=checkbox]) { margin-top: 12px; }
+#engineering-dialog[data-section=review] li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#engineering-dialog[data-section=review] li > button { margin: 0 0 0 auto; }
 #engineering-dialog ul { list-style: none; padding: 0; margin: 14px 0; }
 #engineering-dialog li { padding: 12px; margin: 8px 0; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
 #engineering-dialog li button { margin: 4px 3px 0 0; }
@@ -2261,7 +2282,7 @@ html[data-theme="light"] #ai-preview-dialog .preview-removals h3 { color: #b91c1
 .replay-track input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #f87171; }
 .replay-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; border: 3px solid #f87171; }
 .replay-track input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 3px solid #f87171; }
-.replay-panels { display: grid; grid-template-columns: minmax(170px, .8fr) minmax(220px, 1.1fr) minmax(260px, 1.6fr) minmax(170px, .8fr); gap: 10px; min-height: 0; }
+.replay-panels { display: grid; grid-template-columns: minmax(170px, .8fr) minmax(220px, 1.1fr) minmax(260px, 1.6fr) minmax(170px, .8fr); gap: 10px; flex: none; }
 /* Shorter panels leave the board legible above the dock; a panel that
    scrolls shows a thin scrollbar rather than looking cut off. */
 .replay-panels > section { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; overflow: auto; max-height: 172px; scrollbar-width: thin; }
@@ -2324,6 +2345,7 @@ html[data-theme="light"] .replay-kicker, html[data-theme="light"] .replay-metric
 .replay-phases h4.current { color: #f87171; }
 .replay-metrics div:nth-child(2) span { display: block; }
 /* Phase colours are chosen for the dark dock; darken them on white. */
+html[data-theme="light"] :is(.replay-controls .replay-play, .replay-day.current small, .replay-day.current b, .replay-stages span.current, .replay-phases h4.current) { color: #b91c1c; }
 html[data-theme="light"] :is(.replay-stream .tag, .replay-stream .replay-condition, .replay-metrics [data-r=phase]) { filter: brightness(.72) saturate(1.3); }
 
 /* ---- Selects ---- */
@@ -2478,6 +2500,8 @@ html[data-layout="phone"] #present-nav #present-exit {
 }
 html[data-layout="phone"] #present-nav select { min-height: 36px; }
 html[data-layout="phone"] :is(#present-chapters, #present-stops) button { min-height: 36px; }
+/* Every chapter stays visible: the row wraps instead of scrolling sideways. */
+html[data-layout="phone"] :is(#present-chapters, #present-stops) { flex-wrap: wrap; justify-content: center; overflow-x: visible; }
 /* Incident replay: the bar stacks, the details fold into one column. */
 html[data-layout="phone"] #replay-dock { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 60%; padding: 10px 12px 10px; gap: 8px; }
 html[data-layout="phone"] .replay-bar {

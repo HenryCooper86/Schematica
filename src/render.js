@@ -802,6 +802,11 @@ export function createRenderer(svg) {
   const selectedWires = document.createElementNS(NS, 'g');
   selectedWires.setAttribute('class', 'layer-selected-wires');
   diagram.append(selectedWires);
+  // A selected wire is raised above the cards for its end handles; its label
+  // pill rides with it so the stroke never runs through the pill's text.
+  const selectedLabels = document.createElementNS(NS, 'g');
+  selectedLabels.setAttribute('class', 'layer-selected-labels');
+  diagram.append(selectedLabels);
   const parser = document.createElementNS(NS, 'g');
   const overlay = document.createElementNS(NS, 'g');
   overlay.setAttribute('class', 'layer-overlay');
@@ -814,10 +819,13 @@ export function createRenderer(svg) {
   // Selected endpoints coincide with port circles. Keep their handles above
   // cards so a press starts rewiring rather than creating a second wire.
   function raiseSelectedWires(doc, selection) {
-    const layer = layers.get('wires');
+    const layer = layers.get('wires'), labelLayer = layers.get('labels');
     for (const wire of doc.wires) {
+      const picked = selection?.has(wire.id);
       const item = layer.items.get(wire.id)?.element;
-      if (item) (selection?.has(wire.id) ? selectedWires : layer.element).append(item);
+      if (item) (picked ? selectedWires : layer.element).append(item);
+      const label = labelLayer.items.get(wire.id)?.element;
+      if (label) (picked ? selectedLabels : labelLayer.element).append(label);
     }
   }
 

@@ -42,8 +42,23 @@ export function initShortcuts({ platform = typeof navigator === 'undefined' ? {}
     list.innerHTML = SHORTCUT_GROUPS.map((g) => groupMarkup(g, mac)).join('');
   }
 
+  // A narrow window drops whole hint items from the tail (never a word cut
+  // in half); the pinned "? all shortcuts" stays. Items are <i> wrappers so
+  // `#hintbar span` still finds the label spans.
+  function trimHints() {
+    const items = [...hintbar.querySelectorAll('.hint-item')];
+    for (const el of items) el.hidden = false;
+    const box = hintbar.querySelector('.hint-items');
+    if (!box) return;
+    for (let i = items.length - 1; i > 0 && box.scrollWidth > box.clientWidth + 1; i--) items[i].hidden = true;
+  }
+
   function fillHints() {
-    if (hintbar) hintbar.innerHTML = hintStripMarkup(mac);
+    if (!hintbar) return;
+    hintbar.innerHTML = hintStripMarkup(mac);
+    const box = hintbar.querySelector('.hint-items');
+    if (box) box.innerHTML = box.innerHTML.split(' · ').map((h, i) => `<i class="hint-item">${i ? '· ' : ''}${h} </i>`).join('');
+    trimHints();
   }
 
   function open() {
@@ -74,5 +89,6 @@ export function initShortcuts({ platform = typeof navigator === 'undefined' ? {}
   onLanguageChange(() => { if (dialog.open) fill(); fillHints(); });
 
   fillHints();
+  if (hintbar && typeof ResizeObserver === 'function') new ResizeObserver(() => trimHints()).observe(hintbar.parentElement);
   return { open };
 }

@@ -130,7 +130,13 @@ export function initProjects({ projects, store, navigation, revisions, autosave,
   button.addEventListener('click', () => (menu.hidden ? open() : close()));
   document.getElementById('btn-new').addEventListener('click', create);
   window.addEventListener('resize', close);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) close(); });
+  // Capture phase, and the event stops here: Escape closes the menu and must
+  // not also reach the canvas handler, which would clear the selection.
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || menu.hidden) return;
+    e.stopPropagation();
+    close();
+  }, true);
   // role="menu" promises arrow-key travel between its items, the same keys
   // the toolbar's More menu reads; Escape stays with the window handler and
   // Tab is native.

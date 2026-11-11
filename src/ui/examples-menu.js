@@ -83,7 +83,25 @@ export function initExamplesMenu({ store }) {
 
   window.addEventListener('resize', close);
 
+  // Capture phase, and the event stops here: Escape closes the menu and must
+  // not also reach the canvas handler, which would clear the selection.
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.hidden) close();
+    if (e.key !== 'Escape' || menu.hidden) return;
+    e.stopPropagation();
+    close();
+  }, true);
+  // Arrow keys, Home and End travel the rows, as in the toolbar's other menus.
+  menu.addEventListener('keydown', (e) => {
+    const items = [...menu.querySelectorAll('button')];
+    if (!items.length) return;
+    const at = items.indexOf(document.activeElement);
+    let next = null;
+    if (e.key === 'ArrowDown') next = items[(at + 1) % items.length];
+    else if (e.key === 'ArrowUp') next = items[(at - 1 + items.length) % items.length];
+    else if (e.key === 'Home') next = items[0];
+    else if (e.key === 'End') next = items[items.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
   });
 }

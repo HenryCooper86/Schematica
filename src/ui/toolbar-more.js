@@ -50,7 +50,13 @@ export function bindMenu(button, menu, { onOpen } = {}) {
     onOpen?.();
     menu.hidden = false;
     menu.setAttribute('role', 'menu');
-    for (const item of items()) item.setAttribute('role', 'menuitem');
+    // A toggle row (grid, snap, palette, panels) is a checkbox item: a plain
+    // menuitem has no pressed state for a screen reader to announce.
+    for (const item of items()) {
+      const pressed = item.getAttribute('aria-pressed');
+      item.setAttribute('role', pressed === null ? 'menuitem' : 'menuitemcheckbox');
+      if (pressed !== null) item.setAttribute('aria-checked', pressed);
+    }
     button.setAttribute('aria-expanded', 'true');
     button.classList.add('active');
     dismiss = (e) => { if (!wrap.contains(e.target)) close(); };

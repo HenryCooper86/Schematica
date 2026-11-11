@@ -230,7 +230,7 @@ export function initReplay({ store, tools, render, svg, compactWhen = () => fals
     const b = contentBounds(store.doc);
     if (!b || !b.w || !b.h) return;
     const free = Math.max(160, r.height - dock.offsetHeight - 40);
-    const zoom = Math.min(1.4, ((r.width - 64) / b.w), (free - 32) / b.h);
+    const zoom = Math.max(0.2, Math.min(1.4, ((r.width - 64) / b.w), (free - 32) / b.h));
     Object.assign(tools.view, { zoom, x: r.width / 2 - (b.x + b.w / 2) * zoom, y: 16 + free / 2 - (b.y + b.h / 2) * zoom });
     render('view');
   }

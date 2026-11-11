@@ -85,7 +85,8 @@ function examplesFixture(t) {
   };
   const item = { dataset: { guide: '1' }, listeners: {}, addEventListener(event, fn) { this.listeners[event] = fn; } };
   const menu = {
-    hidden: true, innerHTML: '', style: {},
+    hidden: true, innerHTML: '', style: {}, listeners: {},
+    addEventListener(event, fn) { this.listeners[event] = fn; },
     querySelectorAll: () => [item],
     getBoundingClientRect: () => ({ width: 200, height: 120 }),
     contains: (el) => el === item,
@@ -106,7 +107,7 @@ test('the Examples button reports the open menu and takes focus back when Escape
   assert.equal(menu.hidden, false);
   assert.equal(btn.attrs['aria-expanded'], 'true');
   doc.activeElement = item;
-  win.listeners.keydown({ key: 'Escape' });
+  win.listeners.keydown({ key: 'Escape', stopPropagation() {} });
   assert.equal(menu.hidden, true);
   assert.equal(btn.attrs['aria-expanded'], 'false');
   assert.equal(btn.focused, 1, 'focus went back to the button before the item was destroyed');
@@ -125,7 +126,7 @@ test('activating an item returns focus to the button; closing with focus elsewhe
   btn.listeners.click();
   await tick();
   doc.activeElement = null;
-  win.listeners.keydown({ key: 'Escape' });
+  win.listeners.keydown({ key: 'Escape', stopPropagation() {} });
   assert.equal(btn.focused, 1, 'no focus steal when the user was not in the menu');
   assert.equal(btn.attrs['aria-expanded'], 'false');
 });
