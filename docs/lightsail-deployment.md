@@ -2,7 +2,7 @@
 
 [Documentation home](README.md) · [Backend setup](backend.md)
 
-- Website: https://bionicloud.net
+- Website: https://schematica.bionicloud.net
 - Static IP: `18.226.225.37`
 - SSH user: `ubuntu`
 - OS: Ubuntu 24.04 LTS, 2 GB RAM
@@ -13,7 +13,7 @@
 - Deployed commit: `/opt/schematica/current/REVISION` on the server, or the
   latest successful run of the Lightsail workflow in GitHub Actions. This page
   does not record it, because every successful push to `main` changes it.
-- bionicloud.net is the only published site. The GitHub Pages copy is switched
+- schematica.bionicloud.net is the only published site. The GitHub Pages copy is switched
   off (see [Deployment recovery](#deployment-recovery-and-credential-rotation)).
 
 GitHub Actions deploys a successful `CI` push run on `main` through
@@ -78,7 +78,7 @@ repository pushes do not rewrite the restricted entry point. Python 3.12 or newe
 for safe tar extraction. A host lock and workflow concurrency prevent overlapping
 deployments. See [Reinstall the deployment helper](#reinstall-the-deployment-helper).
 
-The deployment's `.env` sets `SCHEMATICA_DOMAIN=bionicloud.net` and
+The deployment's `.env` sets `SCHEMATICA_DOMAIN=schematica.bionicloud.net` and
 `CADDY_CONFIG=./deploy/Caddyfile`. The CVE explainer's private database is
 `CVE_SOURCE_URL` (a `{id}` template) plus `CVE_SOURCE_HEADERS` (a JSON object of
 request headers holding the token) in the same `.env`; see
@@ -95,6 +95,26 @@ The previous IP-based configuration is saved on the server in
 The provider Base URL for Ollama remains `https://ollama.com/v1`;
 no Cloudflare Worker is involved.
 
+### Production hostname migration
+
+On 15 November 2026, production moved from `bionicloud.net` to
+`schematica.bionicloud.net`. The new A record points to the same static IP.
+The live `.env` hostname sets both Caddy's certificate name and the app's
+`PUBLIC_ORIGIN`; recreate both services after changing it, preserving the
+running images and Caddy volumes. Caddy obtained a Let's Encrypt certificate
+for the new hostname and manages its renewal automatically.
+
+The root-owned deployment helper must also be reinstalled when its public
+health and asset-check URLs change; updating GitHub alone does not update it.
+The GitHub repository homepage and production environment URL use the new
+hostname too. The former apex domain has no A record at migration time, so
+old links cannot redirect unless its DNS and server routing are restored.
+
+Browser-local projects, revisions, and settings belong to each origin. Export
+boards from the old origin and import them at the new one; a hostname change
+does not transfer browser storage. Keep the old browser data until needed
+boards have been recovered. A redirect alone would not transfer that data.
+
 ## Operations
 
 After connecting over SSH:
@@ -108,7 +128,7 @@ sudo docker compose -p schematica logs --tail=50 app web
 Public health check:
 
 ```sh
-curl -fsS https://bionicloud.net/healthz
+curl -fsS https://schematica.bionicloud.net/healthz
 ```
 
 ### Read the logs
@@ -138,7 +158,7 @@ error code):
 
 ```sh
 sudo docker exec schematica-app-1 node -e "fetch(process.env.CVE_SOURCE_URL.replace('{id}','CVE-2021-44228'),{headers:JSON.parse(process.env.CVE_SOURCE_HEADERS||'{}')}).then(r=>console.log(r.status),e=>console.log(e.cause?.code||e.name))"
-curl -sS -o /dev/null -w '%{http_code}\n' -H 'x-schematica-client: 1' https://bionicloud.net/api/cve/CVE-2021-44228
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'x-schematica-client: 1' https://schematica.bionicloud.net/api/cve/CVE-2021-44228
 ```
 
 While the database is down, browsers fall back to CVE.org and NVD.
@@ -155,7 +175,7 @@ sudoedit .env    # change CVE_SOURCE_HEADERS (the token) or CVE_SOURCE_URL
 sudo docker tag "$(sudo docker inspect schematica-app-1 --format '{{.Image}}')" schematica-live:current
 printf 'services:\n  app:\n    image: schematica-live:current\n    pull_policy: never\n' | sudo tee /opt/schematica/live-image.yaml >/dev/null
 sudo docker compose -p schematica --env-file .env -f compose.yaml -f /opt/schematica/live-image.yaml up -d --no-build --wait app
-curl -sS -o /dev/null -w '%{http_code}\n' -H 'x-schematica-client: 1' https://bionicloud.net/api/cve/CVE-2021-44228   # expect 200
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'x-schematica-client: 1' https://schematica.bionicloud.net/api/cve/CVE-2021-44228   # expect 200
 ```
 
 To switch the database off, delete both `CVE_SOURCE_*` lines and run the same
@@ -193,7 +213,7 @@ gh api repos/HenryCooper86/Schematica/actions/artifacts --jq '.artifacts[] | "\(
 gh api -X DELETE repos/HenryCooper86/Schematica/actions/artifacts/<id>
 ```
 
-Then confirm the live site with `node scripts/verify-release.mjs https://bionicloud.net/ --health`.
+Then confirm the live site with `node scripts/verify-release.mjs https://schematica.bionicloud.net/ --health`.
 
 
 ## Deployment recovery and credential rotation
@@ -208,7 +228,7 @@ Neither the deployment workflow nor the server helper bypasses unsuccessful CI.
 GitHub Pages must be configured to publish with GitHub Actions. The repository
 is private, and Pages for a private repository needs an eligible paid plan;
 without one the Pages workflow fails at `configure-pages` while the Lightsail
-deployment is unaffected, and bionicloud.net remains the only published site.
+deployment is unaffected, and schematica.bionicloud.net remains the only published site.
 The Deploy Pages workflow is therefore disabled (`gh workflow disable
 pages.yml`, 2026-10-28) so that pushes do not leave failed runs behind. After
 moving to a plan that allows private Pages, create the site with
@@ -235,7 +255,7 @@ cd "$prev"
 sudo docker compose -p schematica --env-file .env -f compose.yaml -f /opt/schematica/rollback.yaml up -d --no-build --wait
 sudo ln -sfn "$prev" /opt/schematica/current.new && sudo mv -T /opt/schematica/current.new /opt/schematica/current
 sudo rm /opt/schematica/previous     # the bad release must not become the next rollback target
-curl -fsS https://bionicloud.net/healthz
+curl -fsS https://schematica.bionicloud.net/healthz
 ```
 
 Then revert or fix the commit on `main`; the next successful CI run deploys

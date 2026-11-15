@@ -1,6 +1,6 @@
 # Schematica documentation
 
-[Project home](../README.md) · [Open Schematica](https://bionicloud.net/)
+[Project home](../README.md) · [Open Schematica](https://schematica.bionicloud.net/)
 
 Schematica helps you draw an architecture, whether embedded hardware, an
 enterprise network or a security incident, review its declared interfaces and

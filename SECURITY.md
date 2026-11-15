@@ -9,7 +9,7 @@ before a fix has been deployed.
 
 Include what you found, how to reproduce it (a board file, a request, or the
 steps in the editor), which edition it affects (the Node server at
-bionicloud.net, a static copy of the application, or the Cloudflare relay)
+schematica.bionicloud.net, a static copy of the application, or the Cloudflare relay)
 and, if you have one, a suggested fix. You will get an acknowledgement, and
 the fix is discussed and credited in the same private thread.
 

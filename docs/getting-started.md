@@ -8,7 +8,7 @@ You will use an illustrative UART connection: a serial link between parts.
 
 ## 1. Open the editor
 
-Open [Schematica](https://bionicloud.net/). To run on your computer instead,
+Open [Schematica](https://schematica.bionicloud.net/). To run on your computer instead,
 follow [local setup](development.md#run-the-application); the tutorial is the
 same there.
 

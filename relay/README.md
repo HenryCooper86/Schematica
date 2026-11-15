@@ -59,7 +59,7 @@ Plain-text variables in `wrangler.jsonc`:
 - `UPSTREAMS` — comma-separated hosts the relay may forward to
   (default `ollama.com,api.moonshot.ai`). Anything else is answered 404.
 - `ORIGINS` — sites allowed to call it from a browser: `*` (default) or a
-  comma-separated list such as `https://bionicloud.net`. A list
+  comma-separated list such as `https://schematica.bionicloud.net`. A list
   also refuses callers that send no `Origin` header (curl, scripts), so the
   relay's quota is spent only by the listed sites. The worker does no rate
   limiting of its own; add a Cloudflare rate-limiting rule on its route if

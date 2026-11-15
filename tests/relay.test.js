@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../relay/worker.js';
 
-const ORIGIN = 'https://bionicloud.net';
+const ORIGIN = 'https://schematica.bionicloud.net';
 const req = (path, init = {}) => new Request(`https://relay.example${path}`, { ...init, headers: { origin: ORIGIN, ...(init.headers || {}) } });
 const fakeUpstream = (calls, body = '{"ok":true}', status = 200, headers = { 'content-type': 'application/json', 'set-cookie': 'x=1' }) => async (url, init) => {
   calls.push({ url, method: init.method, headers: Object.fromEntries(init.headers), body: init.body ? await new Response(init.body).text() : null });

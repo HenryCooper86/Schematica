@@ -10,7 +10,7 @@
     // Hosts the relay will forward to. Anything else gets a 404.
     "UPSTREAMS": "ollama.com,api.moonshot.ai",
     // Sites allowed to call the relay from a browser; "*" for any, or a
-    // comma-separated list such as "https://bionicloud.net".
+    // comma-separated list such as "https://schematica.bionicloud.net".
     "ORIGINS": "*"
   }
 }

@@ -8,7 +8,7 @@ design review or replay an incident log on a clock. Give it a CVE id or a
 write-up and it draws the explainer from the published record, no provider
 needed.
 
-**[Open Schematica](https://bionicloud.net/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
+**[Open Schematica](https://schematica.bionicloud.net/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
 
 Choose **How to use** in the editor toolbar to open the website's user guide.
 It covers your first board, drawing tools, layout, reviews, saving, exports,

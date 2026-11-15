@@ -112,7 +112,7 @@ test('a named rate-limit error inside a stream is reported as a rate limit', asy
 
 test('the relay lets the browser read retry-after', async () => {
   const { handle } = await import('../relay/worker.js');
-  const r = await handle(new Request('https://relay.example/ollama.com/v1/chat/completions', { method: 'OPTIONS', headers: { origin: 'https://bionicloud.net', 'access-control-request-method': 'POST' } }));
+  const r = await handle(new Request('https://relay.example/ollama.com/v1/chat/completions', { method: 'OPTIONS', headers: { origin: 'https://schematica.bionicloud.net', 'access-control-request-method': 'POST' } }));
   assert.match(r.headers.get('access-control-expose-headers'), /retry-after/);
 });
 

@@ -25,7 +25,7 @@ import urllib.parse
 
 REPO = 'HenryCooper86/Schematica'
 BASE = Path('/opt/schematica')
-HEALTH = 'https://bionicloud.net/healthz'
+HEALTH = 'https://schematica.bionicloud.net/healthz'
 MAX_REQUEST_CHARS = 8192
 MAX_TOKEN_CHARS = 4096
 GITHUB_HOSTS = frozenset(('api.github.com', 'codeload.github.com'))
@@ -104,7 +104,7 @@ def healthy(expected_release=None):
             with urllib.request.urlopen(HEALTH, timeout=10) as response:
                 if response.status == 200 and json.load(response) == {'status': 'ok'}:
                     if expected_release:
-                        with urllib.request.urlopen('https://bionicloud.net/src/engineering.js', timeout=10) as asset:
+                        with urllib.request.urlopen('https://schematica.bionicloud.net/src/engineering.js', timeout=10) as asset:
                             actual = hashlib.sha256(asset.read()).digest()
                         expected = hashlib.sha256((expected_release / 'src/engineering.js').read_bytes()).digest()
                         if actual != expected:

@@ -216,7 +216,7 @@ class ArchiveRejectionTests(unittest.TestCase):
             base = Path(folder).resolve()
             previous = base / 'releases' / 'old'
             previous.mkdir(parents=True)
-            (previous / '.env').write_text('SCHEMATICA_DOMAIN=bionicloud.net\n')
+            (previous / '.env').write_text('SCHEMATICA_DOMAIN=schematica.bionicloud.net\n')
             (previous / 'REVISION').write_text('b' * 40)
             (base / 'current').symlink_to(previous)
             try:
@@ -224,7 +224,7 @@ class ArchiveRejectionTests(unittest.TestCase):
                     release.deploy(SHA, TOKEN)
             finally:
                 self.assertEqual((base / 'current').resolve(), previous)
-                self.assertEqual((previous / '.env').read_text(), 'SCHEMATICA_DOMAIN=bionicloud.net\n')
+                self.assertEqual((previous / '.env').read_text(), 'SCHEMATICA_DOMAIN=schematica.bionicloud.net\n')
                 self.assertFalse(list(base.rglob('passwd')))
 
     def test_rejects_foreign_archive_root(self):

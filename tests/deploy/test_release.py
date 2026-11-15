@@ -20,6 +20,25 @@ requires_data_filter = unittest.skipUnless(
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_health_verifies_assets_on_the_production_hostname(self):
+        asset = b'export const release = "current";\n'
+
+        def open_url(url, timeout):
+            if url == 'https://schematica.bionicloud.net/healthz':
+                response = io.BytesIO(b'{"status":"ok"}')
+                response.status = 200
+                return response
+            if url == 'https://schematica.bionicloud.net/src/engineering.js':
+                return io.BytesIO(asset)
+            raise OSError('The former hostname no longer resolves')
+
+        with tempfile.TemporaryDirectory() as folder:
+            deployed = Path(folder)
+            (deployed / 'src').mkdir()
+            (deployed / 'src/engineering.js').write_bytes(asset)
+            with patch.object(release.urllib.request, 'urlopen', side_effect=open_url), patch.object(release.time, 'sleep'):
+                release.healthy(deployed)
+
     def test_gate_rejects_stale_main(self):
         with patch.object(release, 'api', return_value={'sha': 'b' * 40}):
             with self.assertRaises(ValueError):
@@ -54,7 +73,7 @@ class ReleaseTests(unittest.TestCase):
             base = Path(folder).resolve()
             previous = base / 'releases' / 'old'
             previous.mkdir(parents=True)
-            (previous / '.env').write_text('SCHEMATICA_DOMAIN=bionicloud.net\n')
+            (previous / '.env').write_text('SCHEMATICA_DOMAIN=schematica.bionicloud.net\n')
             (previous / 'REVISION').write_text('b' * 40)
             (base / 'current').symlink_to(previous)
             archive_ref = SHA[:7] if public_archive else SHA
@@ -108,7 +127,7 @@ class ReleaseTests(unittest.TestCase):
                 else:
                     release.deploy(SHA, TOKEN)
                     self.assertEqual((base / 'current' / 'REVISION').read_text().strip(), SHA)
-                    self.assertEqual((base / 'current' / '.env').read_text(), 'SCHEMATICA_DOMAIN=bionicloud.net\n')
+                    self.assertEqual((base / 'current' / '.env').read_text(), 'SCHEMATICA_DOMAIN=schematica.bionicloud.net\n')
                     self.assertEqual((base / 'previous').resolve(), previous, 'the manual rollback target is recorded')
                 builds = [c for c in calls if c[1][0] == 'build']
                 if builds:

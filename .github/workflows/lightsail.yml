@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: lightsail-production
-      url: https://bionicloud.net
+      url: https://schematica.bionicloud.net
     steps:
       # No checkout or build artifact executes with the deployment credential.
       - name: Deploy the CI revision through the restricted server command

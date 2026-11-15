@@ -172,7 +172,7 @@ A push to `main` runs CI. Successful eligible push runs trigger the
 [Lightsail](../.github/workflows/lightsail.yml) workflows. They deploy the tested
 revision; pushing is not itself confirmation that deployment succeeded. The
 repository is private, and Pages for a private repository needs a paid plan,
-so the Pages workflow is disabled and bionicloud.net is the published site;
+so the Pages workflow is disabled and schematica.bionicloud.net is the published site;
 the [Lightsail runbook](lightsail-deployment.md#deployment-recovery-and-credential-rotation)
 says how to turn Pages back on. After a deployment, keep only the latest release
 on both sides as described in the [Lightsail runbook](lightsail-deployment.md#keep-only-the-latest).
