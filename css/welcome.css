@@ -1,0 +1,71 @@
+/* The overview page (welcome.html): what Schematica is, on the editor's tokens
+   and the guide's header. The editor stays at the site root; this page sits
+   beside it. */
+.welcome { max-width: 1160px; margin: 0 auto; padding: 0 20px 72px; font-size: 16px; }
+.welcome h1, .welcome h2, .welcome h3, .welcome p { margin: 0; }
+.welcome h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.08; letter-spacing: -1.6px; text-wrap: balance; }
+.welcome h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; letter-spacing: -.7px; margin-bottom: 28px; }
+.welcome h3 { font-size: 18px; line-height: 1.35; }
+
+.welcome-hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; padding: 72px 0 80px; }
+.welcome-lede { font-size: 19px; line-height: 1.6; margin-top: 24px !important; color: var(--text); max-width: 34em; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px !important; }
+.welcome-fine { margin-top: 20px !important; color: var(--muted); font-size: 14px; }
+.welcome-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--line2); border-radius: 8px; color: var(--text); font-weight: 600; text-decoration: none; transition: transform .15s, border-color .15s, background-color .15s; }
+.welcome-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+.welcome-btn.solid { background: var(--accent); border-color: var(--accent); color: var(--bg0); }
+html[data-theme="light"] .welcome-btn.solid { color: #fff; }
+.welcome-shot { margin: 0; min-width: 0; perspective: 1200px; }
+.welcome-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 24px 48px rgb(0 0 0 / .28); }
+.welcome-shot figcaption { margin-top: 14px; color: var(--muted); font-size: 14px; }
+
+.welcome-band { padding: 64px 0; border-top: 1px solid var(--line); }
+.welcome-band > h2::after { content: ''; display: block; width: 56px; height: 3px; margin-top: 14px; border-radius: 2px; background: var(--accent); transform-origin: 0 50%; }
+.welcome-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.welcome-cards article { padding: 24px; background: var(--bg1); border: 1px solid var(--line); border-radius: 10px; transition: border-color .2s; }
+.welcome-cards article:hover { border-color: var(--accent); }
+.welcome-cards h3 { display: inline-block; padding-bottom: 3px; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size .45s ease; }
+.welcome-cards article:hover h3 { background-size: 100% 2px; }
+.welcome-cards p, .welcome-route p { margin-top: 10px; color: var(--muted); line-height: 1.6; }
+
+.welcome-route { list-style: none; counter-reset: stop; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.welcome-route li { counter-increment: stop; position: relative; padding-top: 52px; }
+.welcome-route li::before { content: counter(stop); position: absolute; top: 0; left: 0; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); font-weight: 700; background: var(--bg1); transition: background-color .3s, color .3s; }
+.welcome-route li::after { content: ''; position: absolute; top: 17px; left: 46px; right: -16px; height: 1px; background: var(--line2); }
+.welcome-route li:last-child::after { display: none; }
+
+.welcome-limits ul { list-style: none; margin: 0; padding: 0; max-width: 46em; }
+.welcome-limits li { padding: 16px 0 16px 18px; border-top: 1px solid var(--line); border-left: 3px solid var(--line2); margin-bottom: 0; }
+.welcome-close { text-align: center; }
+.welcome-close h2::after { margin-inline: auto; }
+.welcome-close .welcome-actions { justify-content: center; margin-top: 0 !important; }
+
+@media (max-width: 900px) {
+  .welcome-hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 48px 0 56px; }
+  .welcome-cards { grid-template-columns: minmax(0, 1fr); }
+  .welcome-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome-route li:nth-child(2n)::after { display: none; }
+  .welcome-band { padding: 48px 0; }
+}
+@media (max-width: 520px) {
+  .welcome-route { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .welcome-route li::after { display: none; }
+  .welcome-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* The page in motion. welcome.js adds .welcome-motion only when it will reveal
+   what these rules hide, and never with reduced motion. */
+.welcome-motion .rise { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .8, .2, 1); transition-delay: var(--rise-delay, 0ms); }
+.welcome-motion .rise.in { opacity: 1; transform: none; }
+.welcome-motion .welcome-band > h2.rise::after { transform: scaleX(0); transition: transform .8s cubic-bezier(.2, .8, .2, 1) .25s; }
+.welcome-motion .welcome-band > h2.rise.in::after { transform: none; }
+.welcome-motion .welcome-limits li.rise { transform: translateX(-24px); }
+.welcome-motion .welcome-limits li.rise.in { transform: none; }
+.welcome-motion .welcome-route li.in::before { background: var(--accent); color: var(--bg0); transition-delay: var(--rise-delay, 0ms); }
+.welcome-motion .welcome-shot.rise { opacity: 1; transform: none; }
+.welcome-motion .welcome-shot.rise img { transform: rotateY(-14deg) rotateX(5deg) scale(.93); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+.welcome-motion .welcome-shot.rise.in img { transform: none; }
+.welcome-motion .welcome-shot.in { animation: welcome-float 7s ease-in-out 1s infinite; }
+.welcome-motion .welcome-btn.solid:not(:hover) { animation: welcome-beckon 2.6s ease-in-out infinite; }
+@keyframes welcome-float { 50% { transform: translateY(-8px); } }
+@keyframes welcome-beckon { 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent); } }

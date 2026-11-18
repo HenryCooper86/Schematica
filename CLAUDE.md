@@ -22,10 +22,12 @@ python3 -m unittest discover -s tests/deploy   # deployment-tool tests (Python 3
 - Focused browser suite: `<NAME>_E2E_ONLY=1 npm run e2e`, e.g. `GUIDED_REVIEW_E2E_ONLY=1`, `WORKFLOW_E2E_ONLY=1`, `LAYOUT_E2E_ONLY=1`. The full list of names and the dispatch `if` chain are in `tests/e2e/smoke.mjs` and `docs/development.md`. Run Chrome suites sequentially (shared temp profile); reports and screenshots land in `.acceptance/`.
 - Other e2e/scripts: `npm run e2e:firefox`, `npm run e2e:safari`, `npm run acceptance`, `npm run benchmark`. Every script in `scripts/` prints usage with `--help`.
 - Headless board check: `npm run --silent check:board -- [--strict] [--review-ready] [--json] board.schematica.json` (exit 0 pass, 1 design errors, 2 unreadable/invalid).
-- After adding or removing a source module, run `node scripts/modulepreload.mjs` to rewrite the `modulepreload` links in `index.html` and `guide.html`; `npm run lint` fails when they are stale.
+- After adding or removing a source module, run `node scripts/modulepreload.mjs` to rewrite the `modulepreload` links in `index.html`, `guide.html` and `welcome.html`; `npm run lint` fails when they are stale.
 - No separate build or typecheck exists. Before a PR, CONTRIBUTING.md expects `npm test`, `npm run lint` and `npm run e2e`.
 
 ## Architecture
+
+**Pages.** `index.html` is the editor and stays at the site root; `guide.html` (`src/guide.js`) is the user guide and `welcome.html` (`src/welcome.js`, `css/welcome.css`) is the overview page beside it. A new page must be added to the server's allowlist, the `Dockerfile`, `pages.yml`, `PAGES` in `scripts/modulepreload.mjs`, the entry points in `scripts/check-source.mjs`, and the page lists in `tests/first-paint.test.js`, `tests/i18n-coverage.test.js` and `tests/scripts-usage.test.js`.
 
 **Client (`index.html` + `src/`, served as-is).** `src/main.js` is the boot file: it creates the `Store`, renderer, tools, library, autosave, projects, revisions and AI settings, then calls the `init*` function of each panel in `src/ui/`. Panels and dialogs live in `src/ui/`; `main.js` only wires them.
 - **Document model:** `src/state.js` `Store` owns the doc (`nodes`, `wires`, `zones`, `notes`, `journey`, optional `mode`), selection, a 100-step undo/redo stack and subscribe/emit change notifications. All edits go through the store so undo, autosave and re-render work. `replaceDoc` bumps `generation` (the assistant clears its thread on it).

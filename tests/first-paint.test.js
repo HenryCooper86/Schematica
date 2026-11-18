@@ -61,9 +61,9 @@ test('the buttons other scripts used to insert ship in index.html at the same pl
   }
 });
 
-test('both pages set the saved theme before the stylesheet loads, with the key theme.js uses', () => {
+test('every page sets the saved theme before the stylesheet loads, with the key theme.js uses', () => {
   assert.match(read('src/theme.js'), /const THEME_KEY = 'schematica\.theme'/);
-  for (const name of ['index.html', 'guide.html']) {
+  for (const name of ['index.html', 'guide.html', 'welcome.html']) {
     const html = read(name);
     const script = html.indexOf('<script>'), css = html.indexOf('<link rel="stylesheet"');
     assert.ok(script > 0 && script < css, `${name}: the theme script precedes the stylesheet`);

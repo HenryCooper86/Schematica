@@ -16,7 +16,7 @@ const SCRIPTS = [
   'scripts/check-source.mjs',
   'scripts/vendor-document-readers.mjs',
 ];
-const WATCHED = ['index.html', 'guide.html', 'vendor/pdfjs/SOURCE.json', 'vendor/mammoth/SOURCE.json'];
+const WATCHED = ['index.html', 'guide.html', 'welcome.html', 'vendor/pdfjs/SOURCE.json', 'vendor/mammoth/SOURCE.json'];
 
 const run = (script, args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 20000 });
 const digest = () => WATCHED.map((file) => createHash('sha256').update(readFileSync(file)).digest('hex')).join(' ');
