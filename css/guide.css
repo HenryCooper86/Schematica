@@ -113,3 +113,50 @@
   .guide-symbol { padding: 6px; font-size: 11px; }
 }
 .guide-record-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; flex: none; }
+
+/* The guide in motion. Decoration only: all of it is off with reduced motion,
+   and the scroll-driven part is skipped where the browser has no view
+   timelines, so nothing is ever hidden waiting for a script. Each arrival is
+   tied to the scroll position, so it plays again every time a section comes
+   back into view. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* How far down the page the reader is, along the bottom of the header. */
+    .guide-page #toolbar::after {
+      content: ''; position: absolute; right: 0; bottom: -1px; left: 0; height: 2px;
+      background: var(--accent); transform-origin: 0 50%; pointer-events: none;
+      animation: guide-progress linear both; animation-timeline: scroll(root);
+    }
+    /* A section rises into place as it is scrolled to. */
+    .guide-content > section {
+      animation: guide-arrive linear both; animation-timeline: view();
+      animation-range: entry 0px entry 180px;
+    }
+    /* Its heading is underlined as it arrives. */
+    .guide-content > section > h2::after {
+      content: ''; display: block; width: 48px; height: 2px; margin-top: 8px;
+      background: var(--accent); transform-origin: 0 50%;
+      animation: guide-rule linear both; animation-timeline: view();
+      animation-range: entry 0px entry 220px;
+    }
+    /* A tip slides in from the left, and a part card grows into its place. */
+    .guide-tip {
+      animation: guide-slide linear both; animation-timeline: view();
+      animation-range: entry 0px entry 140px;
+    }
+    .guide-part {
+      animation: guide-grow linear both; animation-timeline: view();
+      animation-range: entry 0px entry 140px;
+    }
+  }
+  /* The way back to the editor glows slowly until it is pointed at. */
+  .guide-page #toolbar .guide-open-editor:not(:hover) { border-radius: 6px; animation: guide-beckon 2.6s ease-in-out infinite; }
+}
+@keyframes guide-progress { from { transform: scaleX(0); } }
+@keyframes guide-arrive { from { opacity: 0; transform: translateY(22px); } }
+@keyframes guide-rule { from { transform: scaleX(0); } }
+@keyframes guide-slide { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes guide-grow { from { opacity: 0; transform: scale(.94); } }
+@keyframes guide-beckon {
+  50% { box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+}
