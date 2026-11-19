@@ -48,6 +48,7 @@ Simplified Chinese while keeping your board open in its original tab.
 - [Development guide](development.md): run locally, understand the source layout and run checks.
 - [Backend setup](backend.md): provider requests, supported endpoints and server configuration.
 - [Lightsail deployment](lightsail-deployment.md): the existing release pipeline, health checks and rollback.
+- [Self-hosted CI runner](ci-local-runner.md): move CI and the deploy to a runner you host when the hosted pool is unavailable.
 - [Team-review operator guide](team-reviews.md): private storage, credentials, membership and recovery.
 - [Native-browser and KiCad validation](local-validation.md): environment setup and how to run the fixture checks.
 

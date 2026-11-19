@@ -20,7 +20,10 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: ubuntu-22.04
+    # Hosted by default. Setting the DEPLOY_RUNNER repository variable to a JSON
+    # list of labels runs the deploy on a self-hosted runner instead, which then
+    # holds the deployment key for the length of the job (docs/ci-local-runner.md).
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER || '"ubuntu-22.04"') }}
     timeout-minutes: 20
     environment:
       name: lightsail-production
