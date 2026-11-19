@@ -113,7 +113,7 @@ test('static files carry validators and a conditional request gets a 304',async 
   assert.equal(byDate.status,304); await byDate.arrayBuffer();
   const stale=await fetch(origin+'/src/main.js',{headers:{'if-none-match':'W/"something-else"','if-modified-since':modified}});
   assert.equal(stale.status,200,'a mismatched tag wins over a matching date'); await stale.arrayBuffer();
-  const html=await fetch(origin+'/',{headers:{'if-none-match':etag}});
+  const html=await fetch(origin+'/index.html',{headers:{'if-none-match':etag}});
   assert.equal(html.status,200,'a tag for another file does not match'); await html.arrayBuffer();
   const head=await fetch(origin+'/css/style.css',{method:'HEAD'});
   assert.equal(head.status,200); assert.ok(head.headers.get('etag')); await head.arrayBuffer();
@@ -125,13 +125,16 @@ test('a release serves its files under an immutable per-release path and points 
   t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
   const origin=`http://127.0.0.1:${server.address().port}`;
   const prefix='r/'+sha.slice(0,12)+'/';
-  const html=await (await fetch(origin+'/')).text();
+  const html=await (await fetch(origin+'/index.html')).text();
   assert.ok(html.includes(`<script type="module" src="${prefix}src/main.js"></script>`),'the entry module moves under the release path');
   assert.ok(html.includes(`<link rel="stylesheet" href="${prefix}css/style.css">`),'so does the stylesheet');
   assert.ok(html.includes(`<link rel="modulepreload" href="${prefix}src/main.js">`),'and every preload');
   assert.ok(!/(?:src|href)="(?:src|css|vendor)\//.test(html),'nothing is left on the revalidated path');
   const guide=await (await fetch(origin+'/guide.html')).text();
-  assert.ok(guide.includes(`src="${prefix}src/guide.js"`)&&guide.includes('<a href="./"'),'the guide is rewritten the same way and page links stay');
+  assert.ok(guide.includes(`src="${prefix}src/guide.js"`)&&guide.includes('<a href="index.html"'),'the guide is rewritten the same way and page links stay');
+  const front=await (await fetch(origin+'/')).text();
+  assert.ok(front.includes(`src="${prefix}src/welcome.js"`)&&!front.includes('src/main.js'),'the site opens on the overview, not the editor');
+  assert.ok(front.includes("location.replace('index.html' + location.search + location.hash)"),'which sends a link to a board on to the editor');
   const page=await fetch(origin+'/');
   assert.equal(page.headers.get('cache-control'),'no-cache','the page itself is still revalidated'); await page.arrayBuffer();
   const mod=await fetch(origin+'/'+prefix+'src/main.js');
@@ -154,7 +157,7 @@ test('a release serves its files under an immutable per-release path and points 
   const plainServer=createAppServer();
   plainServer.listen(0,'127.0.0.1'); await once(plainServer,'listening');
   t.after(()=>new Promise(resolve=>{plainServer.close(resolve);plainServer.closeAllConnections();}));
-  const local=await (await fetch(`http://127.0.0.1:${plainServer.address().port}/`)).text();
+  const local=await (await fetch(`http://127.0.0.1:${plainServer.address().port}/index.html`)).text();
   assert.ok(local.includes('src="src/main.js"'),'without a release the pages are served as committed');
   const none=await fetch(`http://127.0.0.1:${plainServer.address().port}/r/${sha.slice(0,12)}/src/main.js`);
   assert.equal(none.status,404,'no release, no release paths'); await none.arrayBuffer();
@@ -168,14 +171,14 @@ test('page validators change with the release even when the source HTML is uncha
     t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   }
   const origins = servers.map(server => `http://127.0.0.1:${server.address().port}`);
-  const first = await fetch(origins[0] + '/');
+  const first = await fetch(origins[0] + '/index.html');
   const tag = first.headers.get('etag'), date = first.headers.get('last-modified');
   assert.match(await first.text(), /r\/aaaaaaaaaaaa\/src\/main.js/);
-  const second = await fetch(origins[1] + '/', { headers: { 'if-none-match': tag } });
+  const second = await fetch(origins[1] + '/index.html', { headers: { 'if-none-match': tag } });
   assert.equal(second.status, 200);
   assert.notEqual(second.headers.get('etag'), tag);
   assert.match(await second.text(), /r\/bbbbbbbbbbbb\/src\/main.js/);
-  const dateOnly = await fetch(origins[1] + '/', { headers: { 'if-modified-since': date } });
+  const dateOnly = await fetch(origins[1] + '/index.html', { headers: { 'if-modified-since': date } });
   assert.equal(dateOnly.status, 200, 'the source file date cannot validate release-rewritten HTML');
   await dateOnly.arrayBuffer();
 });

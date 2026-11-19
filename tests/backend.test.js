@@ -42,7 +42,7 @@ test('public deployments accept the configured host and reject spoofed forwarded
 
 test('backend serves the app and runtime but never deployment files or repository metadata', async (t) => {
   const { origin } = await start(t);
-  const page = await fetch(origin);
+  const page = await fetch(`${origin}/index.html`);
   assert.equal(page.status, 200);
   assert.match(await page.text(), /src\/main.js/);
   const runtime = await fetch(`${origin}/src/ai/runtime.js`);

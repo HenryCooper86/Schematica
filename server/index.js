@@ -431,7 +431,9 @@ export function createAppServer({
         res.end(req.method === 'HEAD' ? undefined : `export const BACKEND = true;\nexport const CVE_PROXY = ${cveSource ? 'true' : 'false'};\n`);
         return;
       }
-      if (pathname === '/') pathname = '/index.html';
+      // The site opens on the overview; the editor is /index.html. A link to
+      // a board made when the editor was at the root is sent on by the page.
+      if (pathname === '/') pathname = '/welcome.html';
       // Serve public assets only, never repository metadata, server source,
       // deployment configuration, credentials, tests, or directory listings.
       if ((!['/index.html', '/guide.html', '/welcome.html'].includes(pathname) && !/^\/(src|css|vendor)\//.test(pathname))

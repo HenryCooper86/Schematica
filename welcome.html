@@ -11,6 +11,9 @@
   <script>
     // Set the saved theme before the stylesheet paints so a light-mode reader
     // never sees a dark flash; theme.js keeps the same key in sync afterwards.
+    // The site's address used to open the editor, and links to a board carry
+    // the board after the #. Such a link still opens it.
+    if (location.hash.length > 1 && !/\/guide\.html$/.test(location.pathname)) location.replace('index.html' + location.search + location.hash);
     try {
       var t = localStorage.getItem('schematica.theme');
       document.documentElement.dataset.theme = (t === 'light' || t === 'dark') ? t : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -30,7 +33,7 @@
 </head>
 <body class="guide-page welcome-page">
   <header id="toolbar" class="guide-header">
-    <a href="./" class="guide-brand" aria-label="Schematica editor">
+    <a href="index.html" class="guide-brand" aria-label="Schematica editor">
       <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="2"/><path d="M6 1v3 M10 1v3 M6 12v3 M10 12v3 M1 6h3 M1 10h3 M12 6h3 M12 10h3"/></svg>
       <span class="brand-name">Schematica</span>
     </a>
@@ -40,7 +43,7 @@
         <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><rect x="2.5" y="3" width="13" height="9" rx="1.5"/><path d="M9 12v3 M6 15h6"/></svg>
       </button>
       <button id="btn-lang" type="button" data-i18n="off" title="Switch language" aria-label="Switch language">中文</button>
-      <a href="./" class="guide-open-editor">Open editor</a>
+      <a href="index.html" class="guide-open-editor">Open editor</a>
     </div>
   </header>
   <main id="welcome" class="welcome">
@@ -49,7 +52,7 @@
         <h1>Draw the system, then check that it fits together.</h1>
         <p class="welcome-lede">Schematica is a browser board for embedded hardware, enterprise networks and the security incidents that cross them. Place controllers, sensors, servers and firewalls, connect their ports, and it checks the interfaces you declared against each other.</p>
         <p class="welcome-actions">
-          <a class="welcome-btn solid" href="./">Open the editor</a>
+          <a class="welcome-btn solid" href="index.html">Open the editor</a>
           <a class="welcome-btn" href="guide.html">Read the guide</a>
         </p>
         <p class="welcome-fine">No account and nothing to install. Boards stay in your browser, in English or Chinese.</p>
@@ -100,7 +103,7 @@
     <section class="welcome-band welcome-close">
       <h2>Start with an example or an empty board.</h2>
       <p class="welcome-actions">
-        <a class="welcome-btn solid" href="./">Open the editor</a>
+        <a class="welcome-btn solid" href="index.html">Open the editor</a>
         <a class="welcome-btn" href="guide.html">Read the guide</a>
       </p>
     </section>
