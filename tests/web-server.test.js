@@ -164,6 +164,41 @@ test('a release serves its files under an immutable per-release path and points 
   assert.throws(()=>createAppServer({release:'not-a-sha'}),/SCHEMATICA_RELEASE/);
 });
 
+test('a recording is served in byte ranges, as browsers ask for video', async t => {
+  const server = createAppServer();
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const url = `http://127.0.0.1:${server.address().port}/css/welcome/hardware.mp4`;
+  const whole = await fetch(url);
+  const bytes = Buffer.from(await whole.arrayBuffer());
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('content-type'), 'video/mp4');
+  assert.equal(whole.headers.get('accept-ranges'), 'bytes');
+  assert.equal(Number(whole.headers.get('content-length')), bytes.length);
+  const part = await fetch(url, { headers: { range: 'bytes=100-299' } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), `bytes 100-299/${bytes.length}`);
+  assert.equal(part.headers.get('content-length'), '200');
+  assert.deepEqual(Buffer.from(await part.arrayBuffer()), bytes.subarray(100, 300), 'the bytes are the ones asked for');
+  const open = await fetch(url, { headers: { range: `bytes=${bytes.length - 50}-` } });
+  assert.equal(open.status, 206);
+  assert.deepEqual(Buffer.from(await open.arrayBuffer()), bytes.subarray(-50), 'an open range runs to the end');
+  const tail = await fetch(url, { headers: { range: 'bytes=-64' } });
+  assert.equal(tail.headers.get('content-range'), `bytes ${bytes.length - 64}-${bytes.length - 1}/${bytes.length}`);
+  assert.deepEqual(Buffer.from(await tail.arrayBuffer()), bytes.subarray(-64), 'a suffix range is the last bytes');
+  const long = await fetch(url, { headers: { range: `bytes=0-${bytes.length * 2}` } });
+  assert.equal(long.headers.get('content-range'), `bytes 0-${bytes.length - 1}/${bytes.length}`, 'an end past the file is clamped'); await long.arrayBuffer();
+  const past = await fetch(url, { headers: { range: `bytes=${bytes.length}-` } });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers.get('content-range'), `bytes */${bytes.length}`); await past.arrayBuffer();
+  for (const range of ['bytes=5-2', 'bytes=-0']) { const bad = await fetch(url, { headers: { range } }); assert.equal(bad.status, 416, range); await bad.arrayBuffer(); }
+  for (const range of ['bytes=0-10,20-30', 'items=0-10', 'bytes=a-b']) { const ignored = await fetch(url, { headers: { range } }); assert.equal(ignored.status, 200, `${range} gets the whole file`); await ignored.arrayBuffer(); }
+  const head = await fetch(url, { method: 'HEAD', headers: { range: 'bytes=0-9' } });
+  assert.equal(head.status, 206); assert.equal(head.headers.get('content-length'), '10'); await head.arrayBuffer();
+  const script = await fetch(`http://127.0.0.1:${server.address().port}/src/main.js`, { headers: { range: 'bytes=0-9' } });
+  assert.equal(script.status, 200, 'only video is served in ranges'); await script.arrayBuffer();
+});
+
 test('page validators change with the release even when the source HTML is unchanged', async t => {
   const servers = ['a'.repeat(40), 'b'.repeat(40)].map(release => createAppServer({ release }));
   for (const server of servers) {

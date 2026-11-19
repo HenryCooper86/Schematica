@@ -69,3 +69,57 @@ html[data-theme="light"] .welcome-btn.solid { color: #fff; }
 .welcome-motion .welcome-btn.solid:not(:hover) { animation: welcome-beckon 2.6s ease-in-out infinite; }
 @keyframes welcome-float { 50% { transform: translateY(-8px); } }
 @keyframes welcome-beckon { 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent); } }
+
+/* The numbers under the hero. */
+.welcome-stats { padding: 0 0 56px; }
+.welcome-stats dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg1); overflow: hidden; }
+.welcome-stats dl > div { padding: 22px 24px; border-left: 1px solid var(--line); }
+.welcome-stats dl > div:first-child { border-left: 0; }
+.welcome-stats dt { font-size: clamp(30px, 3.6vw, 44px); font-weight: 800; letter-spacing: -1.2px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.welcome-stats dd { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+/* Recorded cases: text beside a clip, the side alternating. */
+.welcome-band-lede { margin: -8px 0 0 !important; max-width: 44em; color: var(--muted); font-size: 17px; line-height: 1.6; }
+.welcome-case { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: center; padding: 56px 0 0; }
+.welcome-case.flip .welcome-case-text { order: 2; }
+.welcome-case h3 { font-size: 24px; letter-spacing: -.4px; line-height: 1.25; }
+.welcome-case-text > p { margin-top: 14px; line-height: 1.65; }
+.welcome-case-text ul { list-style: none; margin: 18px 0 22px; padding: 0; }
+.welcome-case-text li { position: relative; padding: 8px 0 8px 22px; color: var(--muted); line-height: 1.55; border-top: 1px solid var(--line); }
+.welcome-case-text li::before { content: ''; position: absolute; left: 2px; top: 17px; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.welcome-clip { margin: 0; min-width: 0; perspective: 1200px; }
+.welcome-clip video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; background: #0a0e17; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 24px 48px rgb(0 0 0 / .28); }
+.welcome-more { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.welcome-more article { padding: 20px; }
+.welcome-more h3 { font-size: 16px; }
+.welcome-more p { font-size: 14px; }
+
+@media (max-width: 900px) {
+  .welcome-stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome-stats dl > div:nth-child(3) { border-left: 0; }
+  .welcome-stats dl > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .welcome-case { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 44px; }
+  .welcome-case.flip .welcome-case-text { order: 0; }
+  .welcome-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .welcome-more { grid-template-columns: minmax(0, 1fr); }
+  .welcome-stats dl > div { padding: 18px; }
+}
+
+.welcome-motion .welcome-case-text.rise { transform: translateX(-24px); }
+.welcome-motion .welcome-case.flip .welcome-case-text.rise { transform: translateX(24px); }
+.welcome-motion .welcome-case-text.rise.in { transform: none; }
+.welcome-motion .welcome-clip.rise { opacity: 1; transform: none; }
+.welcome-motion .welcome-clip.rise video { transform: rotateY(-10deg) rotateX(4deg) scale(.95); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+.welcome-motion .welcome-case.flip .welcome-clip.rise video { transform: rotateY(10deg) rotateX(4deg) scale(.95); }
+.welcome-motion .welcome-clip.rise.in video { transform: none; }
+.welcome-motion .welcome-stats dl > div.rise { transform: translateY(14px); }
+.welcome-motion .welcome-stats dl > div.rise.in { transform: none; }
+/* On a narrow screen a sideways arrival would push past the edge: rise instead. */
+@media (max-width: 900px) {
+  .welcome-motion .welcome-case .welcome-case-text.rise:not(.in),
+  .welcome-motion .welcome-case.flip .welcome-case-text.rise:not(.in) { transform: translateY(22px); }
+  .welcome-motion .welcome-limits li.rise:not(.in) { transform: translateY(22px); }
+}
+.welcome { overflow-x: clip; }

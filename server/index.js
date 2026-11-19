@@ -38,6 +38,7 @@ const MIME = {
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
   '.bcmap': 'application/octet-stream', '.pfb': 'application/octet-stream',
   '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4',
 };
 const FORWARD_HEADERS = ['authorization', 'content-type', 'accept', 'x-api-key', 'anthropic-version'];
 
@@ -457,7 +458,28 @@ export function createAppServer({
       // runtime. Only its release-aware ETag can validate that representation.
       const fresh = tags ? tags.split(',').some((t) => { t = t.trim(); return t === etag || t === '*'; }) : !rewrittenPage && modified.getTime() <= since;
       if (fresh) { res.writeHead(304, validators); res.end(); return; }
-      res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators });
+      // A browser asks for a video in byte ranges, and Safari will not play
+      // one from a server that cannot answer them. One range of a video file
+      // is served; anything else gets the whole file as before.
+      const video = extname(pathname) === '.mp4';
+      const span = video && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (span && (span[1] || span[2])) {
+        const size = info.size;
+        const start = span[1] ? Number(span[1]) : Math.max(0, size - Number(span[2]));
+        const end = span[1] && span[2] ? Math.min(Number(span[2]), size - 1) : size - 1;
+        if (!(start <= end) || start >= size || (!span[1] && Number(span[2]) === 0)) {
+          res.writeHead(416, { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' });
+          res.end();
+          return;
+        }
+        res.writeHead(206, { 'content-type': MIME['.mp4'], ...validators, 'accept-ranges': 'bytes',
+          'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
+        if (req.method === 'HEAD') res.end();
+        else await pipeline(createReadStream(path, { start, end }), res);
+        return;
+      }
+      res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators,
+        ...(video ? { 'accept-ranges': 'bytes', 'content-length': info.size } : {}) });
       if (req.method === 'HEAD') res.end();
       else if (rewrittenPage) res.end(pageFor(await readFile(path, 'utf8')));
       else await pipeline(createReadStream(path), res);

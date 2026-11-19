@@ -63,6 +63,80 @@
       </figure>
     </section>
 
+    <section class="welcome-stats" aria-label="Schematica in numbers">
+      <dl>
+        <div><dt>41</dt><dd>worked examples to open and edit</dd></div>
+        <div><dt>179</dt><dd>parts in the palette, from sensors to firewalls</dd></div>
+        <div><dt>3</dt><dd>kinds of board: hardware, network and security</dd></div>
+        <div><dt>0</dt><dd>accounts, installs or API keys to start</dd></div>
+      </dl>
+    </section>
+
+    <section class="welcome-band" aria-labelledby="welcome-cases">
+      <h2 id="welcome-cases">Watch it work</h2>
+      <p class="welcome-band-lede">Four recordings of the editor, each on one of its built-in examples. Nothing is staged: open the same example and repeat it.</p>
+      <article class="welcome-case">
+        <div class="welcome-case-text">
+          <h3>Review hardware before it is built</h3>
+          <p>The Autonomous Rover has a battery, a regulator, a microcontroller and four peripherals. One press of Check lists what its wiring leaves open.</p>
+          <ul>
+            <li>Design rules name the part and the pin, such as a ground that is not connected.</li>
+            <li>Select jumps to the part on the board, and Fix repairs what can be repaired.</li>
+            <li>Interface coverage shows how many connections were checked, failed or left unassessed.</li>
+          </ul>
+          <p><a class="welcome-btn" href="index.html" data-example="rover">Open this example</a></p>
+        </div>
+        <figure class="welcome-clip">
+          <video src="css/welcome/hardware.mp4" poster="css/welcome/hardware.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the design rule check on the Autonomous Rover example lists three warnings, then selects the LiDAR"></video>
+        </figure>
+      </article>
+      <article class="welcome-case flip">
+        <div class="welcome-case-text">
+          <h3>Lay out a network in its zones</h3>
+          <p>A three-tier web application: the Internet, a DMZ, an application tier and a data tier, with the firewalls and load balancer between them.</p>
+          <ul>
+            <li>Every part carries its address, DNS name, lifecycle and notes in Properties.</li>
+            <li>Zones group parts into trust areas, and connections are labelled with what they carry.</li>
+            <li>The same checks run here, and interface declarations stay optional on a network board.</li>
+          </ul>
+          <p><a class="welcome-btn" href="index.html" data-example="dmz-web-topology">Open this example</a></p>
+        </div>
+        <figure class="welcome-clip">
+          <video src="css/welcome/network.mp4" poster="css/welcome/network.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: selecting the edge firewall, load balancer and API gateway in the Three-Tier Web App example, then running the check"></video>
+        </figure>
+      </article>
+      <article class="welcome-case">
+        <div class="welcome-case-text">
+          <h3>Explain a vulnerability step by step</h3>
+          <p>Log4Shell on a telemetry backend, told as a story: the crafted request, the lookup, the remote code and the fix, each step lighting the parts it involves.</p>
+          <ul>
+            <li>Give the editor a CVE id and it draws the explainer from the published record.</li>
+            <li>Present plays the steps with captions, at the speed you choose.</li>
+            <li>A link can open the board at one step, to point a colleague at exactly that moment.</li>
+          </ul>
+          <p><a class="welcome-btn" href="index.html" data-example="log4shell-cve">Open this example</a></p>
+        </div>
+        <figure class="welcome-clip">
+          <video src="css/welcome/cve.mp4" poster="css/welcome/cve.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the Log4Shell explainer playing its four story steps, from the crafted request to the fix"></video>
+        </figure>
+      </article>
+      <article class="welcome-case flip">
+        <div class="welcome-case-text">
+          <h3>Replay an incident on a clock</h3>
+          <p>A fictional robot fleet takeover, rebuilt from 13 logged actions and replayed in order against the parts they touched.</p>
+          <ul>
+            <li>Import an incident log and the board, phases and timeline are built from it.</li>
+            <li>The replay counts actions, phases and how many parts were reached as time passes.</li>
+            <li>Steps are what the log recorded. The replay says so, and does not claim they were verified.</li>
+          </ul>
+          <p><a class="welcome-btn" href="index.html" data-example="robot-fleet-incident">Open this example</a></p>
+        </div>
+        <figure class="welcome-clip">
+          <video src="css/welcome/incident.mp4" poster="css/welcome/incident.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the Robot Fleet incident replay playing 13 logged actions across two days"></video>
+        </figure>
+      </article>
+    </section>
+
     <section class="welcome-band" aria-labelledby="welcome-draw">
       <h2 id="welcome-draw">Three kinds of board, one editor</h2>
       <div class="welcome-cards">
@@ -89,6 +163,20 @@
         <li><h3>Run the checks</h3><p>Design rules, interface readiness and power budgets report what does not fit, and where.</p></li>
         <li><h3>Hand it over</h3><p>Export a design review package, a client report, an image, a PDF or an interactive page.</p></li>
       </ol>
+    </section>
+
+    <section class="welcome-band" aria-labelledby="welcome-more">
+      <h2 id="welcome-more">More in the box</h2>
+      <div class="welcome-cards welcome-more">
+        <article><h3>Review packages</h3><p>A design review package, a technical report or a client report, built from the board and its findings.</p></article>
+        <article><h3>Images and pages</h3><p>PNG, SVG and PDF for documents, or an interactive HTML page that carries the board with it.</p></article>
+        <article><h3>Bill of materials</h3><p>Every part with its number, lifecycle and flags in one table.</p></article>
+        <article><h3>Power budgets</h3><p>What each rail supplies against what the parts on it draw.</p></article>
+        <article><h3>KiCad netlists</h3><p>Import a netlist to start a board, and reconcile it when the schematic changes.</p></article>
+        <article><h3>Revisions and compare</h3><p>Snapshots kept in the browser, and a side-by-side comparison of two versions of a board.</p></article>
+        <article><h3>Present and record</h3><p>Play a board as a story, and record it as a GIF or a video.</p></article>
+        <article><h3>An optional assistant</h3><p>Bring your own model key to draft or edit a board. Every change is previewed before it is applied.</p></article>
+      </div>
     </section>
 
     <section class="welcome-band welcome-limits" aria-labelledby="welcome-limits">

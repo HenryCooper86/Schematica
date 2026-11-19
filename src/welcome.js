@@ -19,12 +19,43 @@ const paint = () => {
 onLanguageChange(paint);
 paint();
 
+// "Open this example" opens that example in the editor. The editor reads a
+// board from the link, so the link is built here from the example itself; the
+// examples load only when a button is pressed. If that fails, the plain link
+// to the editor still works.
+for (const link of document.querySelectorAll('a[data-example]')) {
+  link.addEventListener('click', async (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    try {
+      const [{ EXAMPLES }, { encodeShare }] = await Promise.all([import('./examples.js'), import('./share.js')]);
+      const example = EXAMPLES.find((entry) => entry.id === link.dataset.example);
+      location.href = `index.html#${await encodeShare(example.doc)}`;
+    } catch {
+      location.href = link.href;
+    }
+  });
+}
+
+// The recordings play while they are on screen and stop when they leave it.
+// With reduced motion, or without IntersectionObserver, they wait for their
+// own Play control, which stays visible in that case.
+const clips = [...document.querySelectorAll('.welcome-clip video')];
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const watch = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    const video = entry.target;
+    if (entry.isIntersecting) video.play().catch(() => { video.controls = true; });
+    else video.pause();
+  }), { threshold: 0.35 });
+  for (const video of clips) { video.controls = false; watch.observe(video); }
+}
+
 // Motion is decoration. Nothing is hidden until this script has decided to
 // reveal it, and with reduced motion, or without IntersectionObserver, the
 // page is simply shown.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!calm && 'IntersectionObserver' in window) {
-  const targets = [...document.querySelectorAll('.welcome-band > h2, .welcome-cards > article, .welcome-route > li, .welcome-limits li, .welcome-shot, .welcome-close .welcome-actions')];
+  const targets = [...document.querySelectorAll('.welcome-band > h2, .welcome-stats dl > div, .welcome-case-text, .welcome-clip, .welcome-cards > article, .welcome-route > li, .welcome-limits li, .welcome-shot, .welcome-close .welcome-actions')];
   targets.forEach((target) => {
     target.classList.add('rise');
     target.style.setProperty('--rise-delay', `${[...target.parentElement.children].indexOf(target) * 80}ms`);
