@@ -108,11 +108,13 @@ html[data-theme="light"] .welcome-btn.solid { color: #fff; }
 }
 
 .welcome-motion .welcome-case-text.rise { transform: translateX(-24px); }
-.welcome-motion .welcome-case.flip .welcome-case-text.rise { transform: translateX(24px); }
+/* :not(.in) on the flipped starts: they carry one class more than the arrived
+   rules, and would otherwise hold their offset after the reveal. */
+.welcome-motion .welcome-case.flip .welcome-case-text.rise:not(.in) { transform: translateX(24px); }
 .welcome-motion .welcome-case-text.rise.in { transform: none; }
 .welcome-motion .welcome-clip.rise { opacity: 1; transform: none; }
 .welcome-motion .welcome-clip.rise video { transform: rotateY(-10deg) rotateX(4deg) scale(.95); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
-.welcome-motion .welcome-case.flip .welcome-clip.rise video { transform: rotateY(10deg) rotateX(4deg) scale(.95); }
+.welcome-motion .welcome-case.flip .welcome-clip.rise:not(.in) video { transform: rotateY(10deg) rotateX(4deg) scale(.95); }
 .welcome-motion .welcome-clip.rise.in video { transform: none; }
 .welcome-motion .welcome-stats dl > div.rise { transform: translateY(14px); }
 .welcome-motion .welcome-stats dl > div.rise.in { transform: none; }

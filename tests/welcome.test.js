@@ -68,3 +68,13 @@ test('each recording is a described, silent, lazy video with a poster, and stays
   }
   assert.ok(total < 3_000_000, `the recordings total ${total} bytes`);
 });
+
+// A flipped row's starting offset is written with one class more than the rule
+// that ends the reveal. Without :not(.in) it wins, and the text stays 24px to
+// the right (cut at the page edge) with its recording still tilted.
+test('a flipped case row lets go of its starting offset once revealed', () => {
+  const css = readFileSync('css/welcome.css', 'utf8');
+  const starts = css.split('\n').filter((line) => line.includes('.welcome-motion') && line.includes('.welcome-case.flip') && line.includes('.rise'));
+  assert.ok(starts.length >= 2, 'the flipped rows have starting rules');
+  for (const rule of starts) assert.ok(rule.includes('.rise:not(.in)'), rule.trim());
+});
