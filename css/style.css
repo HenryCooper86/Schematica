@@ -235,6 +235,7 @@ html[data-theme="light"] :is(#more-menu, #present-menu) { background: #fff; box-
   padding: 7px 10px;
   font-size: 12.5px;
   font-family: inherit;
+  text-overflow: ellipsis;
 }
 #palette-search:focus { outline: none; border-color: var(--accent); }
 #palette-empty { margin: 10px 2px 4px; display: grid; gap: 8px; justify-items: start; }
@@ -1526,7 +1527,7 @@ html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in 
 /* Wrapping columns keep a readable width so a long note does not stack one
    word per line and stretch its row while it sits off to the right. */
 #bom-table td.wrap { white-space: normal; min-width: 110px; }
-#bom-table td.wrap:last-child { min-width: 240px; }
+#bom-table td.wrap:last-child { min-width: 220px; }
 #bom-table td.notes span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 340px; }
 #bom-table th {
   color: var(--faint);
@@ -2402,6 +2403,12 @@ html[data-theme="light"] #import-dialog #import-status.error { color: #b91c1c; }
 @media (max-width: 900px) {
   #app { grid-template-columns: 168px 1fr; }
   .cat-grid { grid-template-columns: 1fr; }
+  /* Three Latin mode names do not fit one 143px row, so they stack; the
+     two-character Chinese names still do. */
+  html:not([lang^="zh"]) #mode-switch { grid-template-columns: minmax(0, 1fr); }
+  /* The My parts tools would reach 9px past the tiles beside the title. */
+  .my-parts-tools { gap: 0; }
+  .my-parts-tools button { width: 21px; }
 }
 
 /* ---- Phone layout: view and present ----
