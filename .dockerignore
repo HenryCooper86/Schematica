@@ -2,6 +2,7 @@
 !package.json
 !index.html
 !guide.html
+!welcome.html
 !server/
 !server/**
 !src/

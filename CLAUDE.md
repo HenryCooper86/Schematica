@@ -27,7 +27,7 @@ python3 -m unittest discover -s tests/deploy   # deployment-tool tests (Python 3
 
 ## Architecture
 
-**Pages.** `index.html` is the editor and stays at the site root; `guide.html` (`src/guide.js`) is the user guide and `welcome.html` (`src/welcome.js`, `css/welcome.css`) is the overview page beside it. A new page must be added to the server's allowlist, the `Dockerfile`, `pages.yml`, `PAGES` in `scripts/modulepreload.mjs`, the entry points in `scripts/check-source.mjs`, and the page lists in `tests/first-paint.test.js`, `tests/i18n-coverage.test.js` and `tests/scripts-usage.test.js`.
+**Pages.** `index.html` is the editor and stays at the site root; `guide.html` (`src/guide.js`) is the user guide and `welcome.html` (`src/welcome.js`, `css/welcome.css`) is the overview page beside it. A new page must be added to the server's allowlist, the `Dockerfile` and `.dockerignore`, `pages.yml`, `PAGES` in `scripts/modulepreload.mjs`, the entry points in `scripts/check-source.mjs`, and the page lists in `tests/first-paint.test.js`, `tests/i18n-coverage.test.js` and `tests/scripts-usage.test.js`.
 
 **Client (`index.html` + `src/`, served as-is).** `src/main.js` is the boot file: it creates the `Store`, renderer, tools, library, autosave, projects, revisions and AI settings, then calls the `init*` function of each panel in `src/ui/`. Panels and dialogs live in `src/ui/`; `main.js` only wires them.
 - **Document model:** `src/state.js` `Store` owns the doc (`nodes`, `wires`, `zones`, `notes`, `journey`, optional `mode`), selection, a 100-step undo/redo stack and subscribe/emit change notifications. All edits go through the store so undo, autosave and re-render work. `replaceDoc` bumps `generation` (the assistant clears its thread on it).
