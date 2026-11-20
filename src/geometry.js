@@ -117,11 +117,12 @@ function shapeSize(shape, label) {
     // label past the diameter cap wraps — measured, so a run of wide glyphs
     // breaks where it truly overflows — and the circle grows around the
     // measured block (bounding-circle containment, not a centre-line box).
-    const singleR = Math.min(60, Math.max(23, L * 3.6 + 16));
-    if (L * 7 <= singleR * 2 - 8) {
+    const measuredR = Math.hypot(measureShapeText(label) + 4, 16) / 2 + 4;
+    const singleR = Math.max(23, Math.min(60, L * 3.6 + 16), measuredR);
+    if (singleR <= 60) {
       return { w: singleR * 2, h: singleR * 2, labelLines: [label], metaLines: [] };
     }
-    const lines = wrapLines(label, singleR * 2 - 8, measureShapeText);
+    const lines = wrapLines(label, 112, measureShapeText);
     const blockW = Math.max(...lines.map(measureShapeText)) + 4;
     const blockH = (lines.length - 1) * SHAPE_LINE_H + 16;
     const r = Math.max(60, Math.hypot(blockW, blockH) / 2 + 4);
@@ -388,20 +389,33 @@ function arcPoints(cx, cy, r, from, to) {
   return points;
 }
 
+// Wrapped flow cards grow vertically between their rounded ends.
+export const flowCornerRadius = (w, h) => Math.min(27, w / 2, h / 2);
+
 export function shapeOutline(r) {
   if (!r.shape || !SHAPED.has(r.shape)) return null;
   const { x, y, w, h } = r;
   const local = (pts) => pts.map(([px, py]) => ({ x: x + px, y: y + py }));
   // Angles in screen space: -π/2 is the top of a circle, +π/2 its bottom.
-  const right = arcPoints(x + w - h / 2, y + h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
   switch (r.shape) {
     case 'decision': return local([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]);
     case 'data': return local([[20, 0], [w, 0], [w - 20, h], [0, h]]);
     case 'manual': return local([[0, 12], [w, 0], [w, h], [0, h]]);
     case 'prep': return local([[14, 0], [w - 14, 0], [w, h / 2], [w - 14, h], [14, h], [0, h / 2]]);
     case 'connector': return arcPoints(x + w / 2, y + h / 2, w / 2, -Math.PI, Math.PI).slice(0, -1);
-    case 'terminator': return [...right, ...arcPoints(x + h / 2, y + h / 2, h / 2, Math.PI / 2, 3 * Math.PI / 2)];
-    case 'delay': return [...local([[0, 0]]), ...right, ...local([[0, h]])];
+    case 'terminator':
+    case 'delay': {
+      const radius = flowCornerRadius(w, h);
+      const roundedEnd = (cx, firstY, lastY, from) => {
+        if (firstY === lastY) return arcPoints(cx, firstY, radius, from, from + Math.PI);
+        const half = from + Math.PI / 2;
+        return [...arcPoints(cx, firstY, radius, from, half), ...arcPoints(cx, lastY, radius, half, from + Math.PI)];
+      };
+      const top = y + radius, bottom = y + (h - radius);
+      const right = roundedEnd(x + w - radius, top, bottom, -Math.PI / 2);
+      if (r.shape === 'delay') return [...local([[0, 0]]), ...right, ...local([[0, h]])];
+      return [...right, ...roundedEnd(x + radius, bottom, top, Math.PI / 2)];
+    }
     default: return null;
   }
 }
@@ -874,13 +888,15 @@ export function curvePoint(geo, t) {
 // so neighbouring pills never touch.
 export const WIRE_FAN = 22;
 
+const pairKey = wire => JSON.stringify([wire.from.node, wire.to.node].sort());
+
 // Sideways offset per wire id. Wires between the same two nodes are fanned
 // evenly around the center line; the sign is normalized to the pair's
 // canonical direction so a→b and b→a wires never collapse onto one lane.
 export function wireLanes(wires) {
   const groups = new Map();
   for (const w of wires) {
-    const key = [w.from.node, w.to.node].sort().join(' ');
+    const key = pairKey(w);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(w);
   }
@@ -1454,7 +1470,6 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
   }
   const parts = new Map(doc.nodes.map(node => [node.id, displayPart(node, incident.get(node.id))]));
   const ports = new Map([...parts].map(([id, part]) => [id, new Map(part.ports.map(port => [port.id, port]))]));
-  const pairKey = wire => [wire.from.node, wire.to.node].sort().join(' ');
   const fanExtent = new Map();
   for (const wire of doc.wires || []) {
     const key = pairKey(wire);

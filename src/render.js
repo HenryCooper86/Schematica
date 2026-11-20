@@ -8,7 +8,7 @@ import { tr, trd } from './i18n.js';
 import { BUSES } from './buses.js';
 import { CATEGORY_COLORS, DISPOSITIONS, SEVERITY_COLORS, CONDITIONS } from './palette.js';
 import {
-  pinPoint, wireGeomToPoint, noteLines, noteHeight,
+  pinPoint, wireGeomToPoint, noteLines, noteHeight, flowCornerRadius,
   nodeRect, nodeSize, NOTE_W, NOTE_FONT_SIZE, NOTE_FONT_FAMILY, LANE_TITLE_H,
   LABEL_LINE_H, META_LINE_H, SHAPE_LINE_H, WIRE_LABEL_LINE_H,
   FIGURE_LABEL_LINE_H, FIGURE_LABEL_FONT_SIZE, FIGURE_META_LINE_H, FIGURE_META_FONT_SIZE, FIGURE_LAYOUT,
@@ -94,15 +94,16 @@ function shapeMarkup(part, W, H, acc, selected) {
   const style = `fill="url(#cardGrad)" stroke="${esc(acc)}" stroke-opacity="${selected ? 1 : 0.7}"`
     + ` stroke-width="${selected ? 1.8 : 1.4}" filter="url(#nodeShadow)"`;
   let s;
+  const radius = flowCornerRadius(W, H);
   switch (part.shape) {
-    case 'terminator': s = `<rect class="card" width="${W}" height="${H}" rx="${H / 2}" ${style}/>`; break;
+    case 'terminator': s = `<rect class="card" width="${W}" height="${H}" rx="${radius}" ${style}/>`; break;
     case 'predefined': s = `<rect class="card" width="${W}" height="${H}" rx="6" ${style}/>`
       + `<path d="M10 0 V ${H} M ${W - 10} 0 V ${H}" stroke="${esc(acc)}" stroke-opacity="0.5" stroke-width="1.2" fill="none"/>`; break;
     case 'decision': s = `<polygon class="card" points="${W / 2},0 ${W},${H / 2} ${W / 2},${H} 0,${H / 2}" ${style}/>`; break;
     case 'data': s = `<polygon class="card" points="20,0 ${W},0 ${W - 20},${H} 0,${H}" ${style}/>`; break;
     case 'prep': s = `<polygon class="card" points="14,0 ${W - 14},0 ${W},${H / 2} ${W - 14},${H} 14,${H} 0,${H / 2}" ${style}/>`; break;
     case 'manual': s = `<polygon class="card" points="0,12 ${W},0 ${W},${H} 0,${H}" ${style}/>`; break;
-    case 'delay': s = `<path class="card" d="M0 0 H ${W - H / 2} A ${H / 2} ${H / 2} 0 0 1 ${W - H / 2} ${H} H 0 Z" ${style}/>`; break;
+    case 'delay': s = `<path class="card" d="M0 0 H ${W - radius} A ${radius} ${radius} 0 0 1 ${W} ${radius} V ${H - radius} A ${radius} ${radius} 0 0 1 ${W - radius} ${H} H 0 Z" ${style}/>`; break;
     case 'document': s = `<path class="card" d="M0 0 H ${W} V ${H - 10} C ${W * 0.7} ${H - 22}, ${W * 0.3} ${H + 10}, 0 ${H - 8} Z" ${style}/>`; break;
     case 'connector': s = `<circle class="card" cx="${W / 2}" cy="${H / 2}" r="${W / 2}" ${style}/>`; break;
     // A cylinder: the body with both rims, then the front rim's lower arc so

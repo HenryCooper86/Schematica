@@ -5,7 +5,7 @@ import {
   rectsIntersect, normRect, wrapText, noteHeight, NOTE_W, contentBounds, textUnits, wireLabelRect, SHAPE_LINE_H,
   measureShapeText, measureFigureLabelText, measureFigureMetaText, FIGURE_LABEL_LINE_H, FIGURE_LAYOUT,
   zoneLabelLayout, ZONE_LABEL_LINE_H, measureZoneLabelText, zoneRect, curveIntersectsRect, wireScene,
-  nodeTags, tagPillWidth, tagRowEnd,
+  nodeTags, tagPillWidth, tagRowEnd, shapeOutline, pinPoint,
 } from '../src/geometry.js';
 import { EXAMPLE_OVERLAYS_ZH } from '../src/examples.js';
 import { normalizePart, partOf } from '../src/custom.js';
@@ -990,4 +990,31 @@ test('laneSnapPoint uses the saved lane sizes, not an equal split', async () => 
   assert.deepEqual(laneSnapPoint(doc, 50, LANE_TITLE_H + 110), { x: 50, y: LANE_TITLE_H + 100 });
   assert.deepEqual(laneSnapPoint(doc, 50, LANE_TITLE_H + 240), { x: 50, y: LANE_TITLE_H + 250 });
   assert.deepEqual(laneSnapPoint(doc, 50, LANE_TITLE_H + 150), { x: 50, y: LANE_TITLE_H + 150 }, 'the old equal centre no longer snaps');
+});
+
+test('a single line of wide glyphs fits inside the connector circle', () => {
+  const label = 'MMMMMMMMMMMMMMM';
+  const { w, labelLines } = nodeSize({ kind: 'connector', label });
+  assert.equal(labelLines.join(''), label);
+  const blockWidth = Math.max(...labelLines.map(measureShapeText));
+  const blockHeight = (labelLines.length - 1) * SHAPE_LINE_H + 16;
+  assert.ok(Math.hypot(blockWidth, blockHeight) <= w);
+});
+
+test('tall wrapped terminators and delays keep the visible outline inside their card', async () => {
+  const { diagramMarkup } = await import('../src/render.js');
+  for (const kind of ['startend', 'delay']) {
+    const node = { id: 'shape', kind, x: 20, y: 30, label: 'W'.repeat(1000) };
+    const rect = nodeRect(node);
+    assert.ok(rect.h > 2 * rect.w);
+    const compact = nodeRect({ ...node, label: 'A' });
+    const pin = pinPoint(compact, { side: 'top', offset: 0.04 });
+    if (kind === 'startend') assert.ok(pin.y > compact.y, 'short rounded ends still anchor on their silhouette');
+    const outline = shapeOutline(rect);
+    assert.ok(outline.every(p => p.x >= rect.x - 1e-6 && p.x <= rect.x + rect.w + 1e-6));
+    if (kind === 'delay') {
+      const svg = diagramMarkup({ nodes: [node], wires: [], notes: [], zones: [] });
+      assert.doesNotMatch(svg, /d="M0 0 H -/);
+    }
+  }
 });

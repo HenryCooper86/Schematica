@@ -229,3 +229,8 @@ test('wire ends stay on their exact pins across example layouts and moves', asyn
   }
   assert.ok(checked > 1000);
 });
+
+test('a space in an imported node ID cannot fan two unrelated wires', () => {
+  const lanes = wireLanes([wire('one', 'a b', 'c'), wire('two', 'a', 'b c')]);
+  assert.deepEqual([...lanes.values()], [0, 0]);
+});
