@@ -50,3 +50,17 @@ test('a finding that disappears because its item was deleted is not counted as f
   assert.deepEqual(out.targets[0].deleted, ['Temp sensor']);
   assert.equal(out.removed[1].label, 'MCU → Temp sensor', 'an unlabelled wire is named by its ends');
 });
+
+test('findings on different sets of comma-containing IDs remain distinct', () => {
+  const old = f('bus-mismatch', ['a,b', 'c']);
+  const next = f('bus-mismatch', ['a', 'b,c']);
+  const out = fixOutcome({ targets: [old], before: [old], after: [next] });
+  assert.equal(out.targets[0].resolved, true);
+  assert.deepEqual(out.introduced, [next]);
+});
+
+test('formatting removed wires leaves the source changes untouched', () => {
+  const change = Object.freeze({ type: 'removed', collection: 'wires', id: 'w',
+    before: { from: { node: 'a' }, to: { node: 'b' } } });
+  assert.equal(fixOutcome({ changes: [change] }).removed[0].label, 'a → b');
+});
