@@ -134,9 +134,6 @@ export function busComponents(doc, bus, vertexOf = (ref) => ref.node) {
   return [...groups.values()];
 }
 
-// A separator a node id cannot contain, so a vertex splits back cleanly.
-const SEP = '\u0000';
-
 // Which rail a power pin belongs to. A part that declares `passes` carries one
 // rail straight through (a fuse, a fuse box, a charger whose OUT sits on the
 // cell), so all of those pins are one vertex. A part that declares `feeds`
@@ -144,19 +141,19 @@ const SEP = '\u0000';
 // from its own draw pins so a regulator's input and output are two rails, not
 // one. Every other power pin draws, each on its own vertex.
 export function railVertex(part, nodeId, portId) {
-  if ((part.passes || []).includes(portId)) return `${nodeId}${SEP}pass`;
-  if ((part.feeds || []).includes(portId)) return `${nodeId}${SEP}feed`;
-  return `${nodeId}${SEP}${portId}`;
+  if ((part.passes || []).includes(portId)) return JSON.stringify([nodeId, 'pass']);
+  if ((part.feeds || []).includes(portId)) return JSON.stringify([nodeId, 'feed']);
+  return JSON.stringify([nodeId, 'draw', portId]);
 }
 
 // A rail label (a part marked `net`) is no pin of its own: every label with
 // the same name is one vertex, so two "3V3" labels join their rails the way a
-// net label does on a schematic. The vertex has no node id in front of the
-// separator, so it lands in neither the supplies nor the loads. An unnamed
-// label joins nothing but what is wired to it.
+// net label does on a schematic. Its null owner keeps it out of the
+// supplies and loads. Names are local to a subsystem. An unnamed label
+// joins only what is wired directly to it.
 export function netVertex(node) {
-  const name = String(node?.label ?? '').trim().toLowerCase();
-  return name ? `${SEP}net${SEP}${name}` : `${SEP}net${SEP}${SEP}${node?.id}`;
+  const name = String(node?.localLabel ?? node?.label ?? '').trim().toLowerCase();
+  return JSON.stringify(name ? [null, 'net', node?.analysisScope, name] : [null, 'unnamed', node?.id]);
 }
 
 const fieldOf = (node, id) => node.fields?.[id];
@@ -210,7 +207,7 @@ export function partCurrents(node, mode = 'active') {
 // that keeps the sum right. Excursions are carried whole: they are keyed by
 // the part (or scope) that has them and a rail takes the largest per key, so
 // the same peak reached through two supplies already counts once.
-function drawOf(entry, rails, load, guard, budget) {
+function drawOf(entry, rails, fed, load, guard, budget) {
   const { node, currents } = entry;
   const declared = currents.typicalMa != null || currents.peakMa != null;
   const ownTypical = currents.typicalMa ?? currents.peakMa ?? 0;
@@ -220,8 +217,7 @@ function drawOf(entry, rails, load, guard, budget) {
     ? JSON.stringify(['scope', node.analysisScope || '[]'])
     : JSON.stringify(['node', node.id]);
   const excursions = new Map([[key, Math.max(0, ownPeak - ownTypical)]]);
-  const fed = rails.findIndex((r) => r.sources.some((s) => s.node.id === node.id));
-  if (fed >= 0 && !guard.has(fed)) {
+  if (fed !== undefined && !guard.has(fed)) {
     const downstream = load(fed, guard);
     if (downstream.known) {
       const b = node.budget;
@@ -236,13 +232,62 @@ function drawOf(entry, rails, load, guard, budget) {
         typicalMa: ownTypical + downstream.typicalMa * ratio * share,
         excursions,
         known: true,
-        carried: true,
         incomplete: downstream.unknown > 0 || (!!b && [b.inputV, b.outputV, b.efficiency].some(v => v != null) && !conversion),
       };
     }
   }
-  if (declared) return { typicalMa: ownTypical, excursions, known: true, carried: false, incomplete: fed >= 0 };
-  return { typicalMa: 0, excursions, known: false, carried: false };
+  if (declared) return { typicalMa: ownTypical, excursions, known: true, incomplete: fed !== undefined };
+  return { typicalMa: 0, excursions, known: false };
+}
+
+// Keep the individual terminals of a pass-through part in the physical graph.
+// Opening a fuse removes its internal link. Loads still reachable from a source
+// can be powered around it, so their current cannot establish a fuse overload.
+function fuseTopology(doc, vertexOf, parts) {
+  const neighbors = new Map();
+  function link(a, b) {
+    if (!neighbors.has(a)) neighbors.set(a, new Set());
+    if (!neighbors.has(b)) neighbors.set(b, new Set());
+    neighbors.get(a).add(b);
+    neighbors.get(b).add(a);
+  }
+  function terminal(ref, vertex) {
+    if (!parts.get(ref.node)?.passes?.includes(ref.port)) return vertex;
+    const pin = JSON.stringify([ref.node, 'terminal', ref.port]);
+    link(vertex, pin);
+    return pin;
+  }
+  for (const w of doc.wires) {
+    if (w.bus !== 'power') continue;
+    const a = vertexOf(w.from), b = vertexOf(w.to);
+    if (a != null && b != null) link(terminal(w.from, a), terminal(w.to, b));
+  }
+  return neighbors;
+}
+
+function fuseLoad(fuse, sources, currents, neighbors) {
+  if (!sources.length) return null;
+  const pending = sources.map(s => JSON.stringify([s.node.id, 'feed']));
+  const visited = new Set([JSON.stringify([fuse.node.id, 'pass']), ...pending]);
+  const reachableLoads = new Set();
+  while (pending.length) {
+    const vertex = pending.pop();
+    const [id, kind] = JSON.parse(vertex);
+    if (kind === 'draw') reachableLoads.add(id);
+    for (const next of neighbors.get(vertex) || []) {
+      if (visited.has(next)) continue;
+      visited.add(next);
+      pending.push(next);
+    }
+  }
+  let typicalMa = 0;
+  const drawIds = [];
+  for (const [id, ma] of currents) {
+    if (reachableLoads.has(id)) continue;
+    typicalMa += ma;
+    drawIds.push(id);
+  }
+  return { typicalMa, drawIds };
 }
 
 // The power tree: one entry per rail, in the order the wires build them.
@@ -261,14 +306,10 @@ export function powerRails(doc) {
   const rails = busComponents(doc, 'power', vertexOf).map((vertices) => {
     const sources = new Map();
     const draws = new Map();
-    // A pass-through part is neither end of the rail, but it is in series with
-    // all of it: a fuse's rating is a limit on the whole rail's current, so it
-    // is kept rather than dropped.
+    // Keep pass-through parts so their protected branches can be checked.
     const passes = new Map();
     for (const v of vertices) {
-      const cut = v.indexOf(SEP);
-      const id = v.slice(0, cut);
-      const kind = v.slice(cut + 1);
+      const [id, kind] = JSON.parse(v);
       const node = byId.get(id);
       if (!node) continue;
       const bucket = kind === 'pass' ? passes : (kind === 'feed' ? sources : draws);
@@ -277,16 +318,20 @@ export function powerRails(doc) {
     return { sources: [...sources.values()], draws: [...draws.values()], passes: [...passes.values()] };
   }).filter((r) => r.sources.length || r.draws.length);
 
+  const feedByNode = new Map();
+  rails.forEach((rail, index) => {
+    for (const source of rail.sources) feedByNode.set(source.node.id, index);
+  });
+
   // Rails resolve in whatever order they are asked for; `guard` holds the
   // rails already being summed so a regulator wired in a ring (its own output
   // feeding its input, however that came about) stops instead of recursing.
   // Resolve each root independently: a total computed with a different guard
   // cannot be reused in a cycle without counting a load twice.
-  const load = (index, guard) => {
+  const load = (index, guard, drawCurrents) => {
     const rail = rails[index];
     const next = new Set(guard).add(index);
     let typicalMa = 0;
-    let peakMa = 0;
     const excursions = new Map();
     // Parts with missing own or downstream figures, by id so the reader can
     // locate the incomplete branch. A partial branch still contributes its
@@ -296,20 +341,28 @@ export function powerRails(doc) {
     let known = false;
     for (const entry of rail.draws) {
       if (entry.currents.typicalMa != null || entry.currents.peakMa != null) declared = true;
-      const d = drawOf(entry, rails, load, next, doc.engineering?.budget);
+      const d = drawOf(entry, rails, feedByNode.get(entry.node.id), load, next, doc.engineering?.budget);
       if (!d.known || d.incomplete) unknownIds.push(entry.node.id);
       if (!d.known) continue;
       known = true;
       typicalMa += d.typicalMa;
+      drawCurrents?.set(entry.node.id, d.typicalMa);
       for (const [key, excursion] of d.excursions)
         excursions.set(key, Math.max(excursions.get(key) || 0, excursion));
     }
-    peakMa = typicalMa + [...excursions.values()].reduce((a, b) => a + b, 0);
+    const peakMa = typicalMa + [...excursions.values()].reduce((a, b) => a + b, 0);
     return { typicalMa, peakMa, excursions, unknown: unknownIds.length, unknownIds, known, declaredDraw: declared };
   };
 
+  let neighbors;
   return rails.map((rail, i) => {
-    const summed = load(i, new Set());
+    const rated = rail.passes.filter(p => p.currents.limitMa != null);
+    const drawCurrents = rated.length ? new Map() : null;
+    const summed = load(i, new Set(), drawCurrents);
+    for (const pass of rated) {
+      neighbors ??= fuseTopology(doc, vertexOf, partOfId);
+      pass.protectedLoad = fuseLoad(pass, rail.sources, drawCurrents, neighbors);
+    }
     const declaredLimit = rail.sources.some((s) => s.currents.limitMa != null);
     const declaredCell = rail.sources.some((s) => s.currents.capacityMah != null);
     // What the rail could deliver: the limits its supplies declare, added up.
@@ -329,7 +382,7 @@ export function powerRails(doc) {
       known: summed.known,
       // Whether anything on this rail opted into the budget at all. A board
       // that declares no currents gets no findings and no numbers.
-      declared: summed.declaredDraw || declaredLimit || declaredCell,
+      declared: summed.declaredDraw || declaredLimit || declaredCell || rated.length > 0,
       declaredDraw: summed.declaredDraw,
       declaredLimit,
       limitMa: limits.length ? limits.reduce((a, b) => a + b, 0) : null,
@@ -350,7 +403,8 @@ export function runtimeHours(capacityMah, ma) {
 // the draw is the rail's, so each cell reporting the full draw on its own
 // would halve the answer. The caller words the shared case.
 export function railCells(rail) {
-  return rail.unknown ? [] : rail.sources.filter((s) => s.currents.capacityMah != null);
+  if (rail.unknown || rail.sources.some(s => s.currents.capacityMah == null)) return [];
+  return rail.sources;
 }
 export function sharedCapacityMah(cells) {
   return cells.reduce((sum, s) => sum + s.currents.capacityMah, 0);
@@ -367,7 +421,7 @@ export function powerSummary(doc) {
   // is not told a duty-cycle average is a "continuous" draw.
   const flat = analysisDoc(doc);
   const assumed = !!(flat.engineering?.budget || flat.nodes.some((n) => n.budget || n.analysisBudget));
-  return powerRails(doc).map((rail) => {
+  return powerRails(flat).map((rail) => {
     const byId = new Map(rail.draws.map((e) => [e.node.id, e]));
     return {
       sources: rail.sources.map((s) => s.node.label),

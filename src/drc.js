@@ -188,7 +188,8 @@ export function checkDoc(doc) {
   //     a regulator's rail field may describe its input, so only a declared
   //     output voltage counts for it, and a regulator is never judged as a
   //     consumer. RDK boards have their own documented-range rule.
-  for (const rail of powerRails(doc)) {
+  const rails = powerRails(doc);
+  for (const rail of rails) {
     const supplies = rail.sources.map(({ node: s }) => {
       const part = nodePart(s);
       const converts = part.ports.some((p) => p.bus === 'power' && !(part.feeds || []).includes(p.id) && !(part.passes || []).includes(p.id));
@@ -233,7 +234,7 @@ export function checkDoc(doc) {
   //    Only a rail somebody has put a figure on is reported, so a board that
   //    never fills the current fields in stays as quiet as it was before the
   //    fields existed.
-  for (const rail of powerRails(doc)) {
+  for (const rail of rails) {
     if (!rail.declared) continue;
     const draw = formatCurrent(rail.typicalMa);
     const peak = formatCurrent(rail.peakMa);
@@ -320,27 +321,28 @@ export function checkDoc(doc) {
         ids,
       });
     }
-    // A fuse or a fuse box is in series with the whole rail, so its rating is
-    // a limit on everything downstream of it. Only the typical sum is judged:
+    // Compare the protected branch to its rating. Only typical load is judged:
     // a fuse has a time-current curve and is meant to carry a brief overload,
     // so calling its rating blown on a sum of datasheet peaks would be wrong.
     for (const pass of rail.passes) {
       const rating = pass.currents.limitMa;
-      if (rating == null) continue;
-      const vars = { label: pass.node.label, limit: formatCurrent(rating), draw };
-      if (rail.typicalMa > rating) {
+      const load = pass.protectedLoad;
+      if (rating == null || !load) continue;
+      const branchIds = [...rail.sources.map(s => s.node.id), pass.node.id, ...load.drawIds];
+      const vars = { label: pass.node.label, limit: formatCurrent(rating), draw: formatCurrent(load.typicalMa) };
+      if (load.typicalMa > rating) {
         findings.push({
           level: 'error',
           rule: 'power-fuse-rating',
-          message: tr('{label} is rated {limit}, but the parts on its rail draw {draw}.', vars),
-          ids,
+          message: tr('{label} is rated {limit}, but the loads fed through it draw {draw}.', vars),
+          ids: branchIds,
         });
-      } else if (rail.typicalMa > rating * 0.8) {
+      } else if (load.typicalMa > rating * 0.8) {
         findings.push({
           level: 'warning',
           rule: 'power-fuse-rating',
-          message: tr('{label} is rated {limit} and the parts on its rail already draw {draw}.', vars),
-          ids,
+          message: tr('{label} is rated {limit} and the loads fed through it already draw {draw}.', vars),
+          ids: branchIds,
         });
       }
     }

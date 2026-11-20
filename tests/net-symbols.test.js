@@ -71,3 +71,14 @@ test('the MCU offers an SWD pin the debug header can reach, and the new parts ar
   ]);
   assert.deepEqual(checkDoc(shifted).filter((f) => f.rule === 'bus-mismatch'), []);
 });
+
+test('separate subsystems can each have a local rail with the same display name', async () => {
+  const { Store } = await import('../src/state.js');
+  const { groupSubsystem } = await import('../src/subsystems.js');
+  const d = labelled();
+  const store = new Store(d);
+  groupSubsystem(store, ['ldo', 'r1'], 'Module');
+  groupSubsystem(store, ['mcu', 'r2'], 'Module');
+  const [supply] = powerRails(store.doc).filter(r => r.sources.length);
+  assert.deepEqual(supply.draws, []);
+});

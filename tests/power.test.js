@@ -493,3 +493,22 @@ test('average mode without a sleep current leaves the part unknown rather than c
   assert.equal(r.typicalMa, 0);
   assert.deepEqual(powerSummary(d)[0].runtimes, [], 'no runtime from an incomplete load');
 });
+
+test('runtime requires a declared capacity from every source on the rail', () => {
+  const d = doc([node('pack', 'battery', { capacity: '2Ah' }), node('other', 'battery'),
+    node('load', 'mcu', { ityp: '100mA' })],
+  [wire('a', 'power', 'pack', 'out', 'load', 'vcc'), wire('b', 'power', 'other', 'out', 'load', 'vcc')]);
+  assert.deepEqual(powerSummary(d)[0].runtimes, []);
+  d.nodes[1] = node('other', 'jack');
+  assert.deepEqual(powerSummary(d)[0].runtimes, []);
+});
+
+test('a custom draw pin named feed stays a load on its power rail', () => {
+  const load = node('sensor', 'custom', { ityp: '100mA' });
+  load.part = { name: 'Sensor', category: 'misc', ports: [{ id: 'feed', name: 'Supply', side: 'left', bus: 'power' }],
+    fields: [{ id: 'ityp', label: 'Typical current', type: 'text' }] };
+  const d = doc([node('pack', 'battery'), load], [wire('a', 'power', 'pack', 'out', 'sensor', 'feed')]);
+  const [r] = powerRails(d);
+  assert.deepEqual(r.sources.map(s => s.node.id), ['pack']);
+  assert.equal(r.typicalMa, 100);
+});

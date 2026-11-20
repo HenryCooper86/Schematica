@@ -311,7 +311,7 @@ test('a fuse is checked against the rail it carries, and its peaks are left alon
   const fuse = budget(d).filter((f) => f.rule === 'power-fuse-rating');
   assert.equal(fuse.length, 1);
   assert.equal(fuse[0].level, 'error');
-  assert.equal(fuse[0].message, 'Fuse is rated 1 A, but the parts on its rail draw 1.2 A.');
+  assert.equal(fuse[0].message, 'Fuse is rated 1 A, but the loads fed through it draw 1.2 A.');
   assert.deepEqual(fuse[0].ids, ['Pack', 'Fuse', 'Motor'], 'the fuse is in the selection it names');
   const ok = doc(
     [node('Pack', 'battery', { fields: { imax: '5A' } }), node('Fuse', 'fuse', { fields: { imax: '3A' } }),
@@ -420,7 +420,7 @@ test('the rules added to the budget read in Chinese too', () => {
     const say = (d, rule) => checkDoc(d).find((f) => f.rule === rule).message;
     assert.equal(say(peaks, 'power-budget-peak'), 'LDO 可提供 600 mA；若其电压轨上的峰值同时出现，合计为 2.5 A。');
     assert.equal(say(peaks, 'power-budget-unknown-parts'), '该电压轨上有 1 个部件的电流数据不完整（包括下游负载）；180 mA 仅为已知电流的小计。');
-    assert.equal(say(fuse, 'power-fuse-rating'), 'Fuse 的额定电流为 1 A，而其电压轨上的部件需要 1.2 A。');
+    assert.equal(say(fuse, 'power-fuse-rating'), 'Fuse 的额定电流为 1 A，而经其供电的负载需要 1.2 A。');
   } finally {
     setLang('en');
   }
@@ -551,4 +551,32 @@ test('two unconnected hosts with the same IP address are a warning', () => {
   assert.deepEqual(ips([host('a', 'laptop', '10.0.0.5'), host('b', 'windows', '10.0.0.5')], [wire('w1', 'eth', 'a', 'e', 'b', 'w')]), [],
     'a host and the OS card wired to it are one machine');
   assert.deepEqual(ips([host('a', 'server', '10.0.0.5'), host('b', 'ipaddress', '10.0.0.5')]), [], 'an IP Address card names the address');
+});
+
+test('a fuse carries only loads whose supply path runs through it', () => {
+  const d = doc(
+    [node('Pack', 'battery'), node('Fuse', 'fuse', { fields: { imax: '1A' } }),
+      node('Small', 'mcu', { fields: { ityp: '100mA' } }), node('Large', 'motor', { fields: { ityp: '2A' } })],
+    [wire('in', 'power', 'Pack', 'out', 'Fuse', 'in'), wire('out', 'power', 'Fuse', 'out', 'Small', 'vcc'),
+      wire('tap', 'power', 'Large', 'vcc', 'Fuse', 'in')],
+  );
+  const warnings = () => checkDoc(d).filter(f => f.rule === 'power-fuse-rating');
+  assert.deepEqual(warnings(), []);
+  d.nodes[2].fields.ityp = '1.1A';
+  assert.deepEqual(warnings()[0].ids, ['Pack', 'Fuse', 'Small']);
+  d.nodes[2].fields.ityp = '100mA';
+  d.wires[2].to.port = 'out';
+  assert.match(warnings()[0].message, /2\.1 A/);
+  d.wires.push(wire('bypass', 'power', 'Pack', 'out', 'Large', 'vcc'));
+  assert.deepEqual(warnings(), []);
+});
+
+test('a fuse rating is checked against the load carried through a regulator', () => {
+  const d = doc(
+    [node('Pack', 'battery'), node('Fuse', 'fuse', { fields: { imax: '1A' } }),
+      node('Reg', 'regulator'), node('Motor', 'motor', { fields: { ityp: '2A' } })],
+    [wire('a', 'power', 'Pack', 'out', 'Fuse', 'in'), wire('b', 'power', 'Reg', 'in', 'Fuse', 'out'),
+      wire('c', 'power', 'Reg', 'out', 'Motor', 'vcc')],
+  );
+  assert.ok(checkDoc(d).some(f => f.rule === 'power-fuse-rating' && f.level === 'error'));
 });

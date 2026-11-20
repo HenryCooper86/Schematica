@@ -132,6 +132,11 @@ fields count only in active mode; in sleep or average mode a part without a
 budget record is an unknown load. A conversion requires all three conversion
 parameters. Legacy boards retain their original 1:1 current accounting unless
 explicit conversion data is supplied. Incomplete loads suppress runtime estimates.
+A shared rail gets a runtime estimate only when every source declares its
+capacity. Fuse checks count the known load that must pass through each fuse,
+including loads behind regulators. A load with a supply path around the fuse
+cannot establish an overload on that fuse.
+
 Known totals remain visible. This does not model inrush, transient storage,
 thermal effects, battery ageing, voltage cutoff, or actual peak correlations.
 

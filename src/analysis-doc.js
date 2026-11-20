@@ -28,7 +28,11 @@ export function analysisDoc(source) {
         // Software targets are local node references, including when unresolved.
         const fields = n.kind === 'rdksoftware' && n.fields?.target
           ? { ...n.fields, target: idAt(path, n.fields.target) } : n.fields;
-        out.nodes.push({ ...n, ...(fields ? { fields } : {}), id, localId: n.id, selectionId, analysisScope: JSON.stringify(path), analysisBudget: doc.engineering?.budget || { mode: 'active', peaks: 'simultaneous' }, x: n.x + offset.x, y: n.y + offset.y, label: [...labels, n.label].join(' / ') });
+        out.nodes.push({
+          ...n, ...(fields ? { fields } : {}), id, localId: n.id, localLabel: n.label, selectionId,
+          analysisScope: JSON.stringify(path), analysisBudget: doc.engineering?.budget || { mode: 'active', peaks: 'simultaneous' },
+          x: n.x + offset.x, y: n.y + offset.y, label: [...labels, n.label].join(' / '),
+        });
         mapped.set(n.id, [id]);
       }
     }
