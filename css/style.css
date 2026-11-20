@@ -454,6 +454,8 @@ g.node:hover .ports,
 #hintbar .hint-more { flex: none; }
 #hintbar .hint-more::before { content: '\00b7'; margin: 0 4px; }
 #hintbar kbd {
+  /* Include the keycap's padding and border in the row height. */
+  display: inline-block;
   font-family: var(--mono);
   font-size: 10px;
   color: var(--muted);

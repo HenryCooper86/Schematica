@@ -43,6 +43,22 @@ export async function runLayoutChecks({ js, send, check, sleep, screenshot }) {
     await js(`(async()=>{const {setLang}=await import('/src/i18n.js');setLang('${lang}')})()`);
     for (const [width, height] of [[1366,768],[390,844],[320,568],[844,390]]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      if (width >= 844) {
+        const hints = await js(`(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const list = document.querySelector('#hintbar .hint-items');
+          const box = list.getBoundingClientRect();
+          const keys = [...list.querySelectorAll('kbd, span')].filter(el => el.getClientRects().length);
+          const clipped = keys.filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.top < box.top - 0.1 || r.bottom > box.bottom + 0.1 ||
+              r.left < box.left - 0.1 || r.right > box.right + 0.1;
+          }).map(el => el.textContent);
+          return { visible: keys.length, clipped };
+        })()`);
+        check(`shortcut keycaps and labels fit at ${width}px (${lang})`,
+          hints.visible > 0 && !hints.clipped.length, JSON.stringify(hints));
+      }
       for (const [id, open] of cases) {
         await js(`${open};true`);
         await sleep(30);
