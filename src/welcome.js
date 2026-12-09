@@ -55,7 +55,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
 // page is simply shown.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!calm && 'IntersectionObserver' in window) {
-  const targets = [...document.querySelectorAll('.welcome-band > h2, .welcome-stats dl > div, .welcome-case-text, .welcome-clip, .welcome-cards > article, .welcome-route > li, .welcome-limits li, .welcome-shot, .welcome-close .welcome-actions')];
+  const targets = [...document.querySelectorAll('.welcome-band > h2, .welcome-band-lede, .welcome-stats dl > div, .welcome-case-text, .welcome-clip, .welcome-cards > article, .welcome-route > li, .welcome-limits li, .welcome-shot, .welcome-close .welcome-actions')];
   targets.forEach((target) => {
     target.classList.add('rise');
     target.style.setProperty('--rise-delay', `${[...target.parentElement.children].indexOf(target) * 80}ms`);
