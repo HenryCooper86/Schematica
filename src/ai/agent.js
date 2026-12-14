@@ -37,6 +37,16 @@ function withoutDocuments(messages) {
   }) }));
 }
 
+// A finished turn goes back without Claude's thinking blocks. Each block is
+// bound to the exact conversation that produced it, and withoutDocuments has
+// taken the board snapshot and the attachments out of that conversation:
+// the 5.5 models may refuse the whole request over it. Thinking inside the
+// running tool loop, where nothing is edited, is replayed untouched.
+function withoutThinking(history) {
+  return history.map(m => (Array.isArray(m.raw)
+    ? { ...m, raw: m.raw.filter(b => b?.type !== 'thinking' && b?.type !== 'redacted_thinking') } : m));
+}
+
 // Providers can resolve after Stop (or after a different board is opened).
 // Check ownership at each asynchronous boundary before accepting any edits.
 function requestGuard(store, signal) {
@@ -58,7 +68,7 @@ export async function runRequest({
   store = null, signal = null, onText = null, onStatus = null, maxRounds = MAX_ROUNDS,
 }) {
   const messages = [
-    ...history,
+    ...withoutThinking(history),
     { role: 'user', content: userContent(userText, boardText, documentText) },
   ];
   const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
@@ -175,7 +185,7 @@ export async function runSingleShot({
   store = null, signal = null, onText = null, onStatus = null,
 }) {
   const messages = [
-    ...history,
+    ...withoutThinking(history),
     { role: 'user', content: userContent(userText, boardText, documentText) },
   ];
   const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };

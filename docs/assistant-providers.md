@@ -94,7 +94,7 @@ reasoning, undo actions, credentials, and raw attachment data are excluded from
 the archive. Ordinary messages may still contain quoted source text. The former
 single saved conversation is migrated automatically when present.
 
-Effort currently applies to Anthropic's Opus and Sonnet models; Haiku 4.5 and
+Effort currently applies to Anthropic's models except Haiku 4.5; that model and
 the other presets use their provider's defaults, and the effort setting is not
 sent to them. Gemini tool-call thought signatures, and reasoning that a provider
 streams as `reasoning_content` (DeepSeek, for one), are retained for the tool

@@ -126,6 +126,23 @@ test('history is passed through and text streams to onText', async () => {
   assert.equal(res.messages.length, 4);
 });
 
+// The board snapshot leaves a finished turn, so the thinking signed over it
+// must leave too; inside the running tool loop it has to stay.
+test('thinking is replayed within a tool loop and dropped from finished turns', async () => {
+  const think = (n) => ({ type: 'thinking', thinking: '', signature: `sig${n}` });
+  const use = { type: 'tool_use', id: build.id, name: build.name, input: build.input };
+  const { store, executor, provider } = setup([
+    { toolCalls: [build], stop: 'tool_use', raw: [think(1), use] },
+    { text: 'Done.', stop: 'end', raw: [think(2), { type: 'text', text: 'Done.' }] },
+    { text: 'Again.', stop: 'end', raw: [think(3), { type: 'text', text: 'Again.' }] },
+  ]);
+  const first = await runRequest({ provider, executor, store, system: SYSTEM, history: [], userText: 'build', boardText: 'b1' });
+  assert.deepEqual(provider.calls[1].messages[1].raw, [think(1), use], 'the tool loop replays thinking unchanged');
+  await runRequest({ provider, executor, store, system: SYSTEM, history: first.messages, userText: 'more', boardText: 'b2' });
+  const sent = provider.calls[2].messages.filter((m) => m.role === 'assistant').map((m) => m.raw);
+  assert.deepEqual(sent, [[use], [{ type: 'text', text: 'Done.' }]]);
+});
+
 test('tool calls in a reply that stopped for max_tokens are answered with errors, not run', async () => {
   const { store, executor, provider } = setup([{ text: 'partial', toolCalls: [build], stop: 'max_tokens' }]);
   const res = await runRequest({ provider, executor, store, system: SYSTEM, history: [], userText: 'x', boardText: 'b' });

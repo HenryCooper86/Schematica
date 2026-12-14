@@ -9,8 +9,8 @@ function fakeStorage() {
 
 test('defaults come from the provider table and merge with what is stored', () => {
   const s = createSettings(fakeStorage());
-  assert.deepEqual(s.get(), { provider: 'anthropic', model: 'claude-opus-5', baseUrl: 'https://api.anthropic.com', effort: 'medium', remember: false, tools: null, connected: false });
-  s.set({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5' });
+  assert.deepEqual(s.get(), { provider: 'anthropic', model: 'claude-opus-5-5', baseUrl: 'https://api.anthropic.com', effort: 'medium', remember: false, tools: null, connected: false });
+  s.set({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5-5' });
   assert.equal(s.get().baseUrl, PROVIDERS.openrouter.baseUrl, 'base url follows the provider until set');
   s.set({ baseUrl: 'http://box:11434' });
   assert.equal(s.get().baseUrl, 'http://box:11434');
@@ -43,7 +43,7 @@ test('configured means a model and, where needed, a key', () => {
   assert.equal(s.configured(), true);
   s.set({ provider: 'openrouter' });
   assert.equal(s.configured(), false, 'OpenRouter has no default model');
-  s.set({ model: 'anthropic/claude-sonnet-5' });
+  s.set({ model: 'anthropic/claude-sonnet-5-5' });
   assert.equal(s.configured(), false, 'keys are per provider: the Anthropic key does not carry over');
   s.setKey('or-key', false);
   assert.equal(s.configured(), true);
@@ -90,7 +90,7 @@ for (const [field, value] of [
 test('a browser with storage blocked still boots the assistant', () => {
   const s = createSettings(null);
   assert.equal(s.get().provider, 'anthropic');
-  assert.equal(s.get().model, 'claude-opus-5');
+  assert.equal(s.get().model, 'claude-opus-5-5');
   s.setKey('k', true);
   assert.equal(s.getKey(), 'k', 'the key lives in memory for the session');
   s.set({ effort: 'high' });
@@ -100,8 +100,9 @@ test('a browser with storage blocked still boots the assistant', () => {
 });
 
 test('cost estimates use the price table per million tokens', () => {
-  const cost = estimateCost('claude-opus-5', { input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0 });
-  assert.equal(cost, 5 + 2.5 + 1);
+  const cost = estimateCost('claude-opus-5-5', { input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0 });
+  assert.equal(cost, 4 + 2 + 0.4);
+  assert.equal(estimateCost('claude-opus-5', { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 }), 5, 'a saved earlier model keeps its price');
   assert.equal(estimateCost('mystery-model', { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }), null);
 });
 
@@ -276,8 +277,9 @@ test('an unknown stored provider falls back to Anthropic with its own model and 
 
 test('effort applies to Anthropic models with adaptive thinking only', async () => {
   const { usesEffort } = await import('../src/ai/settings.js');
-  assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-opus-5' }), true);
+  assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-opus-5-5' }), true);
   assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-haiku-4-5' }), false);
+  assert.equal(usesEffort({ provider: 'anthropic', model: 'claude-haiku-5-5' }), true);
   assert.equal(usesEffort({ provider: 'deepseek', model: 'deepseek-flash' }), false);
 });
 

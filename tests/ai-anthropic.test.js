@@ -10,10 +10,10 @@ const TOOLS = [
 const SYSTEM = ['STABLE', 'PER'];
 
 test('the request body carries streaming, adaptive thinking, effort, cached system, strict tools', () => {
-  const body = toAnthropicRequest({ model: 'claude-opus-5', effort: 'high', system: SYSTEM, messages: [
+  const body = toAnthropicRequest({ model: 'claude-opus-5-5', effort: 'high', system: SYSTEM, messages: [
     { role: 'user', content: [{ type: 'text', text: 'hi' }] },
   ], tools: TOOLS });
-  assert.equal(body.model, 'claude-opus-5');
+  assert.equal(body.model, 'claude-opus-5-5');
   assert.equal(body.stream, true);
   assert.equal(body.max_tokens, 16000);
   assert.deepEqual(body.thinking, { type: 'adaptive' });
@@ -32,7 +32,7 @@ test('haiku 4.5 gets neither adaptive thinking nor an effort, other models get b
   const haiku = toAnthropicRequest({ model: 'claude-haiku-4-5', effort: 'high', system: SYSTEM, messages: [], tools: [] });
   assert.equal('thinking' in haiku, false, 'haiku rejects adaptive thinking');
   assert.equal('output_config' in haiku, false, 'haiku rejects an effort');
-  const opus = toAnthropicRequest({ model: 'claude-opus-5', effort: 'high', system: SYSTEM, messages: [], tools: [] });
+  const opus = toAnthropicRequest({ model: 'claude-opus-5-5', effort: 'high', system: SYSTEM, messages: [], tools: [] });
   assert.deepEqual(opus.thinking, { type: 'adaptive' });
   assert.deepEqual(opus.output_config, { effort: 'high' });
 });
@@ -176,14 +176,14 @@ test('the provider posts to /v1/messages with the browser headers and streams th
       ['message_stop', {}],
     ]);
   };
-  const p = anthropicProvider({ baseUrl: 'https://api.anthropic.com/', apiKey: 'sk-x', model: 'claude-opus-5', effort: 'medium', fetchImpl });
+  const p = anthropicProvider({ baseUrl: 'https://api.anthropic.com/', apiKey: 'sk-x', model: 'claude-opus-5-5', effort: 'medium', fetchImpl });
   const r = await p.chat({ system: SYSTEM, messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: TOOLS });
   assert.equal(seen[0].url, 'https://api.anthropic.com/v1/messages');
   assert.equal(seen[0].init.method, 'POST');
   assert.equal(seen[0].init.headers['x-api-key'], 'sk-x');
   assert.equal(seen[0].init.headers['anthropic-version'], '2023-06-01');
   assert.equal(seen[0].init.headers['anthropic-dangerous-direct-browser-access'], 'true');
-  assert.equal(JSON.parse(seen[0].init.body).model, 'claude-opus-5');
+  assert.equal(JSON.parse(seen[0].init.body).model, 'claude-opus-5-5');
   assert.equal(r.text, 'ok');
   assert.equal(r.stop, 'end');
   assert.deepEqual(r.usage, { input: 5, output: 2, cacheRead: 0, cacheWrite: 0 });
