@@ -206,7 +206,7 @@ export const EXAMPLES = [
         { id: 'w11', bus: 'rf', from: { node: 'n11', port: 'ble' }, to: { node: 'n8', port: 'rf' }, label: 'push', arrow: null, style: null, flow: null },
       ],
       zones: [
-        { id: 'z1', x: 24, y: 96, w: 704, h: 400, label: 'Greenhouse node', color: '#34d399' },
+        { id: 'z1', x: 24, y: 72, w: 704, h: 424, label: 'Greenhouse node', color: '#34d399' },
         { id: 'z2', x: 776, y: 112, w: 440, h: 288, label: 'Backend', color: '#e879f9' },
       ],
       notes: [
@@ -309,7 +309,7 @@ export const EXAMPLES = [
       zones: [
         { id: 'z1', x: 24, y: 96, w: 190, h: 264, label: 'Power', color: '#f87171' },
         { id: 'z2', x: 536, y: 416, w: 200, h: 128, label: 'Drive', color: '#f472b6' },
-        { id: 'z3', x: 536, y: 128, w: 200, h: 250, label: 'Perception', color: '#22d3ee' },
+        { id: 'z3', x: 536, y: 96, w: 200, h: 282, label: 'Perception', color: '#22d3ee' },
       ],
       notes: [
         { id: 't1', x: 288, y: 56, text: 'Bumper interrupt stops the stepper in under 2 ms' },
