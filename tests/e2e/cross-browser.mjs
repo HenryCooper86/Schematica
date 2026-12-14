@@ -38,11 +38,16 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const probe = createServer(); await new Promise(r => probe.listen(0, '127.0.0.1', r));
 const port = probe.address().port; await new Promise(r => probe.close(r));
-const driver = spawn(browser === 'safari' ? '/usr/bin/safaridriver' : (process.env.GECKODRIVER_PATH || 'geckodriver'), ['--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
+const driver = spawn(browser === 'safari' ? '/usr/bin/safaridriver' : (process.env.GECKODRIVER_PATH || 'geckodriver'), ['--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+// The driver leads a process group of its own, so that the browser it started
+// goes with it. One left behind would keep this process from ending.
+const stopDriver = () => { try { process.kill(-driver.pid, 'SIGKILL'); } catch { driver.kill('SIGKILL'); } };
 let driverLog = '', session;
 driver.on('error', e => { driverLog += e.message; });
 for (const stream of [driver.stdout, driver.stderr]) stream.on('data', d => { driverLog = (driverLog + d).slice(-12000); });
+let lastCommand = 'none';
 const request = async (method, path, body) => {
+  lastCommand = `${method} ${path.replace(/^\/session\/[^/]+/, '')} ${body?.args ? body.args[0] : JSON.stringify(body ?? '')}`.replace(/\s+/g, ' ').slice(0, 300);
   const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(60000) });
   const data = await r.json();
   if (!r.ok || data.value?.error) throw new Error(data.value?.message || JSON.stringify(data));
@@ -84,6 +89,27 @@ const load = async () => {
   }
   throw new Error('Editor did not initialize');
 };
+// A run takes one to two minutes. When the browser stops answering, every poll
+// waits a minute for it, so the whole run has a limit, below that of the CI job,
+// and says where it stopped.
+const WATCHDOG_S = Number(process.env.E2E_WATCHDOG_S) || 360;
+const finish = async () => {
+  report.errors = errors;
+  await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  await writeFile(join(output, 'driver.log'), driverLog);
+};
+const exit = async (code) => {
+  stopDriver();
+  await new Promise((done) => process.stdout.write('', done));
+  process.exit(code);
+};
+setTimeout(async () => {
+  report.passed = false;
+  report.error = `The run did not finish within ${WATCHDOG_S}s. Last check: ${report.checks.at(-1)?.name ?? 'none'}. Last command: ${lastCommand}`;
+  console.log(`FAIL watchdog — ${report.error}`);
+  await finish().catch((error) => console.log(String(error)));
+  await exit(1);
+}, WATCHDOG_S * 1000);
 try {
   let ready = false;
   for (let i=0;i<100;i++) { try { await request('GET','/status'); ready=true; break; } catch { if (driver.exitCode !== null) break; await sleep(100); } }
@@ -160,10 +186,8 @@ try {
   if (session) await screenshot('failure').catch(() => {});
   console.error(report.error); process.exitCode = 1;
 } finally {
-  report.errors = errors;
-  await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-  await writeFile(join(output, 'driver.log'), driverLog);
+  await finish();
   if (session) await request('DELETE', `/session/${session}`).catch(() => {});
-  driver.kill(); server.close();
   console.log(`${report.checks.filter(c=>c.passed).length}/${report.checks.length} checks passed; ${join(output, 'report.json')}`);
+  await exit(process.exitCode ?? 0);
 }
