@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (not yet released)
+## 1.0.0 (2026-12-14)
 
 The first numbered release. Boards saved by any earlier version still open.
 
