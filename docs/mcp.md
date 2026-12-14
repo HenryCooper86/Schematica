@@ -1,0 +1,72 @@
+# Use Schematica from an AI agent
+
+[Documentation home](README.md) · [Development](development.md)
+
+`mcp/server.mjs` gives an AI agent, such as Claude Code, the tools the editor's
+own assistant uses: it can draw a board, run the design rules, fix what they
+report and save a `.schematica.json` file in your project. It speaks the
+[Model Context Protocol](https://modelcontextprotocol.io) over standard input and
+output. It needs Node.js 22 or newer and a copy of this repository, and nothing to
+install.
+
+## Set it up
+
+In Claude Code, from the project that should hold the boards:
+
+```sh
+claude mcp add schematica -- node /path/to/Schematica/mcp/server.mjs --root "$PWD"
+```
+
+Other clients take the same command in their configuration file:
+
+```json
+{
+  "mcpServers": {
+    "schematica": {
+      "command": "node",
+      "args": ["/path/to/Schematica/mcp/server.mjs", "--root", "/path/to/your/project"]
+    }
+  }
+}
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--root DIR` | The only folder boards are read from and written to. The default is the folder the client starts the server in. |
+| `--site URL` | The editor that share links open. Point it at your own deployment if you run one. |
+
+Then ask for what you want, for example: "Draw an ESP32-S3 with a BME280 on I2C
+and an AMS1117-3.3 regulator from USB, check it, and save it as
+`docs/sensor.schematica.json`."
+
+## What the agent can do
+
+The server holds one board in memory at a time.
+
+| Tools | Use |
+| --- | --- |
+| `new_board`, `open_board`, `save_board` | Start, load and write a board file |
+| `search_parts`, `list_presets`, `rdk_reference`, `read_skill` | Find parts and their ports |
+| `apply_edits`, `arrange` | Add, connect, change, remove and lay out items |
+| `fill_known_values` | Fill blank voltage limits and bus speeds from [datasheets and marked rails](engineering-workflows.md#interfaces) |
+| `get_board`, `run_checks` | Read the board and its findings |
+| `set_power_tags` | Draw power and ground as tags |
+| `reconstruct_from_log`, `cve_explainer` | Build an incident or CVE board |
+| `export_svg`, `share_link` | Hand the result to a person |
+
+## What it will not do
+
+- Read or write outside `--root`, including through `..` or a symbolic link.
+- Replace a file it did not open, or one that changed on disk since it was opened, or
+  drop unsaved changes, unless the agent says so in the call (`overwrite`, `discard`).
+- Use the network, with one exception: `cve_explainer` looks up the CVE id it is
+  given in the public CVE record service.
+- Upload a board. A share link carries the whole board after its `#`, so anyone you
+  give the link to can read it.
+
+The agent you connect does read the boards, and sends what it reads to its own model
+provider. As in the editor, the checks compare declared values. They do not simulate
+a circuit or certify hardware.
+
+For a check in CI with no agent involved, use
+[`npm run check:board`](development.md#check-a-saved-board-without-opening-the-editor).

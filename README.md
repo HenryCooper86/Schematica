@@ -57,6 +57,7 @@ previous board, and ends with short starts for network and security boards.
 | Present a guided tour of the architecture | [Present your board](docs/user-guide.md#present-your-board) |
 | Use the assistant with your own provider | [Assistant guide](docs/user-guide.md#use-the-assistant) |
 | Draw an enterprise network, explain an attack or replay an incident from a log | [Explain an attack or incident](docs/user-guide.md#explain-an-attack-or-incident) |
+| Let Claude Code or another AI agent draw and check board files | [Use Schematica from an AI agent](docs/mcp.md) |
 | Review a shared snapshot with a team | [Team reviews](docs/user-guide.md#review-with-a-team) |
 
 The interface supports English and Simplified Chinese. **中文 / EN** changes the

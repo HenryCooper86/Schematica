@@ -5,7 +5,7 @@ import { checkLayout } from '../layout-checks.js';
 // The tools the model may call, and an executor that runs them over a
 // two-method interface: getDoc() reads the document, commit(fn) mutates it.
 // The browser passes the store (commit = store.mutate inside a batch); tests
-// and a future MCP server pass a plain document.
+// and the MCP server (mcp/session.mjs) pass a plain document.
 import { filterParts, filterTemplates } from '../search.js';
 import { PARTS } from '../palette.js';
 import { presetsFor } from '../presets.js';
@@ -153,6 +153,9 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
     run_checks(input) {
       const findings = checkDoc(getDoc());
       if (input.include_layout === true) return ok(JSON.stringify({ design: findings, layout: checkLayout(getDoc()) }));
+      // "Passes every check" on an empty board reads as success to a model whose
+      // batch was just rejected.
+      if (!getDoc().nodes.length) return ok('The board has no parts, so there is nothing to check yet.');
       if (!findings.length) return ok('No findings: the board passes every check.');
       return ok(findings.map(findingLine).join('\n'));
     },

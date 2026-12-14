@@ -44,6 +44,8 @@ python3 -m unittest discover -s tests/deploy   # deployment-tool tests (Python 3
 
 **Server (`server/`).** `server/index.js` is a dependency-free Node HTTP server: static files, the assistant provider allowlist and public-URL source fetching (`web.js`), and the optional shared team-review API (`team-api.js`, `team-store.js`, `team-projects.js`, `team-validation.js`; needs private storage and identity configuration). It binds to loopback by default; see `docs/backend.md`. The app also works served by any static server (without server-only features). Board storage is per origin.
 
+**MCP server (`mcp/`).** `node mcp/server.mjs --root DIR` serves the assistant's board tools to an AI agent over stdio, with no dependency and no model call. `board-files.mjs` keeps every read and write inside the root; `session.mjs` holds the current board. See `docs/mcp.md`.
+
 **Other.** `relay/` is a Cloudflare Worker CORS relay for provider requests. `deploy/`, `Dockerfile`, `compose.yaml` and the `lightsail` workflow deploy to Lightsail behind Caddy; pushes to `main` run CI and then deploy the tested revision.
 
 ## Conventions

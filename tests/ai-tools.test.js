@@ -45,6 +45,7 @@ test('get_board and run_checks read the current document', () => {
   assert.match(checks.text, /^(error|warning) [\w-]+ ".+" ids: /m);
   const clean = plain(structuredClone(EXAMPLES.find((e) => e.id === 'sensor-node-clean').doc)).run('run_checks', {});
   assert.match(clean.text, /passes every check/);
+  assert.match(plain(newDoc('Empty')).run('run_checks', {}).text, /nothing to check/);
 });
 
 test('list_presets shows part numbers or says there are none', () => {

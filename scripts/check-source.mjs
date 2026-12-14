@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCE_DIRS = ['src', 'server', 'relay', 'scripts'];
+const SOURCE_DIRS = ['src', 'server', 'relay', 'scripts', 'mcp'];
 const LOCAL_IMPORT = /\bfrom\s+['"](\.[^'"]+)['"]|\bimport\s*['"](\.[^'"]+)['"]|\bimport\s*\(\s*['"](\.[^'"]+)['"]\s*\)|\bnew\s+URL\s*\(\s*['"](\.[^'"]+)['"]\s*,\s*import\.meta\.url/g;
 
 async function sourceFiles(path) {
@@ -67,7 +67,7 @@ export async function checkSource(root, dirs = SOURCE_DIRS) {
 
 const USAGE = `Usage: node scripts/check-source.mjs
 
-Lint src/, server/, relay/ and scripts/: trailing whitespace, ESM syntax,
+Lint src/, server/, relay/, scripts/ and mcp/: trailing whitespace, ESM syntax,
 unresolved local imports, and browser modules unreachable from src/main.js,
 src/guide.js or src/welcome.js. Exit 1 when an issue is found. Takes no arguments.
   -h, --help  show this message`;
