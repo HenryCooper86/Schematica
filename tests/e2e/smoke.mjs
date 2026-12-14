@@ -1630,4 +1630,8 @@ if (problems.length) {
   console.log('no console errors or exceptions');
 }
 console.log(`${results.length - failed}/${results.length} checks passed`);
+// What failed, again and last: process.exit drops output that a pipe, such as
+// CI's log, has not taken yet, so wait until it has.
+if (failed) console.log([...results.filter((r) => r.startsWith('FAIL')), ...problems].join('\n'));
+await new Promise((done) => process.stdout.write('', done));
 process.exit(failed ? 1 : 0);
