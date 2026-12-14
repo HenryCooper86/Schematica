@@ -85,7 +85,7 @@ export async function runLayoutChecks({ js, send, check, sleep, screenshot }) {
       await js(`document.getElementById('btn-examples').click();document.getElementById('btn-engineering').click();true`);
       await js(`(()=>{const a=document.querySelector('#engineering-dialog .eng-advanced');if(a&&a.getAttribute('aria-expanded')!=='true')a.click();return true})()`);
       const tabs = await js(`[...document.querySelectorAll('#engineering-dialog nav [data-tab]')].map(b=>b.dataset.tab)`);
-      check(`engineering lists all sections with Advanced open at ${width}x${height} (${lang})`, tabs.length === 14, JSON.stringify(tabs));
+      check(`engineering lists all sections with Advanced open at ${width}x${height} (${lang})`, tabs.length === 15, JSON.stringify(tabs));
       for (const tab of tabs) {
         await js(`document.querySelector('#engineering-dialog [data-tab="${tab}"]').click();true`);
         const result = await js(`(()=>{const d=document.getElementById('engineering-dialog'),b=document.getElementById('engineering-body'),r=d.getBoundingClientRect();return {fits:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,width:b.clientWidth,scrollWidth:b.scrollWidth,height:b.clientHeight}})()`);
