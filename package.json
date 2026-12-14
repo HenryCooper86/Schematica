@@ -1,5 +1,6 @@
 {
   "name": "schematica",
+  "version": "1.0.0",
   "description": "Draw, review and share embedded-system, network and security architecture diagrams in the browser.",
   "private": true,
   "license": "MIT",
@@ -7,6 +8,13 @@
   "engines": {
     "node": ">=22"
   },
+  "bin": {
+    "schematica-mcp": "mcp/server.mjs"
+  },
+  "files": [
+    "mcp/",
+    "src/"
+  ],
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test",

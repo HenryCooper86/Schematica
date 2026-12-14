@@ -6,18 +6,24 @@
 own assistant uses: it can draw a board, run the design rules, fix what they
 report and save a `.schematica.json` file in your project. It speaks the
 [Model Context Protocol](https://modelcontextprotocol.io) over standard input and
-output. It needs Node.js 22 or newer and a copy of this repository, and nothing to
-install.
+output. It needs Node.js 22 or newer.
 
 ## Set it up
 
 In Claude Code, from the project that should hold the boards:
 
 ```sh
+claude mcp add schematica -- npx -y github:HenryCooper86/Schematica --root "$PWD"
+```
+
+That fetches the server from this repository, so your Git must be able to read it. With
+a copy of the repository on disk, start that instead; nothing is fetched or installed:
+
+```sh
 claude mcp add schematica -- node /path/to/Schematica/mcp/server.mjs --root "$PWD"
 ```
 
-Other clients take the same command in their configuration file:
+Other clients take either command in their configuration file:
 
 ```json
 {
@@ -37,7 +43,8 @@ Other clients take the same command in their configuration file:
 
 Then ask for what you want, for example: "Draw an ESP32-S3 with a BME280 on I2C
 and an AMS1117-3.3 regulator from USB, check it, and save it as
-`docs/sensor.schematica.json`."
+`docs/sensor.schematica.json`." Or, for a design you already have: "Export the netlist of
+`hardware/logger.kicad_sch` with kicad-cli, import it, and tell me what the checks find."
 
 ## What the agent can do
 
@@ -46,9 +53,11 @@ The server holds one board in memory at a time.
 | Tools | Use |
 | --- | --- |
 | `new_board`, `open_board`, `save_board` | Start, load and write a board file |
+| `import_kicad` | Start a board from a KiCad netlist in the folder, with a list of what was recognised so it can be corrected |
 | `search_parts`, `list_presets`, `rdk_reference`, `read_skill` | Find parts and their ports |
 | `apply_edits`, `arrange` | Add, connect, change, remove and lay out items |
 | `fill_known_values` | Fill blank voltage limits and bus speeds from [datasheets and marked rails](engineering-workflows.md#interfaces) |
+| `pin_map` | List or set the [pin of each signal](engineering-workflows.md#pin-map) and read the C header |
 | `get_board`, `run_checks` | Read the board and its findings |
 | `set_power_tags` | Draw power and ground as tags |
 | `reconstruct_from_log`, `cve_explainer` | Build an incident or CVE board |
