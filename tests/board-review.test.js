@@ -64,7 +64,10 @@ test('the pictures mark what was added, changed and removed, each on its own sid
   assert.deepEqual(marks('before'), ['n2', 'n3']);
 });
 
-test('in a git repository it compares with the branch point and sets the exit code', (t) => {
+// The server runs these tests again before it switches to a release, in an image
+// that has no git. Everywhere else, and always in CI, git has to be there.
+const noGit = !process.env.CI && spawnSync('git', ['--version']).error?.code === 'ENOENT' && 'git is not installed';
+test('in a git repository it compares with the branch point and sets the exit code', { skip: noGit }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'schematica-review-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'pipe' });
