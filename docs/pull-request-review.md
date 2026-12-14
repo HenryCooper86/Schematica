@@ -6,6 +6,9 @@ When a pull request changes a board (`.schematica.json`) or a KiCad netlist (`.n
 this GitHub Action comments on it with the problems the change brings, the ones it
 settles, what changed, and the board before and after with those changes marked.
 
+[This example pull request](https://github.com/HenryCooper86/schematica-review-demo/pull/1)
+shows the comment it writes.
+
 ## Set it up
 
 Add one file to the repository that holds your boards:
