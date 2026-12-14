@@ -238,3 +238,10 @@ test('a bare web address is no link, and a control character does not break the 
   assert.doesNotMatch(picture(doc, [], 'after'), /\u0001/);
   assert.ok(reviewDesign('a.schematica.json', null, `\uFEFF${loaded(50)}`).after, 'a byte order mark is passed over');
 });
+
+test('a connection that fails its check still counts as one that can be checked', async () => {
+  const study = (name) => readFileSync(new URL(`../docs/validation/study/${name}-board.schematica.json`, import.meta.url), 'utf8');
+  const text = await report(await reviewAll({ changed: async () => [{ status: 'modified', path: 'a.schematica.json' }], before: async () => study('repaired-reference'), after: async () => study('seeded-review') }));
+  assert.match(text, /3 new errors/);
+  assert.match(text, /4 of 4 connections can be checked\./);
+});

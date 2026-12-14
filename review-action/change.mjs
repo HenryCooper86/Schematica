@@ -150,7 +150,9 @@ export async function designMarkdown(design, { pictures = {}, site = '' } = {}) 
     out.push(lines.length ? `<details><summary>${count(changes.length - moved, 'change')}${moved ? ', plus layout' : ''}</summary>\n\n${capped(lines, 60).join('\n')}\n\n</details>` : 'The design is unchanged.');
   }
   const now = coverage.after, then = coverage.before, foot = [];
-  if (now.applicable) foot.push(`${now.checked} of ${count(now.applicable, 'connection')} can be checked${then && then.checked !== now.checked ? ` (${then.checked} of ${then.applicable} before)` : ''}`);
+  // One that failed was checked too; the rest lack a declaration.
+  const able = (c) => c.applicable - c.unassessed;
+  if (now.applicable) foot.push(`${able(now)} of ${count(now.applicable, 'connection')} can be checked${then && able(then) !== able(now) ? ` (${able(then)} of ${then.applicable} before)` : ''}`);
   if (quiet) foot.push(`${count(quiet, 'new note')} about missing information`);
   const links = [['Open in the editor', await openLink(design.after, site)], ['open the old version', await openLink(design.before, site)]].filter(([, href]) => href).map(([text, href]) => `[${text}](${href})`);
   if (links.length) foot.push(links.join(', '));
