@@ -239,6 +239,7 @@ layout changes. Download comparison saves the change report as JSON.
 | Bus mismatch | A wire whose bus matches neither port, or two ports of different buses that cannot share a wire. GPIO pins, flow and relationship links connect anything; a power port may feed a USB port (VBUS), and CAN and CAN FD ports may share a wire |
 | Port overloaded | A second wire on a UART, USB, MIPI CSI-2, GMSL / FPD-Link or Automotive Ethernet (T1) port, whose link has exactly two ends. Shared buses (power, ground, I2C, CAN, CAN FD, RS-485) take any number of wires; Ethernet and SPI ports are not judged |
 | Rail voltage | A part whose rail field (for example `3.3V`) disagrees with the voltage its supply provides on the same power rail: a plain supply's rail field, or a regulator's declared output voltage |
+| Filled values out of date | A voltage or signal level written by **Fill known values** whose rail or supply has changed since; filling again updates it |
 | Duplicate IP address | Two hosts with the same IP address, unless they are wired directly to each other (a machine and the operating system card that runs on it) |
 | Lifecycle | Deprecated parts and parts flagged end-of-life |
 | Power budget | Rails whose declared loads exceed their supply limit, peaks, unknown loads, fuse ratings, and (as information) battery runtime; see [Power estimates](#power-estimates) |

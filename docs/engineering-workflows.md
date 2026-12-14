@@ -49,6 +49,17 @@ I2C address checks treat separate controller ports as separate buses. Identical
 addresses on those independent buses do not conflict; explicitly wiring the
 buses together makes them one address space.
 
+**Fill known values** (in **Readiness**, or **Use datasheet values** under a part
+number) fills blank declarations from three places, and writes which one into the
+source field: a datasheet entry for that exact part number, the rail marked on a
+part, and ground. A connection's limits are then worked out from its two
+endpoints. If the two disagree, only the direction is written, so the check
+reports the mismatch instead of hiding it. A connection that already names its own
+source is left alone. A part that is not recognised is left blank, and so is a signal
+level that depends on a supply voltage nobody has marked or wired. The entries live in `src/part-facts.js`, each with its datasheet link,
+revision and table; they have not been reviewed by the manufacturers, so confirm
+the figures that matter against the datasheet of the part you buy.
+
 The **Interface worklist** shows checked, failed, and unassessed connections in
 the current board or expanded subsystem. Select a row to edit it. To reuse an
 existing connection declaration, select that connection as the source, check

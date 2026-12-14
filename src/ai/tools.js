@@ -12,6 +12,8 @@ import { presetsFor } from '../presets.js';
 import { checkDoc } from '../drc.js';
 import { applyEdits, EDIT_SCHEMA, MAX_OPS, OP_TYPES } from './ops.js';
 import { placeNew, arrangeAll } from './layout.js';
+import { fillKnownValues, needsRail } from '../known-values.js';
+import { validationCoverage, coverageSummary } from '../validation-coverage.js';
 import { boardText, partLine, templateLine } from './context.js';
 
 import { searchRdk } from '../rdk/catalogue.js';
@@ -57,6 +59,12 @@ export const TOOLS = [
     input_schema: EDIT_SCHEMA,
   },
   {
+    name: 'fill_known_values',
+    description: 'Declare interface values the board can already answer for, each with its source: datasheet voltages, logic levels and bus rates for recognised part numbers, the voltage of a supply with a marked rail, and ground at 0 V. Fills blanks only and never replaces a typed value. Then run_checks reports real level and rate mismatches. Use it when the user asks to check voltages or fill declarations, after part numbers and rails are set. ids limits it to some parts.',
+    input_schema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } }, additionalProperties: false },
+    strict: true,
+  },
+  {
     name: 'reconstruct_from_log',
     description: 'Rebuild an incident as a board from a JSON log of timestamped actions: {"incident"?, "blastRadius"?, "stages"?: [{id, name}], "trustBoundaries"?: [{id, name}], "nodes"?: {name: kind}, "actions": [{ts, actor, action, target?, note?, phase?, stage?, boundary?, kind?, command?, evidence?}]} or a bare actions array. ts is an ISO 8601 date-time (one without a zone is UTC) or epoch seconds or milliseconds; a time without a year is rejected. command is what was run and evidence what the log shows came of it; both appear in the action stream of the replay. Near-identical consecutive actions collapse into one step; actors and targets become parts, actor-to-target actions become wires, boundaries become zones, and each phase becomes a presentation chapter with one stop per step in time order. Pass the log text in log, or the name of an attached document in attachment. It replaces the whole board, so on a non-empty board ask the user first and then pass replace: true.',
     input_schema: { type: 'object', properties: { log: { type: 'string' }, attachment: { type: 'string' }, replace: { type: 'boolean' } }, additionalProperties: false },
@@ -87,6 +95,7 @@ export function statusLine(name, input = {}) {
     case 'run_checks': return tr('running checks');
     case 'list_presets': return tr('presets for {kind}', { kind: i.kind ?? '' });
     case 'apply_edits': return tr('applying {n} edits', { n: Array.isArray(i.ops) ? i.ops.length : 0 });
+    case 'fill_known_values': return tr('filling known interface values');
     case 'reconstruct_from_log': return tr('rebuilding the incident from the log');
     case 'cve_explainer': return tr('drawing CVE explainer: {cve}', { cve: i.cve ?? '' });
     case 'arrange': return tr('arranging the board');
@@ -196,6 +205,22 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       if (placedPorts.length) text += `\nports after placement:\n${placedPorts.join('\n')}`;
       if (res.warnings.length) text += `\nwarnings:\n${res.warnings.join('\n')}`;
       return ok(text);
+    },
+    fill_known_values(input) {
+      const ids = Array.isArray(input.ids) && input.ids.length ? input.ids.map(String) : null;
+      const unknown = (ids || []).filter((id) => !getDoc().nodes.some((n) => n.id === id));
+      if (unknown.length) return err(`No part has id ${unknown.join(', ')}. Read ids with get_board.`);
+      const planned = fillKnownValues(structuredClone(getDoc()), ids);
+      const unpowered = needsRail(getDoc(), ids).map((n) => `${n.id} "${n.label}"`).join(', ');
+      const hint = unpowered ? `\nSignal levels left blank because the supply voltage is unknown; set the rail or wire the supply of: ${unpowered}.` : '';
+      if (!planned.parts.length && !planned.wires.length) return ok(`Nothing to fill: no connected part here has a recognised part number, a marked supply rail or a ground pin that is still undeclared.${hint}`);
+      commit((doc) => fillKnownValues(doc, ids));
+      for (const part of planned.parts) touched.add(part.id);
+      for (const id of planned.wires) touched.add(id);
+      const rows = planned.parts.map((p) => `${p.id} "${p.label}" ${p.ports.join(', ')}: ${p.fact ? `${p.fact.part}, ${p.fact.source}` : 'marked rail or ground'}`);
+      const found = checkDoc(getDoc()).filter((f) => f.rule.startsWith('interface-') && f.level !== 'info');
+      return ok(`Declared ports on ${planned.parts.length} part(s) and limits on ${planned.wires.length} connection(s).\n${rows.join('\n')}${hint}\n${coverageSummary(validationCoverage(getDoc()))}`
+        + (found.length ? `\nInterface findings:\n${found.map(findingLine).join('\n')}` : ''));
     },
     reconstruct_from_log(input) {
       let source = typeof input.log === 'string' ? input.log : '';

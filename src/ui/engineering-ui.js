@@ -11,6 +11,7 @@ import { mountInterfaceGuide } from './interface-guide.js';
 import { renderChangePreview } from './change-preview.js';
 import { coverageSummary } from '../validation-coverage.js';
 import { mountReadiness } from './readiness-view.js';
+import { applyKnownValues } from './known-values-ui.js';
 import { impactAnalysis, proposePartChange } from '../impact.js';
 import { impactSummary } from './impact-summary.js';
 import { nodePart } from '../rdk/profiles.js';
@@ -109,6 +110,7 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
       mountReadiness(body, store.doc, {
         onSelect: ids => { store.setSelection(ids); dialog.close(); },
         onDesignRules: () => { dialog.close(); document.getElementById('btn-check')?.click(); },
+        onFill: () => { applyKnownValues(store); paint(); },
       });
     } else if (tab === 'revisions') {
       const conflict = persistence.pending();

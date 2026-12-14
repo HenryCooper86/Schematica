@@ -17,6 +17,7 @@ import { checkDoc, NEEDS_AUTHOR } from '../drc.js';
 import { encodeShare } from '../share.js';
 import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel } from './press.js';
 import { tr, trd, fmtList, onLanguageChange } from '../i18n.js';
+import { knownValuesAvailable, applyKnownValues } from './known-values-ui.js';
 
 export function initDialogs({ store, getRootDoc = () => store.doc }) {
   const safeName = (ext, doc = store.doc) => `${(doc.title || 'schematica').replace(/[^\w-]+/g, '_')}${ext}`;
@@ -299,6 +300,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     const findings = drcMode === 'layout' ? checkLayout(store.doc) : checkDoc(store.doc);
     const coverage = drcMode === 'layout' ? null : validationCoverage(store.doc);
     const readiness = coverage && reviewReadiness(store.doc, findings, coverage);
+    const offerKnown = coverage?.applicable && readiness.verdict !== 'optional' && knownValuesAvailable(store.doc);
     let summary = '';
     // The coverage line only matters when the board has connections to
     // assess; a sketch or threat model would otherwise open with a paragraph
@@ -306,7 +308,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     // per-connection gaps and the scope note live (src/ui/readiness-view.js),
     // so the rule findings are not pushed below the fold.
     if (coverage?.applicable) {
-      summary = `<div class="validation-coverage"><p>${esc(coverageSummary(coverage))} <button type="button" class="link-btn" data-goto-readiness>${esc(tr('Review readiness →'))}</button></p></div>`;
+      summary = `<div class="validation-coverage"><p>${esc(coverageSummary(coverage))} <button type="button" class="link-btn" data-goto-readiness>${esc(tr('Review readiness →'))}</button>${offerKnown ? ` <button type="button" class="link-btn" data-known-values>${esc(tr('Fill known values'))}</button>` : ''}</p></div>`;
     }
     const list = document.getElementById('drc-list');
     if (!findings.length) {
@@ -323,6 +325,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
       drcDialog.close();
       document.dispatchEvent(new CustomEvent('schematica:open-review', { detail: { tab: 'readiness' } }));
     });
+    list.querySelector('[data-known-values]')?.addEventListener('click', () => { applyKnownValues(store); renderDRC(); });
     list.querySelectorAll('[data-drc]').forEach((btn) => {
       btn.addEventListener('click', () => {
         store.setSelection(findings[Number(btn.dataset.drc)].ids);

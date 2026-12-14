@@ -589,6 +589,13 @@ g.node:hover .ports,
 .align-grid .align-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .align-grid .align-btn:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
 .align-grid .align-btn:disabled { opacity: 0.35; cursor: default; }
+.known-values a { color: var(--accent-text); }
+.known-values-banner { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; }
+.known-values-banner p { margin: 0; }
+.known-values-banner [data-known-values] { margin-left: 8px; }
+.known-values-banner details { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.known-values-banner ul { margin: 6px 0 0; padding-left: 18px; }
+.known-values-banner a { color: var(--accent-text); }
 .align-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.45; color: var(--faint); }
 .tidy-row { display: flex; gap: 6px; }
 /* The panel's number fields (tidy gap, lane sizes) share one look with its text fields. */

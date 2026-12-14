@@ -74,7 +74,7 @@ GUIDE_E2E_ONLY=1 npm run e2e
 The dispatch lives in `tests/e2e/smoke.mjs` (the `if` chain over `process.env`
 after the shared tools are set up); the full set of suite variables is
 `ADOPTION`, `DOCUMENT`, `ENGINEERING`, `ENHANCEMENTS`, `EXPLORE`, `FOCUS`,
-`GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_UPDATE`, `LAYOUT`,
+`GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_UPDATE`, `KNOWN_VALUES`, `LAYOUT`,
 `MEDIA`, `PANELS`, `PHONE`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
 `REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB` and `WORKFLOW`, each with the
 `_E2E_ONLY` suffix. `BENCHMARK_ONLY=1` is the same mechanism for the

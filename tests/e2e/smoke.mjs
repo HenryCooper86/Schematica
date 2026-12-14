@@ -26,6 +26,7 @@ import { runExploreChecks } from './explore.mjs';
 import { runReplayChecks } from './replay.mjs';
 import { runBoardModeChecks } from './board-mode.mjs';
 import { runStudyChecks } from './study.mjs';
+import { runKnownValuesChecks } from './known-values.mjs';
 // Browser smoke test: serves the repo, drives a headless Chrome over the
 // DevTools Protocol, and checks the interactions unit tests cannot reach
 // (hover-revealed ports, dragging a wire, panning, renaming, zone resizing,
@@ -364,6 +365,8 @@ try {
     await runPolishChecks({ js, check, sleep, waitFor, capture });
   } else if (process.env.STUDY_E2E_ONLY) {
     await runStudyChecks({ js, key, check, sleep, send, origin, artifactDir, capture });
+  } else if (process.env.KNOWN_VALUES_E2E_ONLY) {
+    await runKnownValuesChecks({ js, key, check, sleep, send, origin, waitFor, center, click, capture });
   } else if (process.env.ENHANCEMENTS_E2E_ONLY) {
     await runEnhancementChecks({js,check});
   } else if (process.env.LAYOUT_E2E_ONLY) {
@@ -1587,6 +1590,7 @@ try {
   await runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture, origin, waitFor });
   await runGuideChecks({ send, js, check, origin, sleep });
   await runPanelMovementChecks({ js, check, send, key, drag, click, center, mouse, sleep, waitFor });
+  await runKnownValuesChecks({ js, key, check, sleep, send, origin, waitFor, center, click, capture });
   await runMediaReliabilityChecks({ js, check, sleep, send, origin, waitFor });
   await runReliabilityChecks({ ...teamTools, send, origin, sleep });
   await runPhoneChecks({ send, js, check, sleep, waitFor, origin, capture });

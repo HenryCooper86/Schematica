@@ -10,6 +10,7 @@ import { nodePart, profileFor } from './rdk/profiles.js';
 import { checkRdk } from './rdk/checks.js';
 import { busComponents, powerRails, railCells, railRuntimes, formatCurrent, formatCapacity, formatHours, parseVoltageRange } from './power.js';
 import { EXCLUSIVE_BUSES, UNTYPED_BUSES } from './buses.js';
+import { staleKnownValues } from './known-values.js';
 import { tr, fmtList } from './i18n.js';
 
 // The comparison form of an I2C address: surrounding whitespace and the case
@@ -36,6 +37,12 @@ function portsCompatible(a, b, bus) {
 const LEVEL_ORDER = { error: 0, warning: 1, info: 2 };
 const byLevel = (findings) => findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
 
+// Values a fill wrote (known-values.js) that the board has since moved on from.
+const staleFindings = (doc) => staleKnownValues(doc).map(({ node, ports }) => ({
+  level: 'warning', rule: 'interface-stale', ids: [node.id],
+  message: tr('{label}: the filled values for {ports} no longer match the supply marked or wired on this board. Use Fill known values to update them.', { label: node.label, ports: fmtList(ports) }),
+}));
+
 export function checkDoc(doc) {
   if (doc.nodes.some(n => n.subsystem)) {
     const flat = analysisDoc(doc);
@@ -48,9 +55,12 @@ export function checkDoc(doc) {
       }
     };
     visit(doc);
+    findings.push(...staleFindings(doc));
     return byLevel(findings);
   }
-  const findings = [...engineeringChecks(doc), ...securityChecks(doc)];
+  // A flattened board (its items carry a selectionId) was judged before it was
+  // flattened: inside, a supply is only known once the boundary is gone.
+  const findings = [...engineeringChecks(doc), ...securityChecks(doc), ...(doc.nodes.some((n) => n.selectionId) ? [] : staleFindings(doc))];
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const wiredPorts = new Set();
   const wiredNodes = new Set();

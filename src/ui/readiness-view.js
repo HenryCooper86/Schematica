@@ -6,6 +6,7 @@
 import { checkDoc } from '../drc.js';
 import { validationCoverage, reviewReadiness, coverageSummary, coverageScope } from '../validation-coverage.js';
 import { escAttr as esc } from './press.js';
+import { knownValuesBanner } from './known-values-ui.js';
 import { tr } from '../i18n.js';
 
 const VERDICTS = {
@@ -49,18 +50,22 @@ export function readinessView(doc) {
   const html = `<div class="validation-coverage readiness" data-ready="${readiness.ready}" data-verdict="${readiness.verdict}">
     <p class="readiness-status"><strong>${esc(verdict)}</strong> — ${esc(findingsLine(readiness))}${rules}</p>
     <p>${esc(coverageSummary(coverage))}</p>
+    ${readiness.verdict === 'optional' ? '' : knownValuesBanner(doc)}
     <p>${esc(coverageScope())}</p>
     ${coverage.applicable ? '' : `<p>${esc(tr('No applicable connections to assess.'))}</p>`}${gaps}</div>`;
   return { html, readiness, coverage };
 }
 
 // Renders into `target`; Select hands the connection's ids to `onSelect`, and
-// the Design rules link calls `onDesignRules`.
-export function mountReadiness(target, doc, { onSelect, onDesignRules }) {
+// the Design rules link calls `onDesignRules`, and Fill known values calls
+// `onFill`.
+export function mountReadiness(target, doc, { onSelect, onDesignRules, onFill }) {
   const view = readinessView(doc);
   target.innerHTML = view.html;
   target.querySelectorAll('[data-coverage]').forEach(b => { b.onclick = () => onSelect(view.coverage.connections[Number(b.dataset.coverage)].ids); });
   const rules = target.querySelector('[data-goto-design]');
   if (rules) rules.onclick = onDesignRules;
+  const fill = target.querySelector('[data-known-values]');
+  if (fill) fill.onclick = onFill;
   return view;
 }

@@ -17,6 +17,7 @@ import { rdkDetails, targetOptions } from './rdk-details.js';
 import { rdkGuide } from '../rdk/guide.js';
 import { download } from '../export.js';
 import { tr, trd, onLanguageChange } from '../i18n.js';
+import { knownValuesField, applyKnownValues } from './known-values-ui.js';
 
 
 export const ACCENT_SWATCHES = [
@@ -208,7 +209,7 @@ function nodeFields(item, doc) {
   let html = propField(tr('Label'), `<input type="text" data-prop="label" value="${escAttr(item.label)}">`);
   // A net symbol is named by its label (the rail or ground it stands for) and
   // is not a component, so it has no part number, address or rail of its own.
-  if (!part.threat && !part.net) html += partNumberField(item, part);
+  if (!part.threat && !part.net) html += partNumberField(item, part) + (doc ? knownValuesField(item, doc) : '');
   // A schema normally replaces the address/rail pair (threat and network parts
   // carry their own vocabulary instead). `trio` marks a schema that only *adds*
   // fields - current draw, say - so those parts keep the pair as well.
@@ -319,6 +320,8 @@ export function createPropsPanel({ store, editor, tools }) {
       const cur = findItem(store.doc, item.id)?.item;
       if (cur?.part) editor.open({ def: cur.part, nodeId: cur.id, mode: 'edit' });
     });
+    const known = props.querySelector('#props-known-values');
+    if (known) onPress(known, () => applyKnownValues(store, [item.id]));
     const connect = props.querySelector('#props-connect');
     if (connect) onPress(connect, () => document.dispatchEvent(new CustomEvent('schematica:connect-ports')));
     const customize = props.querySelector('#props-customize');

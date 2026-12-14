@@ -181,6 +181,18 @@ separates **Connection limits** from **From endpoint capabilities** and
 fields use bits per second. Text notes such as `3.3V` are separate from numeric
 limits and do not fill them automatically.
 
+Some of this can be filled in for you. Around forty common parts (STM32, ESP32,
+RP2040, BME280, CAN transceivers and others) have voltage limits and bus speeds
+taken from their datasheets. When a part number matches one, Properties names the
+datasheet and offers **Use datasheet values**; **Review → Readiness → Fill known
+values** does it for the whole board, and also uses the rails and bus speeds you
+marked. Nothing is filled until you ask, values you typed or edited are never
+replaced, each filled value names its source, and one undo takes it all back. A
+chip's signal level stays blank until its rail is marked or its supply is wired. If
+a rail changes after a fill, **Check** says which values are out of date and filling
+again updates them. The values are for the bare part: a breakout board with its own
+regulator or level shifter differs.
+
 Use **Guided interface completion** to find missing fields. Choose **Save
 interface** before advancing to **Next connection needing review**. Re-run checks
 after making changes. Power and ground do not need protocol/rate declarations;
