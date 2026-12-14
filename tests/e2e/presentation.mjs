@@ -49,6 +49,8 @@ export async function runPresentationChecks({ js, key, check, sleep }) {
   await js(`location.href = window.__storyLink; location.reload(); true`);
   // The old page looks the same until the reload replaces it; only it has the link.
   check('shared board restores the exact presentation stop', await createWaitFor(js, sleep)(`!window.__storyLink && !document.getElementById('present-overlay').hidden && document.getElementById('present-caption').textContent === 'Sample temperature' && document.querySelector('#present-stops button:last-child').getAttribute('aria-current') === 'true'`, { tries: 300, settle: true }));
+  // Leaving while the board is still being saved asks first, as it should.
+  await createWaitFor(js, sleep)(`dispatchEvent(new Event('beforeunload', { cancelable: true }))`);
   await js(`(async () => { const {buildHTML} = await import('/src/html-export.js'); const {EXAMPLES} = await import('/src/examples.js'); const board = structuredClone(EXAMPLES[0].doc); board.journey.forEach(s => delete s.stops); board.journey[0].stops=[{id:'beat-a',node:'n5',caption:'Read sensors'},{id:'beat-b',node:'n6',caption:'Sample temperature'}]; location.href = URL.createObjectURL(new Blob([buildHTML(board)],{type:'text/html'})) + '#step=' + board.journey[0].id + '&stop=beat-b&present=1'; return true; })()`);
   await sleep(700);
   check('offline HTML restores exact stop with relationship and presentation stage', await js(`document.body.classList.contains('presenting') && document.getElementById('caption').textContent === 'Sample temperature' && document.querySelectorAll('.wire.focused').length === 1 && document.getElementById('relationship').textContent.includes('I2C')`));
