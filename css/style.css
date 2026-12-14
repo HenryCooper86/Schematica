@@ -797,6 +797,21 @@ g.node:hover .ports,
 }
 #examples-menu .menu-group:first-child { margin-top: 4px; }
 
+/* The board under the pointer, beside the menu (src/ui/example-preview.js).
+   The picture carries its own canvas colour, so the frame only edges it. */
+#example-preview {
+  position: fixed;
+  z-index: 30;
+  width: 360px;
+  padding: 6px;
+  background: var(--bg1);
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+#example-preview img { display: block; width: 100%; max-height: 300px; object-fit: contain; border-radius: 6px; }
+
 /* ---- Inline editor ---- */
 #inline-editor {
   position: fixed;

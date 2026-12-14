@@ -5,6 +5,7 @@ import { serialize, deserialize } from '../serialize.js';
 import { escAttr } from './press.js';
 import { boardHasWork, replaceBoard } from './board-guard.js';
 import { tr, trd, getLang } from '../i18n.js';
+import { createExamplePreview } from './example-preview.js';
 
 // Loads a (localized) example in place of the board. An empty board has
 // nothing to lose; otherwise the old board is kept as a revision
@@ -19,6 +20,7 @@ export async function loadExample(store, ex) {
 export function initExamplesMenu({ store }) {
   const menu = document.getElementById('examples-menu');
   const btn = document.getElementById('btn-examples');
+  const preview = createExamplePreview();
   let dismiss = null;
 
   function close() {
@@ -28,6 +30,7 @@ export function initExamplesMenu({ store }) {
     menu.hidden = true;
     btn.setAttribute('aria-expanded', 'false');
     menu.innerHTML = '';
+    preview.close();
     if (dismiss) {
       window.removeEventListener('pointerdown', dismiss);
       dismiss = null;
@@ -58,6 +61,8 @@ export function initExamplesMenu({ store }) {
     menu.style.left = `${Math.max(gap, Math.min(r.left, window.innerWidth - bounds.width - gap))}px`;
     menu.style.top = `${Math.max(gap, useBelow ? r.bottom + 6 : r.top - bounds.height - 6)}px`;
     menu.querySelectorAll('button').forEach((b) => {
+      const shownBoard = shown.find((e2) => e2.id === b.dataset.example);
+      if (shownBoard) for (const event of ['pointerenter', 'focus']) b.addEventListener(event, () => preview.show(menu, shownBoard));
       b.addEventListener('click', async () => {
         if (b.dataset.guide) {
           close();
