@@ -38,6 +38,8 @@ Simplified Chinese while keeping your board open in its original tab.
 | Keep a backup or recover an earlier board | [Save and recover](user-guide.md#save-and-recover) |
 | Choose between JSON, HTML, images and review packages | [Share and export](user-guide.md#share-and-export) |
 | Import a KiCad netlist or compare a change | [Compare and import](user-guide.md#compare-and-import) |
+| Give each signal of a controller a pin, for the firmware | [Pin map](engineering-workflows.md#pin-map) |
+| Have board changes reviewed on GitHub pull requests | [Pull-request review](pull-request-review.md) |
 | Ask the assistant to help with a design | [Assistant basics](user-guide.md#use-the-assistant), [providers and coding plans](assistant-providers.md), [skills and Blueprints](assistant-skills.md) |
 | Let an AI agent draw and check boards in my project | [Use Schematica from an AI agent](mcp.md) |
 | Present a story (a guided tour of the board) | [Present your board](user-guide.md#present-your-board), [story reference](presentation-stories.md) |

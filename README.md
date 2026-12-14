@@ -8,7 +8,16 @@ design review or replay an incident log on a clock. Give it a CVE id or a
 write-up and it draws the explainer from the published record, no provider
 needed.
 
+![A KiCad netlist is imported, drawn as an architecture and checked: three parts that run at 3.3 V are wired to a 5 V controller. The pin map then lists the controller's pins.](docs/images/kicad-to-checks.gif)
+
+*A KiCad netlist becomes a checked architecture: the 5 V controller is wired to three
+3.3 V parts, and the limits come from their datasheets.*
+
 **[Open Schematica](https://schematica.bionicloud.net/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
+
+| Pins for the firmware | An incident, replayed |
+| --- | --- |
+| ![The pin map of a controller: each signal, what it goes to and its pin](docs/images/pin-map.webp) | ![The Robot Fleet incident board with its attack path marked](css/welcome/incident.jpg) |
 
 Choose **How to use** in the editor toolbar to open the website's user guide.
 It covers your first board, drawing tools, layout, reviews, saving, exports,
@@ -24,6 +33,9 @@ need an operator-configured server.
 
 An empty board asks **What are you drawing?** Pick the start that matches your work:
 
+- **A KiCad design.** Choose **Import a KiCad netlist** and pick the file that
+  `kicad-cli sch export netlist` writes. You see what was recognised and what the
+  checks find before anything is drawn.
 - **Hardware.** Choose **Examples → Guided walkthrough** (the hardware, UART
   walkthrough), then **Start UART review walkthrough** to find and repair an
   interface mismatch, or **Load sensor starter** to explore a larger board.
@@ -53,7 +65,10 @@ previous board, and ends with short starts for network and security boards.
 | Build a board from a CVE, a write-up or an incident log | [Build a board from a log, a CVE or a write-up](docs/user-guide.md#build-a-board-from-a-log-a-cve-or-a-write-up) |
 | Save work, restore a revision and choose an export | [Save and recover](docs/user-guide.md#save-and-recover), [share and export](docs/user-guide.md#share-and-export) |
 | Generate a technical report for a client or manager | [Client technical reports](docs/engineering-workflows.md#client-technical-reports) |
-| Compare changes or import a KiCad netlist | [Compare and import](docs/user-guide.md#compare-and-import) |
+| Turn a KiCad netlist into a checked architecture | [Bring in KiCad connectivity](docs/user-guide.md#bring-in-kicad-connectivity) |
+| Give each signal a pin and export a C header or Zephyr overlay | [Pin map](docs/engineering-workflows.md#pin-map) |
+| Review boards and netlists on GitHub pull requests | [Pull-request review](docs/pull-request-review.md) |
+| Compare changes between boards | [Compare and import](docs/user-guide.md#compare-and-import) |
 | Present a guided tour of the architecture | [Present your board](docs/user-guide.md#present-your-board) |
 | Use the assistant with your own provider | [Assistant guide](docs/user-guide.md#use-the-assistant) |
 | Draw an enterprise network, explain an attack or replay an incident from a log | [Explain an attack or incident](docs/user-guide.md#explain-an-attack-or-incident) |

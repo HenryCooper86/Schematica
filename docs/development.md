@@ -74,7 +74,7 @@ GUIDE_E2E_ONLY=1 npm run e2e
 The dispatch lives in `tests/e2e/smoke.mjs` (the `if` chain over `process.env`
 after the shared tools are set up); the full set of suite variables is
 `ADOPTION`, `DOCUMENT`, `ENGINEERING`, `ENHANCEMENTS`, `EXPLORE`, `FOCUS`,
-`GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_UPDATE`, `KNOWN_VALUES`, `LAYOUT`,
+`GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_IMPORT`, `KICAD_UPDATE`, `KNOWN_VALUES`, `LAYOUT`,
 `MEDIA`, `PANELS`, `PHONE`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
 `REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB` and `WORKFLOW`, each with the
 `_E2E_ONLY` suffix. `BENCHMARK_ONLY=1` is the same mechanism for the
@@ -159,6 +159,10 @@ Files are limited to 16 MiB. These checks inspect declarations, not physical har
 | Engineering checks and coverage | [src/drc.js](../src/drc.js), [src/interface-checks.js](../src/interface-checks.js), [src/validation-coverage.js](../src/validation-coverage.js) |
 | Recovery snapshots | [src/revisions.js](../src/revisions.js), [src/revision-db.js](../src/revision-db.js) |
 | KiCad import and reconciliation | [src/kicad.js](../src/kicad.js), [src/kicad-update.js](../src/kicad-update.js) |
+| KiCad to an architecture | [src/kicad-import.js](../src/kicad-import.js), [src/kicad-architecture.js](../src/kicad-architecture.js), [src/kicad-parts.js](../src/kicad-parts.js), [src/kicad-nets.js](../src/kicad-nets.js) |
+| Datasheet limits and controller pins | [src/part-facts.js](../src/part-facts.js), [src/pin-map.js](../src/pin-map.js), [src/pin-facts.js](../src/pin-facts.js) |
+| Pull-request review | [action.yml](../action.yml), [review-action](../review-action) |
+| MCP server | [mcp](../mcp) |
 | Custom parts and templates | [src/custom.js](../src/custom.js), [src/library.js](../src/library.js) |
 | Assistant tools and provider adapters | [src/ai](../src/ai) |
 | Incident log reconstruction (assistant tool) | [src/incident-replay.js](../src/incident-replay.js), [src/ai/tools.js](../src/ai/tools.js) |
