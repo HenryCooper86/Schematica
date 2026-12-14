@@ -1,3 +1,5 @@
+import { createWaitFor } from './wait.mjs';
+
 export async function runPresentationChecks({ js, key, check, sleep }) {
   await js(`(async () => { const {EXAMPLES} = await import('/src/examples.js'); const board = structuredClone(EXAMPLES[0].doc); board.journey.forEach(s => delete s.stops); const transfer = new DataTransfer(); transfer.items.add(new File([JSON.stringify(board)], 'legacy.json', {type:'application/json'})); const input = document.getElementById('file-input'); input.files=transfer.files; input.dispatchEvent(new Event('change')); return true; })()`);
   await sleep(150);
@@ -45,8 +47,8 @@ export async function runPresentationChecks({ js, key, check, sleep }) {
   await sleep(150);
   check('copy moment includes the board and stable stop ID', await js(`document.getElementById('story-link-dialog').open && window.__storyLink.includes('stop=beat-b') && /#[dj]=/.test(window.__storyLink)`));
   await js(`location.href = window.__storyLink; location.reload(); true`);
-  await sleep(700);
-  check('shared board restores the exact presentation stop', await js(`!document.getElementById('present-overlay').hidden && document.getElementById('present-caption').textContent === 'Sample temperature' && document.querySelector('#present-stops button:last-child').getAttribute('aria-current') === 'true'`));
+  // The old page looks the same until the reload replaces it; only it has the link.
+  check('shared board restores the exact presentation stop', await createWaitFor(js, sleep)(`!window.__storyLink && !document.getElementById('present-overlay').hidden && document.getElementById('present-caption').textContent === 'Sample temperature' && document.querySelector('#present-stops button:last-child').getAttribute('aria-current') === 'true'`, { tries: 300, settle: true }));
   await js(`(async () => { const {buildHTML} = await import('/src/html-export.js'); const {EXAMPLES} = await import('/src/examples.js'); const board = structuredClone(EXAMPLES[0].doc); board.journey.forEach(s => delete s.stops); board.journey[0].stops=[{id:'beat-a',node:'n5',caption:'Read sensors'},{id:'beat-b',node:'n6',caption:'Sample temperature'}]; location.href = URL.createObjectURL(new Blob([buildHTML(board)],{type:'text/html'})) + '#step=' + board.journey[0].id + '&stop=beat-b&present=1'; return true; })()`);
   await sleep(700);
   check('offline HTML restores exact stop with relationship and presentation stage', await js(`document.body.classList.contains('presenting') && document.getElementById('caption').textContent === 'Sample temperature' && document.querySelectorAll('.wire.focused').length === 1 && document.getElementById('relationship').textContent.includes('I2C')`));

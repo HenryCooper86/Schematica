@@ -289,7 +289,10 @@ const center = (sel) => js(`(() => { const r = document.querySelector(${JSON.str
 
 await send('Runtime.enable');
 await send('Page.enable');
-await sleep(1500);
+// The load event follows the app's modules, and the assistant panel is built
+// by one of them. A busy CI runner can take several seconds over it.
+await waitFor(`document.readyState === 'complete' && !!document.getElementById('ai-preview-enabled')`, { tries: 300, label: 'the app did not start:' });
+await sleep(300);
 
 // Watchdog: a hung browser must fail the run, not stall CI. The full run
 // takes about four minutes on a CI runner, so the limit leaves headroom for
