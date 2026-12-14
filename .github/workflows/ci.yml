@@ -9,32 +9,27 @@ on:
 permissions:
   contents: read
 
-# Where the jobs run. With no CI_RUNNER repository variable they use GitHub's
-# hosted Ubuntu 22.04 pool. Setting it to a JSON list of labels, such as
-# ["self-hosted","Linux","ARM64","schematica-ci"], moves both jobs to a
-# self-hosted runner without another commit; deleting it moves them back.
-# The runner then provides Python, the CJK fonts and the browsers itself:
-# docs/ci-local-runner.md has the setup and the two path variables.
+# A pull request from a fork runs here too, once a maintainer approves the run. It
+# gets a read-only token and no secrets. Keep these jobs on GitHub's machines: a
+# fork brings its own copy of this file, so no condition here could keep it off a
+# machine of ours.
 jobs:
   test:
-    # A pull request from another repository never runs on a self-hosted machine.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-22.04"') }}
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
-      CHROME_PATH: ${{ vars.CI_CHROME_PATH || '/usr/bin/google-chrome' }}
+      CHROME_PATH: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: runner.environment == 'github-hosted'
         with:
           python-version: '3.12'
       - name: Verify the toolchain
         run: |
-          node --version | grep -Eq '^v24\.'
+          [[ "$(node --version)" == v24.* ]]
           python3 -c 'import sys; assert sys.version_info >= (3, 12), sys.version'
       - name: Deployment gate and rollback tests
         run: python3 -m unittest discover -s tests/deploy
@@ -47,14 +42,13 @@ jobs:
       # files are cached in the user font directory (fontconfig and Chrome
       # read it) and the mirror is only contacted on a cache miss.
       - name: Restore cached CJK fonts
-        if: runner.environment == 'github-hosted'
         id: cjk-fonts
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/fonts/noto-cjk
           key: fonts-noto-cjk-ubuntu-22.04-v1
       - name: Download CJK fonts (cache miss only)
-        if: runner.environment == 'github-hosted' && steps.cjk-fonts.outputs.cache-hit != 'true'
+        if: steps.cjk-fonts.outputs.cache-hit != 'true'
         timeout-minutes: 6
         run: |
           set -euo pipefail
@@ -82,18 +76,17 @@ jobs:
           # (Simplified Chinese for zh-CN); keep it with the cached fonts.
           cp fonts-noto-cjk/usr/share/fontconfig/conf.avail/70-fonts-noto-cjk.conf ~/.local/share/fonts/noto-cjk/
       - name: Save CJK fonts to the cache
-        if: runner.environment == 'github-hosted' && steps.cjk-fonts.outputs.cache-hit != 'true'
+        if: steps.cjk-fonts.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/fonts/noto-cjk
           key: fonts-noto-cjk-ubuntu-22.04-v1
       - name: Register CJK fonts
-        if: runner.environment == 'github-hosted'
         run: |
           mkdir -p ~/.config/fontconfig/conf.d
           cp ~/.local/share/fonts/noto-cjk/70-fonts-noto-cjk.conf ~/.config/fontconfig/conf.d/
           fc-cache -f ~/.local/share/fonts
-      # On either kind of runner, a Chinese font must be there before the PDF checks.
+      # A Chinese font must be there before the PDF checks.
       - name: Verify CJK fonts
         run: |
           fc-match 'sans-serif:lang=zh-cn' family
@@ -135,29 +128,25 @@ jobs:
           retention-days: 14
 
   firefox:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-22.04"') }}
+    runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      # A self-hosted runner has Firefox and geckodriver installed already.
       - uses: browser-actions/setup-firefox@0bc507ddf224827e3b1af68e014d5e42ab93e795 # v1.7.2
-        if: runner.environment == 'github-hosted'
         id: firefox
         with:
           firefox-version: latest
       # The action publishes no version tags; this is its `latest` branch on 2026-04-29.
       - uses: browser-actions/setup-geckodriver@fac5b0424c584257f32cf12c5eb4ba86014c34f8
-        if: runner.environment == 'github-hosted'
         with:
           token: ${{ github.token }}
       - name: Native Firefox workflows
         run: npm run e2e:firefox
         env:
-          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path || vars.CI_FIREFOX_PATH }}
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
       - name: Retain Firefox failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

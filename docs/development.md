@@ -102,8 +102,8 @@ python3 -m unittest discover -s tests/deploy
 ```
 
 [CI](../.github/workflows/ci.yml) runs Node, source, deployment, Chrome workflow
-and native Firefox checks, on GitHub's hosted runners or, with the `CI_RUNNER`
-variable set, on [a runner you host](ci-local-runner.md). [Performance reporting](performance.md) and
+and native Firefox checks on GitHub's hosted runners. A pull request from a fork
+runs them too, once a maintainer approves the run. [Performance reporting](performance.md) and
 [validation evidence tools](validation/README.md) distinguish automated fixtures
 from human, hardware and live-provider evidence.
 
