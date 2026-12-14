@@ -7,8 +7,9 @@ export function checkLayout(doc, limit = 200) {
   const findings = [];
   const byId = new Map(doc.nodes.map(n => [n.id,n]));
   const nodes = doc.nodes.map(n=>({node:n,rect:nodeRect(n)}));
-  const { routes, labels } = wireScene(doc);
-  const wires = doc.wires.filter(w=>byId.has(w.from.node)&&byId.has(w.to.node)).map(w=> {
+  const { routes, labels, tagged } = wireScene(doc);
+  // A power wire drawn as tags has no line or pill to cross anything.
+  const wires = doc.wires.filter(w=>!tagged.has(w.id)&&byId.has(w.from.node)&&byId.has(w.to.node)).map(w=> {
     return {wire:w,geo:routes.get(w.id),label:labels.get(w.id)};
   });
   const add = (rule,ids,message,evidence,suggestion,supportedFixes=[]) => {

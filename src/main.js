@@ -18,6 +18,7 @@ import { saveFeedback } from './save-feedback.js';
 // animation ticker. Every panel and dialog lives in src/ui/.
 import { Store, newDoc } from './state.js';
 import { createRenderer } from './render.js';
+import { setPowerTags } from './power-tags.js';
 import { createTools } from './tools.js';
 import { serialize, deserialize } from './serialize.js';
 import { decodeShare } from './share.js';
@@ -266,6 +267,14 @@ document.getElementById('btn-snap').addEventListener('click', (e) => {
   tools.ui.snapOn = !tools.ui.snapOn;
   setToggle(e.currentTarget, tools.ui.snapOn);
 });
+
+// Unlike the two switches above, this one belongs to the board: it is saved
+// with it, so a share link, an export and a review all draw the same picture.
+const powerTagsButton = document.getElementById('btn-power-tags');
+const syncPowerTags = () => setToggle(powerTagsButton, !!store.doc.powerTags);
+powerTagsButton.addEventListener('click', () => setPowerTags(store, !store.doc.powerTags));
+store.subscribe(syncPowerTags, { documentOnly: true });
+syncPowerTags();
 
 const titleInput = document.getElementById('title');
 titleInput.value = store.doc.title;

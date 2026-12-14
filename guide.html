@@ -38,6 +38,9 @@
   <link rel="modulepreload" href="src/rdk/profiles.js">
   <link rel="modulepreload" href="src/rdk/catalogue.js">
   <link rel="modulepreload" href="src/lanes.js">
+  <link rel="modulepreload" href="src/power-tags.js">
+  <link rel="modulepreload" href="src/power.js">
+  <link rel="modulepreload" href="src/analysis-doc.js">
   <link rel="modulepreload" href="src/render-animation.js">
   <link rel="modulepreload" href="src/explore.js">
   <link rel="modulepreload" href="src/html-escape.js">
@@ -165,6 +168,7 @@
           <p>Drag between ports to connect them, or choose Draw wire (C). To connect with the keyboard, select a card and choose Connect… (or press Shift+C), choose both parts and ports, then Create connection.</p>
           <p>Select a wire to change its bus, label, arrowheads, line style or traffic flow. Drag a selected endpoint handle to another port to reconnect it. Unlock a part if it is missing from the Connect ports form.</p>
           <p>Bus legend, beside Explore, lists the chips shown on wire labels (PWR, GND, I2C, UART and so on) with their bus names, and Signal-flow animation moves dashes along wires whose traffic flow is set; it illustrates declared flow and is not a simulation.</p>
+          <p>Power as tags, in the More menu, draws power and ground as a named tag at each pin instead of a line across the board. The wires stay in the board and every check still reads them.</p>
           <h3>Zones, swimlanes and notes</h3>
           <p>Use Z to draw a zone around related parts, L to draw a swimlane, and N to add a note. Zones group an area; swimlanes organize stages or layers, and dragging the divider between two lanes resizes them; notes explain assumptions and decisions.</p>
         </section>

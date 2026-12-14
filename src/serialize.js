@@ -384,6 +384,7 @@ export function deserialize(text, { depth = 0 } = {}) {
     if (validMode(raw.mode)) doc.mode = raw.mode;
     else warnings.push(tr('Ignored an unknown board mode.'));
   }
+  if (raw.powerTags === true) doc.powerTags = true;
   if (raw.blueprint != null) {
     try { doc.blueprint = validateBlueprint(raw.blueprint); }
     catch { warnings.push(tr('Dropped an invalid Blueprint.')); }

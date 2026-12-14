@@ -337,6 +337,7 @@ export const EXAMPLES = [
     doc: {
       schema: 4,
       title: 'Vehicle CAN Backbone',
+      powerTags: true,
       nodes: [
         { id: 'n1', kind: 'vbat', x: 55, y: 111.8, label: 'Vehicle battery', sublabel: '12V lead-acid', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'n2', kind: 'fusebox', x: 71, y: 260.8, label: 'Fuse box', sublabel: 'engine bay', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
@@ -858,6 +859,7 @@ export const EXAMPLES = [
     doc: {
       schema: 4,
       title: 'EV Battery Management',
+      powerTags: true,
       nodes: [
         { id: 'n1', kind: 'battery', x: 60, y: 140, label: 'HV pack', sublabel: '96S 400 V', color: null, addr: '', rail: '', notes: 'Ninety-six cells in series; the contactors isolate it from the vehicle whenever the BMS opens them.', status: 'production', flags: ['safety'] },
         { id: 'n2', kind: 'fuse', x: 320, y: 140, label: 'Pyro fuse', sublabel: '500 A', color: null, addr: '', rail: '', notes: '', status: 'production', flags: ['safety'], fields: { imax: '500A' } },
@@ -1000,6 +1002,7 @@ export const EXAMPLES = [
     doc: {
       schema: 4,
       title: 'Secure Boot Chain',
+      powerTags: true,
       nodes: [
         { id: 'f1', kind: 'startend', x: 90, y: 60, label: 'Power on', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },
         { id: 'f2', kind: 'process', x: 90, y: 170, label: 'ROM verifies bootloader', sublabel: '', color: null, addr: '', rail: '', notes: '', status: null, flags: [] },

@@ -40,10 +40,11 @@ function designValue(value, container = '') {
       .filter(([k, v]) => k !== "engineering" || Object.keys(v || {}).length),
   );
 }
-// The board mode is a viewing lens (board-mode.js), not part of the design,
-// so choosing one never makes a review stale.
+// The board mode (board-mode.js) and power tags (power-tags.js) are ways of
+// looking at the board, not part of the design, so choosing one never makes a
+// review stale.
 export const designFingerprint = (doc) => {
-  const { mode: _mode, ...design } = doc;
+  const { mode: _mode, powerTags: _powerTags, ...design } = doc;
   return fingerprint(designValue(design));
 };
 export function requirementFingerprint(doc, record) {

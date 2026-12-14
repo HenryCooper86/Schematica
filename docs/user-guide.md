@@ -124,6 +124,13 @@ colour, and **Signal-flow animation** moves dashes along wires whose traffic
 flow is set and pulses alert flags. Animation is off when a board opens and
 illustrates declared flow; it is not a simulation.
 
+On a hardware board with many supplies, **More → Power as tags** draws power and
+ground the way a schematic does: a named tag at each pin instead of a line across
+the board. The wires are still there and every check still reads them; select a
+part to see the lines of its supplies, or point at a tag to see that one wire.
+Where two cards sit too close for a tag, the short line stays. The setting is saved
+with the board and used in exports.
+
 For a larger board, **Explore** or **/** searches placed parts. Filter by bus or
 choose a reading-detail level to focus the view. These filters do not remove
 parts. **Reset exploration** restores the view. Save a useful viewpoint through

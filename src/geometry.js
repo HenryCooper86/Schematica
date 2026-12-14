@@ -3,6 +3,7 @@ import { partOf, fieldValue } from './custom.js';
 import { displayPart } from './rdk/profiles.js';
 import { DISPOSITIONS, CONDITIONS, SEVERITY_COLORS } from './palette.js';
 import { laneSpans, LANE_TITLE_H } from './lanes.js';
+import { isPowerTagged, powerTagTexts } from './power-tags.js';
 
 export function snap(v, grid = 8) {
   // "+ 0" folds the -0 that rounding small negatives produces into +0, so
@@ -1258,9 +1259,10 @@ export function contentBounds(doc, scene = null) {
     ...(doc.notes || []).map((n) => ({ x: n.x, y: n.y, w: NOTE_W, h: noteHeight(n.text) })),
   ];
   if (doc.wires?.length) {
-    const { routes, labels } = scene || wireScene(doc);
-    for (const geo of routes.values()) rects.push(curveBounds(geo));
-    for (const label of labels.values()) if (label.label) rects.push(label);
+    const { routes, labels, tagged, tags } = scene || wireScene(doc);
+    for (const [id, geo] of routes) if (!tagged.has(id)) rects.push(curveBounds(geo));
+    for (const [id, label] of labels) if (label.label && !tagged.has(id)) rects.push(label);
+    for (const tag of tags) rects.push(tag.box);
   }
   if (!rects.length) return null;
   const x1 = Math.min(...rects.map((r) => r.x));
@@ -1453,6 +1455,53 @@ function rectangleIndex(rectangles = []) {
   return { add, query };
 }
 
+// ---- Power and ground tags ----
+// One tag per pin, however many tagged wires meet there: a short lead along
+// the pin's normal, then a named pill (power) or the ground symbol. A tag that
+// would land on a card, a note, a caption or another tag moves further out,
+// and is marked `blocked` when a card still covers it there.
+export const POWER_TAG = Object.freeze({ lead: 8, step: 18, height: 16, bar: 12, depth: 8, charW: 5.8, padX: 12 });
+function placePowerTags(wires, { texts, rects, ports, parts, cards, blockers }) {
+  const pins = new Map();
+  for (const wire of [...wires].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) for (const ref of [wire.from, wire.to]) {
+    const key = JSON.stringify([ref.node, ref.port]);
+    if (!pins.has(key)) pins.set(key, { ref, wire: wire.id, bus: wire.bus, texts: new Set() });
+    if (texts.get(wire.id)) pins.get(key).texts.add(texts.get(wire.id));
+  }
+  const placed = [];
+  for (const { ref, wire, bus, texts: names } of pins.values()) {
+    const port = ports.get(ref.node).get(ref.port), n = portNormal(port);
+    const pin = pinPoint(rects.get(ref.node), port, parts.get(ref.node)?.shape);
+    const ground = bus === 'gnd', text = [...names].join(' / ');
+    const textW = text ? r2(textUnits(text) * POWER_TAG.charW + POWER_TAG.padX) : 0;
+    // Extent along the normal and across it: the symbol first, then its name.
+    const symbol = ground ? POWER_TAG.depth : 0;
+    const along = symbol + (n.x ? textW : (text ? POWER_TAG.height : 0));
+    const across = Math.max(ground ? POWER_TAG.bar : 0, text ? (n.x ? POWER_TAG.height : textW) : 0);
+    const at = lead => {
+      const near = { x: pin.x + n.x * lead, y: pin.y + n.y * lead };
+      const far = { x: near.x + n.x * along, y: near.y + n.y * along };
+      const box = n.x
+        ? { x: r2(Math.min(near.x, far.x)), y: r2(near.y - across / 2), w: r2(along), h: r2(across) }
+        : { x: r2(near.x - across / 2), y: r2(Math.min(near.y, far.y)), w: r2(across), h: r2(along) };
+      const middle = symbol + (along - symbol) / 2;
+      return { wire, node: ref.node, port: ref.port, ground, text, pin, normal: n, box,
+        end: { x: r2(near.x), y: r2(near.y) },
+        textAt: { x: r2(near.x + n.x * middle), y: r2(near.y + n.y * middle) }, textW };
+    };
+    const hits = tag => [...blockers.filter(r => r.id !== ref.node), ...placed.map(t => t.box)]
+      .filter(r => rectsIntersect(growRect(tag.box, 1), r)).length;
+    let best = at(POWER_TAG.lead), score = hits(best);
+    for (let i = 1; score && i <= 4; i++) {
+      const next = at(POWER_TAG.lead + i * POWER_TAG.step), count = hits(next);
+      if (count < score) { best = next; score = count; }
+    }
+    best.blocked = cards.some(r => r.id !== ref.node && rectsIntersect(best.box, r));
+    placed.push(best);
+  }
+  return placed;
+}
+
 const routeCaches = new WeakMap();
 const sameRect = (a, b) => a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 const touches = (a, b) => a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
@@ -1462,7 +1511,7 @@ const touches = (a, b) => a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b
 // Reuse only routes whose endpoints and queried obstacle regions are unchanged.
 // Snapshots also detect in-place edits, undo, changed card sizing and new notes.
 export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRect(n)]))) {
-  const lanes = wireLanes(doc.wires || []), routes = new Map(), labels = new Map();
+  const routes = new Map(), labels = new Map();
   const incident = new Map(doc.nodes.map(node => [node.id, []]));
   for (const wire of doc.wires || []) {
     incident.get(wire.from.node)?.push(wire);
@@ -1470,11 +1519,10 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
   }
   const parts = new Map(doc.nodes.map(node => [node.id, displayPart(node, incident.get(node.id))]));
   const ports = new Map([...parts].map(([id, part]) => [id, new Map(part.ports.map(port => [port.id, port]))]));
-  const fanExtent = new Map();
-  for (const wire of doc.wires || []) {
-    const key = pairKey(wire);
-    fanExtent.set(key, Math.max(fanExtent.get(key) || 0, Math.abs(lanes.get(wire.id) || 0)));
-  }
+  // A tagged wire (power-tags.js) keeps its route, for the moment it is
+  // selected, but takes no lane from the wires that are drawn.
+  const tagged = new Set((doc.wires || []).filter(wire => isPowerTagged(doc, wire)
+    && [wire.from, wire.to].every(ref => ports.get(ref.node)?.get(ref.port) && !ports.get(ref.node).get(ref.port).unsupported)).map(wire => wire.id));
   const cards = [...rects].map(([id, r]) => ({ ...r, id }));
   const notes = (doc.notes || []).map(n => ({ x: n.x, y: n.y, w: NOTE_W, h: noteHeight(n.text) }));
   // Wires may cross a zone's edge, but not its caption: a zone's header pill
@@ -1491,8 +1539,29 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
   });
   const captions = rectangleIndex((doc.zones || []).map((z, i) => z.kind === 'swimlane'
     ? { x: z.x, y: z.y, w: z.w, h: LANE_TITLE_H } : captionPills[i]));
+  // Between two cards that sit close together there is no room for a tag, and
+  // the line it would replace is short: those wires stay drawn. Dropping one
+  // can only free space, so this settles in a few rounds.
+  const nodes = new Map(doc.nodes.map(node => [node.id, node]));
+  const texts = tagged.size ? powerTagTexts(doc.wires.filter(wire => tagged.has(wire.id)), id => nodes.get(id), id => parts.get(id)) : null;
+  let tags = [];
+  while (tagged.size) {
+    tags = placePowerTags(doc.wires.filter(wire => tagged.has(wire.id)), { texts, rects, ports, parts, cards, blockers: [...cards, ...notes, ...captionPills] });
+    const blocked = new Set(tags.filter(tag => tag.blocked).map(tag => `${tag.node}:${tag.port}`));
+    if (!blocked.size) break;
+    for (const wire of doc.wires) if ([wire.from, wire.to].some(ref => blocked.has(`${ref.node}:${ref.port}`))) tagged.delete(wire.id);
+    tags = [];
+  }
+  const lanes = wireLanes((doc.wires || []).filter(wire => !tagged.has(wire.id)));
+  for (const id of tagged) lanes.set(id, 0);
+  const fanExtent = new Map();
+  for (const wire of doc.wires || []) {
+    const key = pairKey(wire);
+    fanExtent.set(key, Math.max(fanExtent.get(key) || 0, Math.abs(lanes.get(wire.id) || 0)));
+  }
+  const tagBoxes = tags.map(tag => ({ ...tag.box, id: tag.node, soft: true }));
   const snapshot = new Map([...cards.map(r => [`card:${r.id}`, r]), ...notes.map((r, i) => [`note:${i}`, r]),
-    ...captionPills.map((r, i) => [`caption:${i}`, r])]);
+    ...captionPills.map((r, i) => [`caption:${i}`, r]), ...tagBoxes.map((r, i) => [`tag:${i}`, r])]);
   const previous = routeCaches.get(doc), changed = [];
   if (previous) {
     for (const [id, r] of snapshot) if (!sameRect(r, previous.snapshot.get(id))) {
@@ -1502,7 +1571,7 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
     for (const [id, r] of previous.snapshot) if (!snapshot.has(id)) changed.push(r);
   }
   const cache = new Map();
-  const obstacles = rectangleIndex([...cards, ...notes, ...captionPills]), placed = rectangleIndex();
+  const obstacles = rectangleIndex([...cards, ...notes, ...captionPills, ...tagBoxes]), placed = rectangleIndex();
   for (const wire of [...(doc.wires || [])].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
     const a = rects.get(wire.from.node), b = rects.get(wire.to.node);
     if (!a || !b) continue;
@@ -1534,8 +1603,8 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
     routes.set(wire.id, geo);
     const label = wireLabelRect(wire, geo, lane, bounds => [...obstacles.query(bounds), ...captions.query(bounds), ...placed.query(bounds)]);
     labels.set(wire.id, label);
-    if (label.label) placed.add(label);
+    if (label.label && !tagged.has(wire.id)) placed.add(label);
   }
   routeCaches.set(doc, { snapshot, routes: cache });
-  return { lanes, routes, labels };
+  return { lanes, routes, labels, tagged, tags };
 }

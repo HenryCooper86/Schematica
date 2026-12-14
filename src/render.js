@@ -12,7 +12,7 @@ import {
   nodeRect, nodeSize, NOTE_W, NOTE_FONT_SIZE, NOTE_FONT_FAMILY, LANE_TITLE_H,
   LABEL_LINE_H, META_LINE_H, SHAPE_LINE_H, WIRE_LABEL_LINE_H,
   FIGURE_LABEL_LINE_H, FIGURE_LABEL_FONT_SIZE, FIGURE_META_LINE_H, FIGURE_META_FONT_SIZE, FIGURE_LAYOUT,
-  nodeTags, tagPillWidth, tagRowEnd, TAG_BADGE_ROOM,
+  nodeTags, tagPillWidth, tagRowEnd, TAG_BADGE_ROOM, POWER_TAG, r2,
   zoneLabelLayout, ZONE_LABEL_H, ZONE_LABEL_LINE_H, ZONE_LABEL_FONT_SIZE, ZONE_LABEL_FONT_WEIGHT, measureZoneLabelText,
 } from './geometry.js';
 import { escapeHTML } from './html-escape.js';
@@ -455,6 +455,10 @@ function nodeMarkup(node, selected, ui, animating, now, index) {
 // The curve between a pinned wire's straight leads, for the footprints.
 const geoData = (geo) => [geo.s1 || geo.p1, geo.c1, geo.c2, geo.s2 || geo.p2].map((p) => `${p.x},${p.y}`).join(',');
 
+// Whether a tagged wire's line is drawn: it is selected, or a part at one of
+// its ends is, which is how a supply is followed to its loads.
+const lineShown = (wire, selection) => !!selection && [wire.id, wire.from.node, wire.to.node].some((id) => selection.has(id));
+
 function wireMarkup(index, wire, selected, ui, animating, now) {
   const { byId } = index;
   const a = byId.get(wire.from.node);
@@ -465,6 +469,10 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
   const bus = BUSES[wire.bus] || BUSES.gpio;
   const geo = index.routes.get(wire.id);
   const sneak = wire.style === 'sneakernet';
+  // A tagged power or ground wire shows its tags and keeps its line hidden
+  // until it or a part it joins is selected; the stylesheet also shows it
+  // under the pointer.
+  const tagged = index.tagged.has(wire.id);
   // Per-wire override: 'on' animates even with the global toggle off, 'off'
   // never animates, null follows the toggle. Traffic on an air gap is a pair
   // of footprints walking the path instead of a moving dash.
@@ -473,10 +481,11 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
   const dash = DASH[wire.style] || (flowing ? DASH.flow : null);
   const stroke = invalid ? '#f87171' : selected ? WIRE_SEL : (sneak ? WIRE_SNEAK : WIRE);
   const width = selected ? 2.4 : (sneak ? 1.5 : 2);
-  let s = `<g class="wire${invalid ? ' invalid' : ''}${selected ? ' sel' : ''}" data-id="${esc(wire.id)}" data-type="wire"`
+  let s = `<g class="wire${invalid ? ' invalid' : ''}${tagged ? ' tagged' : ''}${selected ? ' sel' : ''}" data-id="${esc(wire.id)}" data-type="wire"`
     + ` data-from="${esc(wire.from.node)}:${esc(wire.from.port)}" data-to="${esc(wire.to.node)}:${esc(wire.to.port)}"`
     + `${sneak ? ` data-g="${geoData(geo)}"` : ''}>`;
   s += `<title>${esc(endpointName(index, wire.from))} ↔ ${esc(endpointName(index, wire.to))}</title>`;
+  if (tagged) s += `<g class="rail-line"${lineShown(wire, ui.selection) ? '' : ' display="none"'}>`;
   s += `<path d="${geo.d}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>`;
   s += `<path class="vis${flowing ? ' anim' : ''}" d="${geo.d}" fill="none" stroke="${stroke}"`
     + ` stroke-width="${width}" stroke-linecap="round"`
@@ -492,6 +501,7 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
         + ' pointer-events="none">\u{1F463}</text>';
     }
   }
+  if (tagged) s += '</g>' + index.tags.filter(tag => tag.wire === wire.id).map(powerTagMarkup).join('');
   // A selected wire grows a handle at each end; dragging one onto another
   // port re-attaches that end (tools.js).
   if (selected) {
@@ -504,15 +514,35 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
   return s;
 }
 
+// A power tag: the lead from the pin, then the rail's name in a pill, or the
+// ground symbol (three shrinking bars across the lead) with a name if it has
+// one. Pressing a tag selects its wire.
+function powerTagMarkup({ pin, normal: n, end, ground, text, textAt, textW, box }) {
+  const line = (a, b, width) => `<path class="vis" d="M ${r2(a.x)} ${r2(a.y)} L ${r2(b.x)} ${r2(b.y)}" fill="none" stroke="${WIRE}" stroke-width="${width}" stroke-linecap="round"/>`;
+  let s = `<g class="power-tag"><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="transparent"/>` + line(pin, end, 2);
+  if (ground) for (const [i, half] of [6, 4, 1.5].entries()) {
+    const c = { x: end.x + n.x * i * 3, y: end.y + n.y * i * 3 };
+    s += line({ x: c.x - n.y * half, y: c.y - n.x * half }, { x: c.x + n.y * half, y: c.y + n.x * half }, 1.8);
+  }
+  if (text) {
+    if (!ground) s += `<rect x="${r2(textAt.x - textW / 2)}" y="${r2(textAt.y - POWER_TAG.height / 2)}" width="${textW}" height="${POWER_TAG.height}" rx="4"`
+      + ` fill="${LABEL_BG}" stroke="${LABEL_LINE}" stroke-width="1"/>`;
+    s += `<text x="${textAt.x}" y="${r2(textAt.y + 3.4)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${LABEL_TEXT}" data-detail="context">${esc(text)}</text>`;
+  }
+  return s + '</g>';
+}
+
 // A wire's label pill (and its leader) in a layer of its own above every
 // wire path, so no later wire is ever drawn through an earlier one's text.
 // The group carries the wire's id and type, so clicking or renaming the pill
 // acts on its wire exactly as before.
-function wireLabelMarkup(index, wire, selected) {
+function wireLabelMarkup(index, wire, selected, ui) {
   if (!index.byId.get(wire.from.node) || !index.byId.get(wire.to.node)) return '';
   const { label, lines, x, y, w, h, at, anchor } = index.labels.get(wire.id);
   if (!label) return '';
-  let s = `<g class="wire-label${selected ? ' sel' : ''}" data-id="${esc(wire.id)}" data-type="wire">`;
+  // A tagged wire's rail is named by its tags; the pill returns with its line.
+  const hidden = index.tagged.has(wire.id) && !lineShown(wire, ui.selection);
+  let s = `<g class="wire-label${selected ? ' sel' : ''}" data-id="${esc(wire.id)}" data-type="wire"${hidden ? ' display="none"' : ''}>`;
   if (anchor) s += `<path class="label-leader" data-detail="context" d="M ${anchor.x} ${anchor.y} L ${at.x} ${at.y}"`
     + ` fill="none" stroke="${LABEL_LINE}" stroke-width="1" pointer-events="none"/>`;
   s += `<rect data-detail="context" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"`
@@ -691,7 +721,7 @@ function itemMarkup(layer, item, index, ui) {
   const now = Number.isFinite(ui.now) ? ui.now : null;
   if (layer === 'zones') return zoneMarkup(item, selected);
   if (layer === 'wires') return wireMarkup(index, item, selected, ui, animating, now);
-  if (layer === 'labels') return wireLabelMarkup(index, item, selected);
+  if (layer === 'labels') return wireLabelMarkup(index, item, selected, ui);
   if (layer === 'nodes') return nodeMarkup(item, selected, ui, animating, now, index);
   return noteMarkup(item, selected);
 }
@@ -717,6 +747,11 @@ export function createDiagramScene() {
       if (document !== doc) return this.render(doc, ui);
       const next = new Set(ui.selection || []);
       const changed = new Set([...selected, ...next].filter(id => selected.has(id) !== next.has(id)));
+      // A tagged wire also answers to the parts it joins.
+      for (const id of index.tagged) {
+        const { item } = items.get(id);
+        if (changed.has(item.from.node) || changed.has(item.to.node)) changed.add(id);
+      }
       const rows = Object.fromEntries(LAYER_NAMES.map(layer => [layer, []]));
       for (const id of changed) {
         const found = items.get(id);

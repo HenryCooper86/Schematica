@@ -356,6 +356,10 @@ g.node:hover .ports,
 /* While one end is being dragged, the old run fades and the draft leads. */
 .wire.rewiring .vis, .wire.rewiring rect, .wire.rewiring text { opacity: 0.3; }
 .wire:hover .vis { stroke: #9db2d0; }
+/* A power or ground wire drawn as tags: its line shows under the pointer and
+   while a story or a filter points at it. Selecting a part draws the lines of
+   its supplies (render.js). */
+:is(.wire.tagged:hover, .wire.tagged.story-match, .wire.tagged.explore-match) .rail-line { display: inline; }
 .wire.sel .vis { stroke: #7dd3fc; }
 /* A selected swimlane's divider grab lines: a faint accent band marks each
    one, brightening under the resize cursor. The band is the hit area, so its
