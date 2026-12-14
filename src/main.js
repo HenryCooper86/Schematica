@@ -10,6 +10,7 @@ import { createRevisions, conflictStorage, conflictKeyFor } from './revisions.js
 import { createSubsystemNavigation } from './subsystems.js';
 import { initEngineering } from './ui/engineering-ui.js';
 import { importKiCad } from './kicad.js';
+import { initKiCadImport } from './ui/kicad-import.js';
 import { initAppearance } from './ui/theme-ui.js';
 import { initCompare } from './ui/compare-ui.js';
 import { createAutosave } from './autosave.js';
@@ -293,8 +294,9 @@ initPalette({ svg, store, tools, library, editor, storage });
 initLegend({ store });
 const compare = initCompare({ store, getRootDoc: () => navigation.rootDoc() });
 explorer = initExplore({ store, tools, svg, render });
-dialogs = initDialogs({ store, getRootDoc: () => navigation.rootDoc() });
-engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush: () => autosave.flush(), importKiCad, explorer, tools, compare });
+const netlists = initKiCadImport({ store, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
+dialogs = initDialogs({ store, netlists, getRootDoc: () => navigation.rootDoc() });
+engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush: () => autosave.flush(), importKiCad, netlists, explorer, tools, compare });
 const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
@@ -308,7 +310,7 @@ const recorder = initRecording({ svg, store, onStatus: (s) => presentMenu?.recor
 const journeyUI = initJourney({ svg, store, tools, render, recorder, propsPanel });
 initExamplesMenu({ store });
 const importer = initImport({ store, storage, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
-initEmptyState({ store, importer });
+initEmptyState({ store, importer, netlists });
 initLayoutToggles();
 initShortcuts();
 const aiSettings = createSettings(storage);

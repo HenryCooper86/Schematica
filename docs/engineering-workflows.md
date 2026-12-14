@@ -231,6 +231,37 @@ applying when the relevant engineering fingerprint changes. This is a local revi
 record, not authenticated sign-off or a permission system. CLI checks continue to
 fail on errors even if a reviewer has recorded an exception.
 
+## Pin map
+
+**Review → Pin map** lists every signal that the board's connections ask of a
+controller: SDA and SCL of an I2C port, a chip select for each SPI part, one line for
+each GPIO connection. Give each the pin that carries it. A
+[KiCad import](user-guide.md#bring-in-kicad-connectivity) fills them from the netlist.
+
+The checks then report:
+
+| Finding | Level |
+| --- | --- |
+| One pin given to two signals (`IO8`, `GPIO8` and `8` count as the same pin) | Error |
+| A pin the chip does not have, or an input-only pin for an output | Error |
+| A pin that the flash beside the chip normally takes | Warning |
+| A pin the chip reads at reset to choose a start setting, or its built-in USB | Note |
+
+All but the first are known for the ESP32, ESP32-S3, ESP32-C3 and ESP32-C6, from the
+Espressif documents linked under the table. They do not cover every use of a pin, so no
+finding does not mean a pin is free. Changing a controller's part number clears its pins.
+
+From a netlist, **TX** and **RX** are always the controller's own, worked out from its
+pin function or from the far end. Where neither says, the row keeps the net's name
+(`net TX`) and you decide. Importing the netlist again takes the pins from it again.
+Inside a subsystem, only its own connections are listed.
+
+| Export | Contents |
+| --- | --- |
+| C header | `#define PIN_I2C_SDA 8` for each signal. Where the maker names pins (`PB6`) the name is used; `P1.05` becomes 37 |
+| Zephyr overlay | GPIO signals as `zephyr,user` gpios, all active high for you to correct. Bus pins are listed in a comment, because the pinctrl names depend on the peripheral you choose |
+| CSV | Signal, pin, bus, what it is connected to, and the C name |
+
 ## Import and export, and experimental KiCad import
 
 Board JSON is the canonical lossless interchange format. Schema 3 adds optional
@@ -243,9 +274,18 @@ exchange, use `review.json` → `bom`: part/kind/part-number (`sublabel`), quant
 references, addresses, rails, current in mA, statuses, flags, and notes. The review
 format is versioned separately (`format: schematica-review`, `version: 2`).
 
-The KiCad prototype imports **intermediate XML netlists**, not `.kicad_sch`, PCB
-layout, SPICE, or arbitrary `.net` files. Components become custom parts and named
-nets become junctions. Connections use untyped `link`; no protocol, direction,
+A KiCad import reads the netlist the schematic editor exports, as `.net` or as XML.
+It does not read `.kicad_sch`, PCB layout or SPICE files. There are two ways to draw it.
+
+**The architecture** recognises parts and buses from names and shows the reading for
+correction before it creates a board
+([steps](user-guide.md#bring-in-kicad-connectivity)). It draws at most 400 parts; a part
+marked *do not populate* is left out. Its part, bus and supply choices are suggestions
+from names. It declares a voltage only where a rail's name states one (`+3V3`) or, with
+the tick box, where the part's datasheet is in the list.
+
+**Every part and net** turns components into custom parts and named
+nets into junctions. Connections use untyped `link`; no protocol, direction,
 voltage, or electrical compliance is guessed. Footprints remain in notes. Limits:
 16 MiB input, 1,000 components, 2,000 nets, 64 connected pins per component. Unsupported
 or inconsistent inputs fail instead of truncating the netlist. Duplicate references,
@@ -255,7 +295,7 @@ This follows the documented XML `components/comp` and `nets/net/node` structure:
 [KiCad's official netlist format documentation](https://github.com/KiCad/kicad-doc/blob/master/src/eeschema/eeschema_creating_customized_netlists_and_bom_files.adoc).
 New imports retain source provenance and stable component/net/pin identities in
 board JSON. To update one, open **Import and export → Preview KiCad update** and select
-a later XML netlist from the same source. Review the before/after diagrams, then
+a later netlist from the same source. This works on boards drawn with every part and net. Review the before/after diagrams, then
 apply the proposal in one undo step. Surviving positions, notes and authored pin
 ordering are preserved. Removed requirement allocations remain visible as missing.
 

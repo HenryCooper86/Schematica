@@ -1,6 +1,6 @@
 import { normalizeViews, normalizeReviews } from './workflows.js';
 import { normalizeReportSettings } from './report-settings.js';
-import { normalizeConstraints, interfaceCompatibility, interfaceDirection, missingInterfaceDeclarations } from './interface-checks.js';
+import { connectionName, normalizeConstraints, interfaceCompatibility, interfaceDirection, missingInterfaceDeclarations } from './interface-checks.js';
 // Portable engineering records. These live in the document, never in settings.
 import { nodePart } from './rdk/profiles.js';
 import { toCSV, parseCSV } from './tabular.js';
@@ -115,7 +115,7 @@ export function engineeringChecks(doc) {
     if (['flow', 'link'].includes(wire.bus)) continue;
     const missing = missingInterfaceDeclarations(doc, wire);
     if (missing.length) findings.push({ rule: 'interface-incomplete', level: 'warning', ids: [wire.id],
-      message: tr('Interface {id} is missing: {fields}.', { id: wire.id, fields: missing.join(', ') }) });
+      message: tr('Interface {id} is missing: {fields}.', { id: connectionName(doc, wire), fields: missing.join(', ') }) });
   }
   for (const req of doc.engineering?.requirements || []) {
     if (!req.targets.length) findings.push({ rule: 'requirement-unallocated', level: 'warning', ids: [],

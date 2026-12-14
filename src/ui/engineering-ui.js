@@ -11,6 +11,8 @@ import { mountInterfaceGuide } from './interface-guide.js';
 import { renderChangePreview } from './change-preview.js';
 import { coverageSummary } from '../validation-coverage.js';
 import { mountReadiness } from './readiness-view.js';
+import { mountPinMap } from './pin-map-ui.js';
+import { storedPins } from '../pin-map.js';
 import { applyKnownValues } from './known-values-ui.js';
 import { impactAnalysis, proposePartChange } from '../impact.js';
 import { impactSummary } from './impact-summary.js';
@@ -26,7 +28,7 @@ import { replaceBoard } from './board-guard.js';
 import { escAttr as esc, openModal, keepFocus, safe, eng, assertBoardFileSize, downloadCSV, levelLabel } from './press.js';
 import { tr, fmtDate, onLanguageChange } from '../i18n.js';
 
-export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, explorer, tools, compare }) {
+export function initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush, importKiCad, netlists, explorer, tools, compare }) {
   // The button ships in index.html after BOM so the first paint has it.
   const button = document.getElementById('btn-engineering');
   // Review gathers everything a reviewer reads or hands on: readiness, the
@@ -48,14 +50,14 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
   window.addEventListener('beforeunload', event => {
     if (drafts.hasChanges()) { event.preventDefault(); event.returnValue = ''; }
   });
-  const labels = () => ({ readiness: tr('Readiness'), revisions: tr('Revisions'), interfaces: tr('Interfaces'), requirements: tr('Requirements'), decisions: tr('Decisions'),
+  const labels = () => ({ readiness: tr('Readiness'), revisions: tr('Revisions'), interfaces: tr('Interfaces'), pins: tr('Pin map'), requirements: tr('Requirements'), decisions: tr('Decisions'),
     impact: tr('Change impact'), budgets: tr('Budget assumptions'), subsystems: tr('Subsystems'), report: tr('Technical report'), review: tr('Review package'), interchange: tr('Import and export'), views: tr('Saved views'), comments: tr('Local review comments'), matrix: tr('Verification matrix') });
   // Six sections cover everyday work, in the order a reviewer needs them:
   // is it ready, the package, the report, then the records behind them. The
   // formal systems-engineering records sit behind "Advanced", which stays
   // open while one of them is showing (a walkthrough or a requirement link
   // can jump straight there).
-  const CORE_TABS = ['readiness', 'review', 'report', 'interfaces', 'revisions', 'interchange'];
+  const CORE_TABS = ['readiness', 'review', 'report', 'interfaces', 'pins', 'revisions', 'interchange'];
   const ADVANCED_KEY = 'schematica.engineering.advanced';
   let advancedOpen = false;
   try { advancedOpen = localStorage.getItem(ADVANCED_KEY) === '1'; } catch { /* storage unavailable */ }
@@ -183,6 +185,12 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
         store.setSelection([id]); paint();
         dialog.querySelector('[data-guide-field]')?.focus();
       });
+    } else if (tab === 'pins') {
+      const map = mountPinMap(body, store.doc, selected || store.doc.nodes.find(n => store.selection.has(n.id))?.id, navigation.depth() > 0);
+      selected = map.id;
+      Object.assign(actions, map.actions);
+      body.querySelector('[name=node]')?.addEventListener('change', e => { selected = e.target.value; paint(); });
+      formHandler = data => { const pins = storedPins([...map.read(data), ...map.beyond]); edit(doc => { const n = doc.nodes.find(n => n.id === selected); if (pins) n.pins = pins; else delete n.pins; }); };
     } else if (tab === 'requirements' || tab === 'decisions') {
       const records = store.doc.engineering?.[tab] || [], record = records.find(r => r.id === selected);
       const targets = record?.targets || [...store.selection];
@@ -271,15 +279,15 @@ export function initEngineering({ store, revisions, startupRecovery, navigation,
         edit(doc => { const e = eng(architectureScopes(doc).find(s => s.key === f.scope).doc); e.exceptions = [...(e.exceptions || []).filter(e => e.id !== f.exceptionId), { id: f.exceptionId, fingerprint: f.fingerprint, rationale: data.get('rationale'), owner: data.get('owner'), at: new Date().toISOString() }]; selected = null; });
       };
     } else {
-      body.innerHTML = `<p>${esc(tr('ICD CSV updates existing connections by ID and checks endpoint names and bus before applying. KiCad XML netlists import as a new architecture board; review the result before use.'))}</p>
+      body.innerHTML = `<p>${esc(tr('ICD CSV updates existing connections by ID and checks endpoint names and bus before applying. A KiCad netlist becomes a new board: you see what was recognised and correct it before the board is created.'))}</p>
         <label>${esc(tr('Import ICD CSV'))}<input type="file" id="engineering-csv" accept=".csv"></label>
-        <label>${esc(tr('Import KiCad XML netlist'))}<input type="file" id="engineering-kicad" accept=".xml,.net"></label>
-        <p>${esc(tr('KiCad updates preserve authored layout and annotations. Removed allocations remain missing; unsafe removals must be resolved before updating.'))}</p>
+        <label>${esc(tr('Import a KiCad netlist'))}<input type="file" id="engineering-kicad" accept=".xml,.net"></label>
+        <p>${esc(tr('An update is for a board imported with every part and net. It preserves authored layout and annotations. Removed allocations remain missing; unsafe removals must be resolved before updating.'))}</p>
         <label>${esc(tr('Preview KiCad update'))}<input type="file" id="engineering-kicad-update" accept=".xml,.net"></label><div id="kicad-update-preview" role="status"></div>${act('icd', tr('Export ICD CSV'))}`;
       actions.icd = () => downloadCSV('interfaces.csv', interfaceCSV(store.doc));
       const importFile = (id, fn) => { body.querySelector(id).onchange = safe(async e => { const file = e.target.files[0]; if (!file) return; assertBoardFileSize(file); const stamp = captureKiCadUpdate(store); const text = await file.text(); assertKiCadUpdateCurrent(store, stamp); await fn(text); paint(); }); };
       importFile('#engineering-csv', csv => edit(doc => importInterfaces(doc, csv)));
-      importFile('#engineering-kicad', xml => replaceBoard(store, importKiCad(xml)));
+      importFile('#engineering-kicad', text => netlists.open(text));
       let updateRequest = 0;
       body.querySelector('#engineering-kicad-update').onchange = safe(async e => {
         const request = ++updateRequest, file = e.target.files[0], target = body.querySelector('#kicad-update-preview');

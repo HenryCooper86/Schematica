@@ -5,6 +5,7 @@ export async function runKiCadUpdateChecks({ js, check, sleep }) {
   const upload = (id, text) => js(`(async()=>{const input=document.getElementById(${JSON.stringify(id)}),dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(text)}],'update.xml'));input.files=dt.files;await input.onchange({target:input,preventDefault(){}});return true})()`);
   const saved = () => js(`(()=>{window.dispatchEvent(new Event('pagehide'));return JSON.parse(localStorage.getItem('schematica.autosave'))})()`);
   await open(); await upload('engineering-kicad', xml());
+  await js(`document.querySelector('#kicad-dialog [name=kicad-view][value=exact]').click();document.querySelector('#kicad-dialog [data-create]').click()`); await sleep(300);
   check('one-shot KiCad XML import records source provenance and renders every endpoint', await js(`document.querySelectorAll('#canvas .node').length===3&&document.querySelectorAll('#canvas .wire').length===2`));
   const original = await saved();
   check('original source path and bounded source manifest survive autosave', original.kicad?.source === '/design/update.kicad_sch' && original.kicad?.components.length === 2);

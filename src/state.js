@@ -235,10 +235,22 @@ export function addWire(store, bus, from, to) {
 
 // Move one end ('from' | 'to') of a wire onto another port; `bus` optionally
 // retypes the wire at the same time (one undo step for both).
+// Copies of parts whose pins belong to one connection name the copied wire.
+export function remapPinWires(nodes, map) {
+  for (const n of nodes) if (n.pins?.some((p) => map.has(p.wire))) n.pins = n.pins.map((p) => (map.has(p.wire) ? { ...p, wire: map.get(p.wire) } : p));
+}
+
 export function rewireEnd(store, id, end, ref, bus = null) {
   store.apply((doc) => {
     const wire = doc.wires.find((w) => w.id === id);
     if (!wire) return;
+    const left = wire[end], node = doc.nodes.find((n) => n.id === left.node);
+    // Its pin goes along to another port of the same part, and no further.
+    if (node?.pins?.some((p) => p.wire === id)) {
+      const stays = left.node === ref.node && (!bus || bus === wire.bus);
+      const pins = node.pins.map((p) => (p.wire !== id ? p : stays ? { ...p, port: ref.port } : null)).filter(Boolean);
+      if (pins.length) node.pins = pins; else delete node.pins;
+    }
     wire[end] = { node: ref.node, port: ref.port };
     if (bus) wire.bus = bus;
   });
@@ -448,6 +460,7 @@ export function duplicateItems(store, ids) {
         to: { node: map.get(w.to.node), port: w.to.port },
       });
     }
+    remapPinWires(doc.nodes.filter((n) => newIds.includes(n.id)), map);
     mergeEngineering(doc, selectedEngineering(doc, [...map.keys()]), map);
   });
   return newIds;

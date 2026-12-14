@@ -1,3 +1,4 @@
+import { normalizePins } from './pin-map.js';
 import { validateKiCadProvenance } from './kicad.js';
 import { validateBlueprint } from './blueprint.js';
 import { normalizeInterfacePorts } from './interface-checks.js';
@@ -225,6 +226,8 @@ export function deserialize(text, { depth = 0 } = {}) {
     }
     const interfacePorts = normalizeInterfacePorts(n.interfacePorts);
     if (interfacePorts) node.interfacePorts = interfacePorts;
+    const pins = normalizePins(n.pins);
+    if (pins) node.pins = pins;
     const budget = normalizeBudget(n.budget);
     if (budget) node.budget = budget;
     if (n.subsystem && typeof n.subsystem === 'object' && n.subsystem.doc) {

@@ -39,6 +39,7 @@ export function nodeLine(doc, node) {
     if (v) s += ` ${fd.id}=${value(v)}`;
   }
   if (node.interfacePorts) s += ` interfaces=${JSON.stringify(node.interfacePorts)}`;
+  if (node.pins) s += ` pins=${JSON.stringify(node.pins)}`;
   if (node.budget) s += ` budget=${JSON.stringify(node.budget)}`;
   if (node.subsystem) s += ` subsystem-parts=${node.subsystem.doc.nodes.length}`;
   if (node.color) s += ` color=${node.color}`;

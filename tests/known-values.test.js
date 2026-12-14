@@ -40,6 +40,18 @@ test('a part number matches with a maker in front, any case and dashes, and noth
   for (const other of ['', 'BME280 breakout', 'STM32F4', 'W25Q128', 'W25Q128JW', 'ESP32-S2', 'A1', 'DS3231M', 'BME2800', '5V 3A']) assert.equal(match(other), null, other);
 });
 
+test('order codes of modules and regulators match, and their lookalikes do not', () => {
+  for (const [written, part] of Object.entries({ 'ESP32-S3-WROOM-1-N16R8': 'ESP32-S3-WROOM-1', 'ESP32-WROOM-32UE-N4': 'ESP32-WROOM-32E', 'ESP32-C3-WROOM-02U': 'ESP32-C3-WROOM-02', 'LM1117MPX-3.3/NOPB': 'LM1117-3.3', 'L7805CV': 'L7805', 'LM2596S-5.0': 'LM2596-5.0', 'AP2112K-3.3TRG1': 'AP2112K-3.3', 'MIC5219-3.3YM5': 'MIC5219-3.3', 'AP63203WU-7': 'AP63203', 'TMP117AIDRVR': 'TMP117', 'TJA1042T/3': 'TJA1042T/3', 'TJA1042BT': 'TJA1042T/3', 'TJA1042T': 'TJA1042', 'PCF8563T/5': 'PCF8563', 'SN65HVD233DR': 'SN65HVD233' })) assert.equal(match(written), part, written);
+  // Each of these is another chip, another voltage or a family.
+  for (const other of ['ESP32-WROOM-32', 'ESP32-S3-WROOM-1-N16R16VA', 'ESP32-S3-WROOM-2', 'LM1117', 'LM1117-ADJ', 'LM1117I-3.3', 'L7812CV', 'L7805 module', 'LM2596', 'LM2596-ADJ', 'AP2112K-1.8', 'AP63200', 'BMP388', 'PCF8574A', 'TMP102', 'LM75', 'TJA1042']) assert.equal(match(other), null, other);
+});
+
+test('a 100 kHz expander holds the whole I2C connection to 100 kHz', () => {
+  const doc = board([node('m', 'mcu', 'ESP32-S3-WROOM-1', '3.3V'), node('x', 'eeprom', 'PCF8574', '3.3V')], [wire('w', 'i2c', ['m', 'i2c'], ['x', 'i2c'])]);
+  fillKnownValues(doc);
+  assert.equal(doc.wires[0].spec.rateBps, 100000);
+});
+
 test('a 3.3 V sensor on a 3.3 V controller becomes a checked connection, each value sourced', () => {
   const doc = board([node('m', 'mcu', 'ESP32-C3', '3.3V'), node('t', 'temp', 'BME280', '3.3V')], [wire('w', 'i2c', ['m', 'i2c'], ['t', 'i2c'])]);
   const done = fillKnownValues(doc);
@@ -62,6 +74,7 @@ test('the 5 V echo of an HC-SR04 into an ESP32 is an error', () => {
 test('a 5 V I2C part is an error on an ESP32 and accepted on a 5 V tolerant STM32', () => {
   const pair = (mcu) => { const d = board([node('m', 'mcu', mcu, '3.3V'), node('s', 'temp', 'SHT31', '5V')], [wire('w', 'i2c', ['m', 'i2c'], ['s', 'i2c'])]); fillKnownValues(d); return d; };
   assert.equal(voltageErrors(pair('ESP32')).length, 1);
+  assert.match(voltageErrors(pair('ESP32'))[0].message, /incompatible: 3\.3 V and 5 V\./);
   assert.equal(voltageErrors(pair('STM32F405')).length, 0);
 });
 

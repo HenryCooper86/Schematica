@@ -58,6 +58,14 @@ const valid = (v) =>
   (v?.rateBps === undefined || v.rateBps > 0);
 const contains = (outer, inner) =>
   outer.voltageMinV <= inner.voltageMinV && outer.voltageMaxV >= inner.voltageMaxV;
+// What a finding calls a connection: the number it was drawn with, or for an
+// imported one, whose id is long and means nothing, the parts it joins.
+export function connectionName(doc, wire) {
+  if (/^w\d+$/.test(wire.id)) return wire.id;
+  const [a, b] = [wire.from, wire.to].map((end) => doc.nodes.find((n) => n.id === end.node)?.label);
+  return a && b ? `${a} – ${b}` : wire.id;
+}
+const volts = (c) => (c.voltageMinV === c.voltageMaxV ? `${c.voltageMinV} V` : `${c.voltageMinV}–${c.voltageMaxV} V`);
 export function interfaceCompatibility(doc) {
   const findings = [];
   for (const wire of doc.wires) {
@@ -77,7 +85,7 @@ export function interfaceCompatibility(doc) {
         rule,
         level,
         ids,
-        message: tr('Interface {id}: {detail}', { id: wire.id, detail: message }),
+        message: tr('Interface {id}: {detail}', { id: connectionName(doc, wire), detail: message }),
         ...(field ? { field } : {}),
       });
     const end = i => (i === 0 ? 'from_' : 'to_');
@@ -130,7 +138,7 @@ export function interfaceCompatibility(doc) {
         add(
           'interface-voltage',
           'error',
-          tr('The declared endpoint voltage ranges are incompatible.'),
+          tr('The declared endpoint voltage ranges are incompatible: {from} and {to}.', { from: volts(a), to: volts(b) }),
           'from_voltageMinV',
         );
     }

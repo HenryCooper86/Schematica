@@ -6,7 +6,7 @@ import { selectedEngineering, mergeEngineering } from './engineering.js';
 // travels only when both of its endpoints do, and a custom card carries its
 // own definition, exactly as it does inside a board file.
 import { deserialize } from './serialize.js';
-import { uid, SCHEMA_VERSION } from './state.js';
+import { uid, remapPinWires, SCHEMA_VERSION } from './state.js';
 import { tr } from './i18n.js';
 
 // The wrapper. `schematica: 'clip'` tells our payload from any other JSON a
@@ -220,6 +220,7 @@ export function materializeClip(clip, {
     from: { node: map.get(w.from.node), port: w.from.port },
     to: { node: map.get(w.to.node), port: w.to.port },
   }));
+  remapPinWires(nodes, map);
   return { nodes, wires, zones, notes, ids, map };
 }
 

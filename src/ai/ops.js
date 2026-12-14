@@ -695,6 +695,7 @@ HANDLERS.replace_part = (ctx, op) => {
   node.kind = part.kind;
   delete node.budget;
   delete node.interfacePorts;
+  delete node.pins;
   delete node.part;
   const counts = rewireNode(ctx, node, oldPart, part);
   // The schema offers label, notes, fields and the rest on every op; a model

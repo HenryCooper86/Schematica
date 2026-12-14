@@ -116,7 +116,7 @@ test('the toolbar button and dialog are named Review, ids unchanged, Readiness f
   const html = SRC('index.html');
   assert.match(html, /<button id="btn-engineering" title="Review" aria-label="Review">[\s\S]*?<span>Review<\/span><\/button>/);
   const ui = SRC('src/ui/engineering-ui.js');
-  assert.match(ui, /const CORE_TABS = \['readiness', 'review', 'report', 'interfaces', 'revisions', 'interchange'\]/);
+  assert.match(ui, /const CORE_TABS = \['readiness', 'review', 'report', 'interfaces', 'pins', 'revisions', 'interchange'\]/);
   assert.match(ui, /let tab = 'readiness'/, 'a first opening lands on Readiness');
   assert.match(ui, /tr\('Review sections'\)/);
   assert.ok(!/tr\('Engineering'\)/.test(ui), 'the dialog never calls itself Engineering');

@@ -12,8 +12,8 @@ function plain(doc) {
   return createExecutor({ getDoc: () => doc, commit: (fn) => fn(doc), selection: () => ['n5'] });
 }
 
-test('twelve tools with the expected names and strict flags', () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ['read_skill', 'read_url', 'rdk_reference', 'search_parts', 'get_board', 'run_checks', 'list_presets', 'apply_edits', 'fill_known_values', 'reconstruct_from_log', 'cve_explainer', 'arrange']);
+test('thirteen tools with the expected names and strict flags', () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ['read_skill', 'read_url', 'rdk_reference', 'search_parts', 'get_board', 'run_checks', 'list_presets', 'apply_edits', 'fill_known_values', 'pin_map', 'reconstruct_from_log', 'cve_explainer', 'arrange']);
   for (const t of TOOLS) {
     assert.equal(typeof t.description, 'string');
     assert.equal(t.input_schema.type, 'object');
@@ -410,4 +410,18 @@ test('rebuilding a board from a log replaces the whole document, as Import does'
   assert.equal(res.isError, false, res.text);
   for (const key of ['blueprint', 'engineering', 'kicad']) assert.equal(Object.hasOwn(doc, key), false, `${key} left the old board`);
   assert.ok(!doc.nodes.some((n) => n.id === 'n1'));
+});
+
+test('pin_map lists the signals of a controller, sets pins and returns the header', () => {
+  const doc = structuredClone(EXAMPLES.find((e) => e.id === 'sensor-node-clean').doc), ex = plain(doc), id = doc.nodes.find((n) => n.kind === 'mcu').id;
+  const list = ex.run('pin_map', { id });
+  assert.match(list.text, /port=i2c signal="SDA" pin=- to /);
+  assert.equal(ex.run('pin_map', { id, pins: [{ port: 'i2c', signal: 'SDA', pin: 'GPIO4' }, { port: 'i2c', signal: 'NOPE', pin: 'GPIO5' }] }).isError, true);
+  assert.equal(doc.nodes.find((n) => n.id === id).pins, undefined, 'a wrong row sets nothing');
+  const set = ex.run('pin_map', { id, pins: [{ port: 'i2c', signal: 'SDA', pin: 'GPIO4' }, { port: 'i2c', signal: 'SCL', pin: 'GPIO4' }] });
+  assert.match(set.text, /pin-conflict/);
+  assert.match(set.text, /#define PIN_I2C_SDA +4/);
+  ex.run('pin_map', { id, pins: [{ port: 'i2c', signal: 'SCL', pin: '' }] });
+  assert.deepEqual(doc.nodes.find((n) => n.id === id).pins, [{ port: 'i2c', signal: 'SDA', pin: 'GPIO4' }]);
+  assert.equal(ex.run('pin_map', { id: 'nobody' }).isError, true);
 });

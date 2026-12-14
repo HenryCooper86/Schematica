@@ -50,6 +50,16 @@ export function analysisDoc(source) {
     }
   }
   walk(source, [], null, { x: 0, y: 0 }, []);
+  // A pin of one connection names its wire, which now has a scoped id. A wire
+  // that crosses the edge of a subsystem is kept by a board further out.
+  const scoped = new Set(out.wires.map(w => w.id));
+  for (const n of out.nodes) if (n.pins?.some(p => p.wire)) {
+    const path = JSON.parse(n.analysisScope ?? '[]');
+    n.pins = n.pins.map(p => {
+      const id = p.wire && path.concat('').map((_, i) => idAt(path.slice(0, path.length - i), p.wire)).find(id => scoped.has(id));
+      return id ? { ...p, wire: id } : p;
+    });
+  }
   if (source.engineering || records.requirements.length || records.decisions.length) out.engineering = { ...source.engineering, ...records };
   return out;
 }

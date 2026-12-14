@@ -28,15 +28,20 @@
   <link rel="modulepreload" href="src/ai/runtime.js">
   <link rel="modulepreload" href="src/startup-recovery.js">
   <link rel="modulepreload" href="src/serialize.js">
-  <link rel="modulepreload" href="src/kicad.js">
-  <link rel="modulepreload" href="src/i18n.js">
-  <link rel="modulepreload" href="src/i18n/zh.js">
-  <link rel="modulepreload" href="src/board-limits.js">
-  <link rel="modulepreload" href="src/state.js">
-  <link rel="modulepreload" href="src/part-change.js">
+  <link rel="modulepreload" href="src/pin-map.js">
+  <link rel="modulepreload" href="src/rdk/profiles.js">
   <link rel="modulepreload" href="src/custom.js">
   <link rel="modulepreload" href="src/palette.js">
   <link rel="modulepreload" href="src/buses.js">
+  <link rel="modulepreload" href="src/i18n.js">
+  <link rel="modulepreload" href="src/i18n/zh.js">
+  <link rel="modulepreload" href="src/rdk/catalogue.js">
+  <link rel="modulepreload" href="src/pin-facts.js">
+  <link rel="modulepreload" href="src/kicad.js">
+  <link rel="modulepreload" href="src/kicad-netlist.js">
+  <link rel="modulepreload" href="src/board-limits.js">
+  <link rel="modulepreload" href="src/state.js">
+  <link rel="modulepreload" href="src/part-change.js">
   <link rel="modulepreload" href="src/engineering.js">
   <link rel="modulepreload" href="src/workflows.js">
   <link rel="modulepreload" href="src/architecture-scopes.js">
@@ -44,8 +49,6 @@
   <link rel="modulepreload" href="src/compare.js">
   <link rel="modulepreload" href="src/report-settings.js">
   <link rel="modulepreload" href="src/interface-checks.js">
-  <link rel="modulepreload" href="src/rdk/profiles.js">
-  <link rel="modulepreload" href="src/rdk/catalogue.js">
   <link rel="modulepreload" href="src/geometry.js">
   <link rel="modulepreload" href="src/lanes.js">
   <link rel="modulepreload" href="src/power-tags.js">
@@ -123,7 +126,13 @@
   <link rel="modulepreload" href="src/ui/change-preview.js">
   <link rel="modulepreload" href="src/ui/readiness-view.js">
   <link rel="modulepreload" href="src/ui/known-values-ui.js">
+  <link rel="modulepreload" href="src/ui/pin-map-ui.js">
   <link rel="modulepreload" href="src/ui/impact-summary.js">
+  <link rel="modulepreload" href="src/ui/kicad-import.js">
+  <link rel="modulepreload" href="src/kicad-architecture.js">
+  <link rel="modulepreload" href="src/kicad-parts.js">
+  <link rel="modulepreload" href="src/kicad-nets.js">
+  <link rel="modulepreload" href="src/kicad-import.js">
   <link rel="modulepreload" href="src/ui/theme-ui.js">
   <link rel="modulepreload" href="src/ui/compare-ui.js">
   <link rel="modulepreload" href="src/autosave.js">
@@ -406,7 +415,7 @@
       <aside id="assistant" hidden></aside>
     </main>
   </div>
-  <input type="file" id="file-input" accept=".json,application/json" hidden>
+  <input type="file" id="file-input" accept=".json,application/json,.net,.xml" hidden>
   <input type="file" id="parts-file-input" accept=".json,application/json" hidden>
   <input type="file" id="import-log-input" accept=".json,application/json" hidden>
   <dialog id="compare-dialog" aria-labelledby="compare-heading">

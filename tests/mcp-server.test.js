@@ -31,7 +31,7 @@ test('the server offers the assistant tools except read_url, plus files, picture
   const names = SESSION_TOOLS.map((t) => t.name);
   assert.equal(new Set(names).size, names.length);
   for (const t of TOOLS) assert.equal(names.includes(t.name), t.name !== 'read_url', t.name);
-  for (const n of ['new_board', 'open_board', 'save_board', 'export_svg', 'share_link', 'set_power_tags']) assert.ok(names.includes(n), n);
+  for (const n of ['new_board', 'open_board', 'save_board', 'export_svg', 'share_link', 'set_power_tags', 'import_kicad']) assert.ok(names.includes(n), n);
 });
 
 test('an agent can draw a board, learn of a level mismatch, save it and reopen it', async (t) => {
@@ -144,6 +144,34 @@ test('no path leaves the board folder: dot-dot, absolute, or through a link', as
   assert.equal((await s.call('export_svg', { path: '../x.svg' })).isError, true);
   assert.equal(readFileSync(secret, 'utf8'), 'outside');
   assert.deepEqual(readdirSync(base).sort(), ['boards', 'x.schematica.json']);
+});
+
+test('a KiCad netlist in the folder becomes a checked board, and a part can be corrected', async (t) => {
+  const { root } = folder(t);
+  const s = createSession({ files: createBoardFiles(root) });
+  writeFileSync(join(root, 'mixed.xml'), readFileSync(new URL('./fixtures/kicad/mixed-voltage.xml', import.meta.url)));
+  const first = await s.call('import_kicad', { path: 'mixed.xml' });
+  assert.equal(first.isError, false, first.text);
+  assert.match(first.text, /Checks: 3 errors/);
+  assert.match(first.text, /U4 W25Q128JVS as eeprom; .*\n.*SPI U3-U4/);
+  assert.match((await s.call('import_kicad', { path: 'mixed.xml' })).text, /unsaved changes/, 'an imported board is not saved yet');
+  const again = await s.call('import_kicad', { path: 'mixed.xml', as: { U4: 'sdcard', J3: null }, discard: true });
+  assert.match(again.text, /U4 W25Q128JVS as sdcard/);
+  assert.doesNotMatch(again.text, /J3 /);
+  assert.match((await s.call('import_kicad', { path: 'mixed.xml', as: { U99: 'mcu' }, discard: true })).text, /no part U99/);
+  assert.match((await s.call('import_kicad', { path: 'mixed.xml', as: { U4: 'spaceship' }, discard: true })).text, /one of mcu/);
+  assert.match((await s.call('import_kicad', { path: '../mixed.xml' })).text, /outside the board folder/);
+  assert.match((await s.call('import_kicad', { path: 'mixed.txt' })).text, /\.net or \.xml/);
+  assert.match((await s.call('save_board', {})).text, /no file yet/);
+});
+
+test('a missing board folder is reported by the call that needs it, not as a crash', async (t) => {
+  const { base } = folder(t);
+  const s = createSession({ files: createBoardFiles(join(base, 'gone')) });
+  // Long enough for a rejection nobody handles to fail this test.
+  await new Promise((done) => setTimeout(done, 20));
+  assert.equal((await s.call('apply_edits', SENSOR)).isError, false);
+  assert.match((await s.call('save_board', { path: 'a.schematica.json' })).text, /no such file/i);
 });
 
 test('power tags are a drawing setting on the saved board', async (t) => {

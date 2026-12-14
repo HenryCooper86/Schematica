@@ -181,7 +181,7 @@ separates **Connection limits** from **From endpoint capabilities** and
 fields use bits per second. Text notes such as `3.3V` are separate from numeric
 limits and do not fill them automatically.
 
-Some of this can be filled in for you. Around forty common parts (STM32, ESP32,
+Some of this can be filled in for you. Around sixty common parts (STM32, ESP32,
 RP2040, BME280, CAN transceivers and others) have voltage limits and bus speeds
 taken from their datasheets. When a part number matches one, Properties names the
 datasheet and offers **Use datasheet values**; **Review → Readiness → Fill known
@@ -378,17 +378,32 @@ part's electrical declarations; supply supported values for the replacement.
 
 ### Bring in KiCad connectivity
 
-1. Save the current board.
-2. Export an XML netlist from KiCad.
-3. Choose **Review → Import and export → Import KiCad XML netlist** and select it.
-4. Review the imported architecture and save it as a Schematica board file.
-5. For a later netlist from the same source, open that saved board and choose
-   **Preview KiCad update**. Inspect the proposed differences before applying.
+1. In KiCad's schematic editor choose **File → Export → Netlist** and save the
+   `.net` file. The XML netlist works too; `.kicad_sch` files and PCB layouts do not.
+2. Open it here: **Import a KiCad netlist** on an empty board, **Open**, or drop the
+   file on the canvas.
+3. Read the proposal. The picture is the board you will get, and the line above it
+   says how many of its connections the checks can compare.
+4. Correct the table where it is wrong. **Drawn as** changes what a part is or leaves
+   it out; parts it did not recognise come first. The lists below show each
+   connection with the nets it came from and everything that was left out.
+5. Choose **Create board**. The board you had is kept in **Revisions**.
 
-The importer accepts KiCad XML netlists, not `.kicad_sch` files or PCB layouts.
-Components become custom parts; nets become junctions and untyped links.
-Electrical declarations are not inferred. Stable source identities support later
-updates while preserving surviving layout and notes.
+**The architecture** draws chips, modules and connectors, with one line per bus and
+power as tags. Resistors, capacitors, protection diodes, switches and crystals are
+left out, and a signal that runs through a series resistor is still one connection.
+What a part is, which nets form a bus and which net is a supply are all worked out
+from part numbers, pin names and net names, so a net called `NET12` between two
+unnamed pins stays a plain link. The datasheet tick box fills the same values as
+[Fill known values](engineering-workflows.md#interfaces), for the bare part.
+
+Opening a newer netlist of the same design while its board is open offers to keep the
+places, names and notes of the parts already there. Connections are read afresh.
+
+**Every part and net** draws each component as a block and each net as a junction,
+and infers nothing. Choose it when you need the exact connectivity, or the
+difference-by-difference **Review → Import and export → Preview KiCad update** for a
+later netlist.
 
 Conflicting authored declarations, ambiguous IDs and unsafe pin changes stop an
 update. Old imports without source provenance require a fresh import. Read the

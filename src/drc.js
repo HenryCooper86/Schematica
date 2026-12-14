@@ -2,6 +2,7 @@ import { analysisDoc } from './analysis-doc.js';
 import { subsystemIssues } from './subsystems.js';
 import { engineeringChecks } from './engineering.js';
 import { securityChecks } from './security-checks.js';
+import { pinFindings } from './pin-map.js';
 // Design-rule checker: pure derivation from a document; the messages are
 // written in the interface language.
 // Findings: { level: 'error'|'warning'|'info', rule, message, ids: [nodeOrWireIds] }.
@@ -60,7 +61,7 @@ export function checkDoc(doc) {
   }
   // A flattened board (its items carry a selectionId) was judged before it was
   // flattened: inside, a supply is only known once the boundary is gone.
-  const findings = [...engineeringChecks(doc), ...securityChecks(doc), ...(doc.nodes.some((n) => n.selectionId) ? [] : staleFindings(doc))];
+  const findings = [...engineeringChecks(doc), ...pinFindings(doc), ...securityChecks(doc), ...(doc.nodes.some((n) => n.selectionId) ? [] : staleFindings(doc))];
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const wiredPorts = new Set();
   const wiredNodes = new Set();

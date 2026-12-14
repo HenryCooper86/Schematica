@@ -1,7 +1,8 @@
-// Import KiCad’s documented intermediate XML netlist with stable source identities.
-// Named nets become explicit junctions; no protocol or electrical limits guessed.
+// The exact import: every component and every net of a KiCad netlist, with
+// stable source identities. Named nets become explicit junctions; no protocol
+// or electrical limits guessed. kicad-architecture.js draws the readable board.
 import { tr } from './i18n.js';
-import { MAX_BOARD_BYTES } from './board-limits.js';
+import { readKiCadNetlist } from './kicad-netlist.js';
 import { newDoc } from './state.js';
 import { nodeSize } from './geometry.js';
 import { normalizePart, LIMITS } from './custom.js';
@@ -94,17 +95,9 @@ export function fromKiCadData({ title = 'KiCad architecture', source, components
   if (source !== undefined) doc.kicad = { version: 1, source, components, nets };
   return doc;
 }
-export function importKiCad(xml, Parser = globalThis.DOMParser) {
-  if (typeof xml !== 'string' || xml.length > MAX_BOARD_BYTES || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error(tr('Unsupported or oversized KiCad XML'));
-  if (!Parser) throw new Error(tr('XML import requires a browser DOMParser'));
-  const parsed = new Parser().parseFromString(xml, 'application/xml');
-  if (parsed.querySelector('parsererror') || parsed.documentElement.tagName !== 'export') throw new Error(tr('Expected a KiCad intermediate XML netlist'));
-  const sources = parsed.querySelectorAll('design > source');
-  if (sources.length > 1) throw new Error(tr('Missing, ambiguous or oversized KiCad source identity'));
-  const source = sources[0]?.textContent;
-  return fromKiCadData({ title: source || 'KiCad architecture', ...(source ? { source } : {}),
-    components: [...parsed.querySelectorAll('components > comp')].map(c => ({ ref: c.getAttribute('ref'), value: c.querySelector('value')?.textContent, footprint: c.querySelector('footprint')?.textContent })),
-    nets: [...parsed.querySelectorAll('nets > net')].map(n => ({ name: n.getAttribute('name'), nodes: [...n.querySelectorAll('node')].map(e => ({ ref: e.getAttribute('ref'), pin: e.getAttribute('pin') })) })) });
+export function importKiCad(text) {
+  const { source, components, nets } = readKiCadNetlist(text);
+  return fromKiCadData({ title: source || 'KiCad architecture', ...(source ? { source } : {}), components, nets });
 }
 
 // Provenance is data, never permission. Rebuild only from bounded, validated

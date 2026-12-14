@@ -15,11 +15,11 @@ import { formatCurrent, formatCapacity, formatHours, powerSummary } from '../pow
 import { showsPower } from '../board-mode.js';
 import { checkDoc, NEEDS_AUTHOR } from '../drc.js';
 import { encodeShare } from '../share.js';
-import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel } from './press.js';
+import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel, assertBoardFileSize } from './press.js';
 import { tr, trd, fmtList, onLanguageChange } from '../i18n.js';
 import { knownValuesAvailable, applyKnownValues } from './known-values-ui.js';
 
-export function initDialogs({ store, getRootDoc = () => store.doc }) {
+export function initDialogs({ store, netlists = null, getRootDoc = () => store.doc }) {
   const safeName = (ext, doc = store.doc) => `${(doc.title || 'schematica').replace(/[^\w-]+/g, '_')}${ext}`;
 
   function saveJSON() {
@@ -420,14 +420,30 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
   const fileInput = document.getElementById('file-input');
   let openRequest = 0;
   document.getElementById('btn-open').addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', async () => {
-    const request = ++openRequest;
+  fileInput.addEventListener('change', () => {
     const file = fileInput.files[0];
     fileInput.value = '';
-    if (!file) return;
+    return file && openFile(file);
+  });
+  // A file dropped on the canvas opens as if it had been chosen.
+  const canvas = document.getElementById('canvas-wrap');
+  canvas?.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  canvas?.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files[0];
+    if (file) { e.preventDefault(); openFile(file); }
+  });
+  async function openFile(file) {
+    const request = ++openRequest;
     const generation = store.generation, snapshot = JSON.stringify(getRootDoc());
     try {
       if (store.inBatch()) throw new Error(tr('The board changed while the file was loading. Open the file again.'));
+      // A KiCad netlist opens the import window instead of replacing the board.
+      if (netlists && /\.(net|xml)$/i.test(file.name)) {
+        assertBoardFileSize(file);
+        const text = await file.text();
+        if (request === openRequest) netlists.open(text);
+        return;
+      }
       const { doc, warnings } = await deserializeFile(file);
       if (request !== openRequest) return;
       if (store.inBatch() || store.generation !== generation || JSON.stringify(getRootDoc()) !== snapshot)
@@ -437,7 +453,7 @@ export function initDialogs({ store, getRootDoc = () => store.doc }) {
     } catch (err) {
       if (request === openRequest) toast(err.message);
     }
-  });
+  }
 
   return { saveJSON, runChecks() { chooseCheckMode('design'); openModal(drcDialog); } };
 }

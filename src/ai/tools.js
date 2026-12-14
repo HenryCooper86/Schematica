@@ -12,6 +12,7 @@ import { presetsFor } from '../presets.js';
 import { checkDoc } from '../drc.js';
 import { applyEdits, EDIT_SCHEMA, MAX_OPS, OP_TYPES } from './ops.js';
 import { placeNew, arrangeAll } from './layout.js';
+import { pinFindings, pinHeader, pinRows, storedPins } from '../pin-map.js';
 import { fillKnownValues, needsRail } from '../known-values.js';
 import { validationCoverage, coverageSummary } from '../validation-coverage.js';
 import { boardText, partLine, templateLine } from './context.js';
@@ -65,6 +66,12 @@ export const TOOLS = [
     strict: true,
   },
   {
+    name: 'pin_map',
+    description: 'The pin of each signal on a controller, for firmware. Pass id alone to list its signals (port, signal, wire) with their pins and the ready C header. Pass pins to set them: rows {port, signal, pin, wire} as listed; a blank pin clears one and rows you leave out stay. run_checks then reports a pin used twice and pins that need care on chips it knows. Use real pin names from the datasheet or schematic; never invent them.',
+    input_schema: { type: 'object', properties: { id: { type: 'string' }, pins: { type: 'array', items: { type: 'object', properties: { port: { type: 'string' }, signal: { type: 'string' }, pin: { type: 'string' }, wire: { type: 'string' } }, required: ['port', 'signal', 'pin'], additionalProperties: false } } }, required: ['id'], additionalProperties: false },
+    strict: true,
+  },
+  {
     name: 'reconstruct_from_log',
     description: 'Rebuild an incident as a board from a JSON log of timestamped actions: {"incident"?, "blastRadius"?, "stages"?: [{id, name}], "trustBoundaries"?: [{id, name}], "nodes"?: {name: kind}, "actions": [{ts, actor, action, target?, note?, phase?, stage?, boundary?, kind?, command?, evidence?}]} or a bare actions array. ts is an ISO 8601 date-time (one without a zone is UTC) or epoch seconds or milliseconds; a time without a year is rejected. command is what was run and evidence what the log shows came of it; both appear in the action stream of the replay. Near-identical consecutive actions collapse into one step; actors and targets become parts, actor-to-target actions become wires, boundaries become zones, and each phase becomes a presentation chapter with one stop per step in time order. Pass the log text in log, or the name of an attached document in attachment. It replaces the whole board, so on a non-empty board ask the user first and then pass replace: true.',
     input_schema: { type: 'object', properties: { log: { type: 'string' }, attachment: { type: 'string' }, replace: { type: 'boolean' } }, additionalProperties: false },
@@ -95,6 +102,7 @@ export function statusLine(name, input = {}) {
     case 'run_checks': return tr('running checks');
     case 'list_presets': return tr('presets for {kind}', { kind: i.kind ?? '' });
     case 'apply_edits': return tr('applying {n} edits', { n: Array.isArray(i.ops) ? i.ops.length : 0 });
+    case 'pin_map': return tr('reading the pin map');
     case 'fill_known_values': return tr('filling known interface values');
     case 'reconstruct_from_log': return tr('rebuilding the incident from the log');
     case 'cve_explainer': return tr('drawing CVE explainer: {cve}', { cve: i.cve ?? '' });
@@ -224,6 +232,28 @@ export function createExecutor({ getDoc, commit, selection = () => [], library =
       const found = checkDoc(getDoc()).filter((f) => f.rule.startsWith('interface-') && f.level !== 'info');
       return ok(`Declared ports on ${planned.parts.length} part(s) and limits on ${planned.wires.length} connection(s).\n${rows.join('\n')}${hint}\n${coverageSummary(validationCoverage(getDoc()))}`
         + (found.length ? `\nInterface findings:\n${found.map(findingLine).join('\n')}` : ''));
+    },
+    pin_map(input) {
+      const find = () => getDoc().nodes.find((n) => n.id === input.id);
+      if (!find()) return err(`No part has id ${input.id}. Read ids with get_board.`);
+      const rows = pinRows(getDoc(), find());
+      if (!rows.length) return err(`${input.id} has no connected signals that need a pin.`);
+      const set = Array.isArray(input.pins) ? input.pins : [], done = new Set();
+      for (const p of set) {
+        // Two rows may read alike (two selects to one part): each is set once, in order.
+        const fits = rows.filter((r) => !done.has(r) && r.port === p.port && (r.wire || '') === (p.wire || '') && (r.signal === p.signal || (p.wire && r.name === p.signal)));
+        const row = fits.find((r) => r.signal === p.signal) || fits[0];
+        if (!row) return err(`${input.id} has no signal "${p.signal}" on port "${p.port}"${p.wire ? ` for wire ${p.wire}` : ''}. Nothing was set; call pin_map with the id alone to list them.`);
+        row.pin = String(p.pin ?? ''); done.add(row);
+      }
+      if (set.length) {
+        const pins = storedPins(rows);
+        commit((doc) => { const n = doc.nodes.find((x) => x.id === input.id); if (pins) n.pins = pins; else delete n.pins; });
+        touched.add(input.id);
+      }
+      const found = pinFindings(getDoc()).filter((f) => f.ids[0] === input.id), now = pinRows(getDoc(), find());
+      return ok(now.map((r) => `port=${r.port} signal=${JSON.stringify(r.signal || r.name)}${r.wire ? ` wire=${r.wire}` : ''} pin=${r.pin ? JSON.stringify(r.pin) : '-'} to ${r.peers.map((p) => JSON.stringify(p)).join(', ')}`).join('\n')
+        + (found.length ? `\nFindings:\n${found.map(findingLine).join('\n')}` : '') + (now.some((r) => r.pin) ? `\n\n${pinHeader(getDoc(), find())}` : ''));
     },
     reconstruct_from_log(input) {
       let source = typeof input.log === 'string' ? input.log : '';

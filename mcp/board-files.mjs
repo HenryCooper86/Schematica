@@ -1,4 +1,4 @@
-// The only files the MCP server touches: boards and drawings inside one
+// The only files the MCP server touches: boards, drawings and netlists inside one
 // folder. A path is resolved through symlinks before it is judged, so neither
 // `..` nor a link inside the folder reaches anything outside it.
 import { constants } from 'node:fs';
@@ -11,6 +11,9 @@ export const BOARD_EXT = '.schematica.json';
 
 export function createBoardFiles(rootPath) {
   const ready = realpath(resolve(rootPath));
+  // Whoever uses the folder hears that it is missing. Until then nobody is
+  // listening, and Node ends a process over a failure nobody hears.
+  ready.catch(() => {});
   const inside = (root, path) => {
     const rel = relative(root, path);
     return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
@@ -19,7 +22,8 @@ export function createBoardFiles(rootPath) {
     const root = await ready;
     if (typeof input !== 'string' || !input.trim() || input.includes('\0')) throw new Error('Pass a file path.');
     const path = resolve(root, input.trim());
-    if (!path.toLowerCase().endsWith(ext)) throw new Error(`The file name must end in ${ext}.`);
+    const endings = [ext].flat();
+    if (!endings.some((e) => path.toLowerCase().endsWith(e))) throw new Error(`The file name must end in ${endings.join(' or ')}.`);
     let folder;
     try { folder = await realpath(dirname(path)); } catch { throw new Error(`The folder of ${input} does not exist.`); }
     const actual = join(folder, basename(path));
@@ -42,6 +46,11 @@ export function createBoardFiles(rootPath) {
     locate,
     async readBoard(input) {
       const file = await locate(input, BOARD_EXT);
+      if (!file.exists) throw new Error(`${input} does not exist.`);
+      return { ...file, text: await read(file) };
+    },
+    async readNetlist(input) {
+      const file = await locate(input, ['.net', '.xml']);
       if (!file.exists) throw new Error(`${input} does not exist.`);
       return { ...file, text: await read(file) };
     },
