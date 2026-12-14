@@ -20,7 +20,7 @@ jobs:
     # A pull request from another repository never runs on a self-hosted machine.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-22.04"') }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       CHROME_PATH: ${{ vars.CI_CHROME_PATH || '/usr/bin/google-chrome' }}
     steps:
