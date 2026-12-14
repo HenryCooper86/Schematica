@@ -21,8 +21,8 @@ GitHub Actions deploys a successful `CI` push run on `main` through
 checks that the requested hash is still `main` and that its latest CI run succeeded.
 It checks again after building/testing, before activation. Each release's `REVISION`
 file records the full hash. [The Pages workflow](../.github/workflows/pages.yml)
-is kept but disabled: the repository is private and the plan does not include
-private Pages. All workflows use the explicit Ubuntu 22.04 runner pool after
+is kept but disabled: it was turned off while the repository was private, on a
+plan without private Pages. All workflows use the explicit Ubuntu 22.04 runner pool after
 the default pool left builds queued without assigning a runner on 15 September
 2026. Every action is pinned to a full commit hash with its version in a comment.
 
@@ -31,9 +31,8 @@ no forwarding, and a pinned server host key. The operator's administrative key i
 not stored in GitHub. Repository secrets are `LIGHTSAIL_DEPLOY_KEY` and
 `LIGHTSAIL_KNOWN_HOSTS`; the environment is `lightsail-production`.
 
-The repository is private. The delivery helper downloads the commit with the
-workflow's own token, so no extra credential is needed (it works for a public
-repository too). The job needs only `contents: read` and
+The delivery helper downloads the commit with the workflow's own token, so no
+extra credential is needed, whether the repository is public or private. The job needs only `contents: read` and
 `actions: read`. It sends its short-lived `github.token` and the full commit hash
 as one bounded, newline-terminated JSON object over encrypted SSH stdin, followed
 by EOF. The token is not a command-line argument, persistent server credential,
@@ -225,11 +224,11 @@ commits are rejected instead of replacing a newer release.
 If GitHub refuses to start CI jobs because of payment or spending limits, restore
 Actions billing in the account settings, then rerun CI for the current `main`.
 Neither the deployment workflow nor the server helper bypasses unsuccessful CI.
-GitHub Pages must be configured to publish with GitHub Actions. The repository
-is private, and Pages for a private repository needs an eligible paid plan;
-without one the Pages workflow fails at `configure-pages` while the Lightsail
-deployment is unaffected, and schematica.bionicloud.net remains the only published site.
-The Deploy Pages workflow is therefore disabled (`gh workflow disable
+GitHub Pages must be configured to publish with GitHub Actions. Pages for
+a private repository needs an eligible paid plan; without one the Pages workflow
+fails at `configure-pages` while the Lightsail deployment is unaffected, and
+schematica.bionicloud.net remains the only published site. The Deploy Pages workflow
+was therefore disabled while this repository was private (`gh workflow disable
 pages.yml`, 2026-10-28) so that pushes do not leave failed runs behind. After
 moving to a plan that allows private Pages, create the site with
 `gh api -X POST repos/HenryCooper86/Schematica/pages -f build_type=workflow`

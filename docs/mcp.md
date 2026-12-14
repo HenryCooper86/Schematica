@@ -13,8 +13,12 @@ output. It needs Node.js 22 or newer.
 In Claude Code, from the project that should hold the boards:
 
 ```sh
-claude mcp add schematica -- npx -y github:HenryCooper86/Schematica --root "$PWD"
+claude mcp add schematica -- npx --allow-git=root -y github:HenryCooper86/Schematica --root "$PWD"
 ```
+
+npm 12 and later refuse packages from a git repository unless `--allow-git=root` is
+given; older versions ignore it. The first start fetches the repository and can take a
+minute, which is longer than some clients wait. If yours reports a timeout, connect again.
 
 That fetches the server from this repository, so your Git must be able to read it. With
 a copy of the repository on disk, start that instead; nothing is fetched or installed:

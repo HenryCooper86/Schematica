@@ -9,7 +9,7 @@ tests; CI and the production image run Node 24.
 
 ## Run the application
 
-From the directory that holds the source (a clone of the private repository
+From the directory that holds the source (a clone of the repository
 or an extracted archive):
 
 ```sh
@@ -176,8 +176,8 @@ A push to `main` runs CI. Successful eligible push runs trigger the
 [Pages](../.github/workflows/pages.yml) and
 [Lightsail](../.github/workflows/lightsail.yml) workflows. They deploy the tested
 revision; pushing is not itself confirmation that deployment succeeded. The
-repository is private, and Pages for a private repository needs a paid plan,
-so the Pages workflow is disabled and schematica.bionicloud.net is the published site;
+Pages workflow has been disabled since the repository was private, and
+schematica.bionicloud.net is the published site;
 the [Lightsail runbook](lightsail-deployment.md#deployment-recovery-and-credential-rotation)
 says how to turn Pages back on. After a deployment, keep only the latest release
 on both sides as described in the [Lightsail runbook](lightsail-deployment.md#keep-only-the-latest).

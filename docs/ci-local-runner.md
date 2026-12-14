@@ -22,6 +22,13 @@ gh variable set CI_FIREFOX_PATH --body '/opt/firefox/firefox'
 gh variable set DEPLOY_RUNNER --body '["self-hosted","Linux","ARM64","schematica-ci"]'
 ```
 
+**In a public repository, a self-hosted runner can run a stranger's code.** A pull
+request from a fork brings its own copy of the workflow, so the `if` in `ci.yml`
+cannot stop it. Set **Settings → Actions → General → Approval for running fork pull
+request workflows** to *Require approval for all external contributors*, read the
+workflow changes before you approve a run, and remove the runner when it is not needed.
+Standard hosted runners are free for public repositories.
+
 To go back to hosted runners, delete the variables (`gh variable delete CI_RUNNER`, and so on).
 
 ## What the runner must provide

@@ -27,10 +27,6 @@ jobs:
       - uses: HenryCooper86/Schematica@main
 ```
 
-GitHub runs an action only where it can read the action's repository: while this one is
-private, only your own private repositories can use it, once its settings allow that
-(Settings → Actions → General → Access).
-
 There is nothing to check out or install. Pin a commit instead of `main` if you want
 the rules to stay the same until you change them.
 
