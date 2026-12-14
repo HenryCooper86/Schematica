@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCE_DIRS = ['src', 'server', 'relay', 'scripts', 'mcp'];
+const SOURCE_DIRS = ['src', 'server', 'relay', 'scripts', 'mcp', 'review-action'];
 const LOCAL_IMPORT = /\bfrom\s+['"](\.[^'"]+)['"]|\bimport\s*['"](\.[^'"]+)['"]|\bimport\s*\(\s*['"](\.[^'"]+)['"]\s*\)|\bnew\s+URL\s*\(\s*['"](\.[^'"]+)['"]\s*,\s*import\.meta\.url/g;
 
 async function sourceFiles(path) {

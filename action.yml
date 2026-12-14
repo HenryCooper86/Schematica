@@ -1,0 +1,28 @@
+name: Schematica board review
+description: Shows what a pull request does to an architecture board or a KiCad netlist - new problems, changes, and before and after pictures.
+author: HenryCooper86
+branding:
+  icon: cpu
+  color: blue
+inputs:
+  token:
+    description: Used to read the changed files, write one comment and store the pictures.
+    default: ${{ github.token }}
+  fail-on:
+    description: Fail the check when the change brings a new problem of this level - error, warning or never.
+    default: error
+  comment:
+    description: Write the report as a comment on the pull request. It is always in the job summary.
+    default: 'true'
+  pictures:
+    description: Store before and after pictures on a branch of this repository so the comment can show them.
+    default: 'true'
+  pictures-branch:
+    description: The branch that holds the pictures. It shares no history with the code and can be deleted.
+    default: schematica-pictures
+  editor-url:
+    description: The editor that the report links to, or none. The board travels inside the link, after the hash, and is not sent to the server.
+    default: https://schematica.bionicloud.net/
+runs:
+  using: node24
+  main: review-action/review.mjs
