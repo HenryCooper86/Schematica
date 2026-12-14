@@ -359,7 +359,9 @@ if (projects.problem()) toast(projects.problem());
     // A declined load (unsaved engineering drafts) keeps the link in place.
     if (store.replaceDoc(doc) === false) return;
     history.replaceState(null, '', location.pathname + location.search);
+    // A moment frames its own step; any other shared board is shown whole.
     if (moment.has('step')) journeyUI.openMoment(moment);
+    else tools.zoomFit();
     const notes = warnings.length ? tr('\n\nLoaded with warnings:\n{list}', { list: warnings.join('\n') }) : '';
     if (hasWork) {
       toast(tr('Loaded the shared board "{title}". Your previous board is kept as a backup.{notes}', { title: doc.title, notes }), {

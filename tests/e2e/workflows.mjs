@@ -56,6 +56,8 @@ export async function runWorkflowChecks({ js, check, sleep, origin, waitFor, scr
     } finally {db.close();indexedDB.deleteDatabase(name)}
   })()`));
   await open("views");
+  const zoomLabel = () => js(`document.getElementById('zoom-label').textContent`);
+  const savedZoom = await zoomLabel();
   await form("#view-form", { name: "Firmware interfaces" });
   check(
     "saved engineering view appears in the board UI",
@@ -66,13 +68,15 @@ export async function runWorkflowChecks({ js, check, sleep, origin, waitFor, scr
   await js(
     `document.querySelector('[data-action=close]').click();document.getElementById('zoom-out').click();true`,
   );
+  const movedZoom = await zoomLabel();
   await open("views");
   await js(
     `document.querySelector('[data-view]').click();window.dispatchEvent(new Event('pagehide'));true`,
   );
   check(
     "opening a named view restores its camera",
-    await js(`document.getElementById('zoom-label').textContent==='100%'`),
+    movedZoom !== savedZoom && (await zoomLabel()) === savedZoom,
+    JSON.stringify({ savedZoom, movedZoom }),
   );
   await open("requirements");
   await js(

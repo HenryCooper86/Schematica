@@ -869,7 +869,8 @@ try {
   const laneShares = lanedDoc.laneSizes || [];
   check('dragging a divider trades space between its two lanes and leaves the outer box alone',
     laneShares.length === 3 && laneShares[0] > laneShares[1] && Math.abs(laneShares[2] - 1 / 3) < 1e-6
-      && Math.abs(laneShares.reduce((a, b) => a + b, 0) - 1) < 1e-6 && lanedDoc.h === 326 && lanedDoc.y === 120,
+      // Each share is saved to six decimals, so three of them can be out by 1.5e-6.
+      && Math.abs(laneShares.reduce((a, b) => a + b, 0) - 1) < 2e-6 && lanedDoc.h === 326 && lanedDoc.y === 120,
     JSON.stringify(lanedDoc));
   const laneFields = await js(`[...document.querySelectorAll('#props [data-lanesize]')].map(i => Number(i.value))`);
   check('the swimlane panel shows each lane share as a percentage', laneFields.length === 3 && laneFields[0] > 33 && laneFields[1] < 33 && laneFields[2] === 33, JSON.stringify(laneFields));
