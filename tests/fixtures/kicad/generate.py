@@ -103,6 +103,45 @@ BOARDS = {
         dict(ref='J4', lib='Connector:Conn_01x03_Pin', value='Servo', pins={'1': 'GND', '2': '+BATT', '3': 'SERVO_PWM'}),
         two('R1', R, '4.7k', 'I2C1_SDA', '+3V3'), two('R2', R, '4.7k', 'I2C1_SCL', '+3V3'), *decoupling(1, '+3V3', 6), *decoupling(7, '+BATT', 2, '22uF'),
     ]),
+    # What open boards do that the others do not: a boost converter, whose
+    # switch pin meets its input through the inductor; Ethernet over RMII with
+    # nets named for the controller's MAC; a select line that also runs to a
+    # header and a test pad; an oscillator called X1; and references that do
+    # not say what a part is (an LED called PWR1, a button BUT1, a FET FET1).
+    'ethernet-node': dict(title='Ethernet node', parts=[
+        two('BT1', 'Device:Battery_Cell', '3.7V', '+VBAT', 'GND'),
+        dict(ref='U1', lib='Regulator_Switching:MT3608', pins={'IN': '+VBAT', 'EN': '+VBAT', 'SW': 'SW_BOOST', 'FB': 'FB_BOOST', 'GND': 'GND'}),
+        two('L1', 'Device:L', '22uH', '+VBAT', 'SW_BOOST'),
+        dict(ref='D1', lib='Device:D_Schottky', value='SS34', pins={'A': 'SW_BOOST', 'K': '+5V'}),
+        two('R1', R, '22k', '+5V', 'FB_BOOST'), two('R2', R, '3k', 'FB_BOOST', 'GND'),
+        dict(ref='U2', lib='Regulator_Linear:XC6206PxxxMR', value='XC6206P332MR', pins={'VI': '+5V', 'VO': '+3V3', 'GND': 'GND'}),
+        *decoupling(1, '+VBAT', 1, '10uF'), *decoupling(2, '+5V', 1, '22uF'), *decoupling(3, '+3V3', 5),
+        dict(ref='U3', lib='RF_Module:ESP32-WROOM-32E', pins={
+            'VDD': '+3V3', 'GND': 'GND', 'EN': 'EN', 'IO19': 'EMAC_TXD0', 'IO21': 'EMAC_TX_EN', 'IO22': 'EMAC_TXD1', 'IO25': 'EMAC_RXD0',
+            'IO26': 'EMAC_RXD1', 'IO27': 'EMAC_RX_CRS_DV', 'IO23': 'MDC', 'IO18': 'MDIO', 'IO0': 'EMAC_CLK_IN',
+            'IO5': 'FLASH_CS', 'IO14': 'SPI_SCK', 'IO13': 'SPI_MOSI', 'IO12': 'SPI_MISO', 'TXD0/IO1': 'U0TXD', 'RXD0/IO3': 'U0RXD',
+            'IO2': 'LED_EN', 'IO34': 'VBAT_SENSE'}),
+        dict(ref='U4', lib='Interface_Ethernet:LAN8720A', pins={
+            'VDDIO': '+3V3', 'VDD1A': '+3V3', 'VDD2A': '+3V3', 'VSS': 'GND', 'TXD0': 'EMAC_TXD0', 'TXD1': 'EMAC_TXD1', 'TXEN': 'EMAC_TX_EN',
+            'RXD0/MODE0': 'EMAC_RXD0', 'RXD1/MODE1': 'EMAC_RXD1', 'CRS_DV/MODE2': 'EMAC_RX_CRS_DV', 'MDIO': 'MDIO', 'MDC': 'MDC',
+            'XTAL1/CLKIN': 'EMAC_CLK_IN', 'TXP': 'TD+', 'TXN': 'TD-', 'RXP': 'RD+', 'RXN': 'RD-'}),
+        dict(ref='X1', lib='Oscillator:ASE-xxxMHz', value='50MHz', pins={'Vdd': '+3V3', 'GND': 'GND', 'EN': '+3V3', 'OUT': 'EMAC_CLK_IN'}),
+        dict(ref='J1', lib='Connector:RJ45', pins={'1': 'TD+', '2': 'TD-', '3': 'RD+', '6': 'RD-'}),
+        dict(ref='RM1', lib='Device:R_Pack04', value='10k', pins={'R1.1': '+3V3', 'R2.1': '+3V3', 'R3.1': '+3V3', 'R4.1': '+3V3',
+            'R1.2': 'MDIO', 'R2.2': 'EMAC_RXD0', 'R3.2': 'EMAC_RXD1', 'R4.2': 'EMAC_RX_CRS_DV'}),
+        dict(ref='U5', lib='Memory_Flash:W25Q32JVSS', pins={
+            'VCC': '+3V3', 'GND': 'GND', '~{CS}': 'FLASH_CS', 'CLK': 'SPI_SCK', 'DI/IO_{0}': 'SPI_MOSI', 'DO/IO_{1}': 'SPI_MISO'}),
+        dict(ref='EXT1', lib='Connector_Generic:Conn_02x05_Odd_Even', value='EXT', pins={
+            '1': '+3V3', '2': 'GND', '3': 'U0TXD', '4': 'U0RXD', '5': 'FLASH_CS', '6': 'SPI_SCK', '7': 'SPI_MOSI', '8': 'SPI_MISO', '9': 'EN', '10': '+5V'}),
+        dict(ref='P5', lib='Connector_Generic:Conn_01x01', value='FLASH_CS', fields={'Footprint': 'TestPoint:TestPoint_Pad_D1.0mm'}, pins={'1': 'FLASH_CS'}),
+        dict(ref='J3', lib='Connector_Generic:Conn_01x01', value='MOUNTING_HOLE', fields={'Footprint': 'MountingHole:MountingHole_3.2mm_M3_Pad'}, pins={'1': 'GND'}),
+        two('R3', R, '10k', 'EN', '+3V3'), two('C10', C, '1uF', 'EN', 'GND'),
+        dict(ref='BUT1', lib='Switch:SW_Push', value='RESET', pins={'1': 'EN', '2': 'GND'}),
+        dict(ref='FET1', lib='Device:Q_PMOS', value='AO3401', pins={'G': 'LED_EN', 'S': '+3V3', 'D': 'LED_SUPPLY'}),
+        two('R4', R, '1k', 'LED_SUPPLY', 'LED_A'), dict(ref='PWR1', lib=LED, value='LED/GREEN/0603', pins={'A': 'LED_A', 'K': 'GND'}),
+        dict(ref='BAT_SENS_E1', lib='Jumper:SolderJumper_2_Open', value='Opened', pins={'A': '+VBAT', 'B': 'VBAT_DIV'}),
+        two('R5', R, '100k', 'VBAT_DIV', 'VBAT_SENSE'), two('R6', R, '100k', 'VBAT_SENSE', 'GND'),
+    ]),
 }
 
 

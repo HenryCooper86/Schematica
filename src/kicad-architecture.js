@@ -27,6 +27,10 @@ const isBarePin = (pin) => !pin.fn || /^(Pin_?)?\d+$/i.test(pin.fn);
 const COMPUTE = new Set(['mcu', 'sbc', 'fpga', 'dsp']);
 const SOURCES = new Set(['battery', 'jack', 'solar']);
 const CONVERTERS = new Set(['regulator', 'charger']);
+const TAPS = new Set(['header', 'debug']);
+const INPUT_PIN = /^(P?VIN\d*|AVIN|IN\d*|VI)$/i;
+// The MII and RMII side of an Ethernet PHY, whatever the nets are called.
+const MII_PIN = /^(G?TX_?D\d|G?RX_?D\d|TX_?EN|TX_?CTL|RX_?(DV|CTL|ER)|CRS(_?DV)?|COL|(TX|RX|REF|G?TX)_?CLK\w*|MDC|MDIO|XTAL1|CLKIN)$/i;
 const SPI_PARTS = new Set(['eeprom', 'sdcard', 'display', 'lora', 'ethphy', 'temp', 'imu']);
 const MAX_COMPONENTS = 5000, MAX_BLOCKS = 400;
 const order = (a, b) => a.localeCompare(b, 'en', { numeric: true });
@@ -93,7 +97,8 @@ function classify(net, kindOf, onI2c) {
     const kind = kindOf(pin.ref);
     if (!kind || kind === 'levelshift') continue; // a shifter's pins are named for its channels
     let roles = rolesIn(pin.fn);
-    if (kind === 'cantrx') {
+    if (kind === 'ethphy' && MII_PIN.test(plain(pin.fn).split('/')[0])) roles = [{ bus: 'eth', role: plain(pin.fn), weight: 5 }];
+    else if (kind === 'cantrx') {
       const side = /^(T|TXD?|D|DI|TX_?IN)$/i.exec(plain(pin.fn)) ? 'tx' : /^(R|RXD?|RO|RX_?OUT)$/i.exec(plain(pin.fn)) ? 'rx' : null;
       if (side) roles = [{ bus: 'can', role: side, weight: 5 }];
     } else if (onI2c.has(pin.ref)) {
@@ -217,7 +222,11 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
     const ends = net.refs.map((ref) => {
       const kind = kindOf(ref), pins = net.pins.filter((p) => p.ref === ref), connector = /^(header|debug|usbport|jack|obd|battery|solar)$/.test(kind);
       if (!connector && !pins.some((p) => isSupplyPin(p) || isBarePin(p)) && !(CONVERTERS.has(kind) && pins.some(isOutputPin))) return null;
-      const feeds = SOURCES.has(kind) || kind === 'usbport' || (CONVERTERS.has(kind) ? pins.some(isOutputPin) : pins.some((p) => /^power_out/.test(p.type)));
+      // A boost converter's switch pin reaches its input through the
+      // inductor: a converter feeds no rail its own input pin is on.
+      const feeds = SOURCES.has(kind) || kind === 'usbport' || (CONVERTERS.has(kind)
+        ? pins.some(isOutputPin) && !pins.some((p) => INPUT_PIN.test(plain(p.fn)) && !/^power_out/.test(p.type))
+        : pins.some((p) => /^power_out/.test(p.type)));
       return { ref, feeds, pins };
     }).filter(Boolean);
     const sources = ends.filter((e) => e.feeds);
@@ -252,6 +261,7 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
   const doc = newDoc(netlist.title || netlist.source.split(/[\\/]/).at(-1).replace(/\.kicad_sch$/i, '') || 'KiCad architecture');
   for (const [ref, { entry, ports }] of nodes) doc.nodes.push(blockNode(ref, entry, ports));
   // The controller's own pins, for the firmware.
+  const refOf = new Map([...nodes.keys()].map((ref) => [kiCadId('kc', ref), ref]));
   for (const { ref, port, bus, group } of assignments) {
     const id = kiCadId('kc', ref), node = doc.nodes.find((n) => n.id === id), rows = [], padName = padNames(netlist, ref);
     const at = (net) => wires.filter((w) => [w.from, w.to].some((e) => e.node === id && e.port === port) && net.refs.some((r) => r !== ref && [w.from, w.to].some((e) => e.node === kiCadId('kc', r))));
@@ -261,7 +271,15 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
       // Two selects on one connection (a display and its touch panel) keep their names.
       const signal = select ? (selects.some((n) => n !== net && at(n).some((w) => at(net).includes(w))) ? shortName(net.name) : 'CS')
         : LOOSE.has(group.bus) ? shortName(net.name) : bus === 'uart' ? lines.get(net) : SIGNAL[net.role] || shortName(net.name);
-      for (const wire of perWire ? at(net) : [null]) rows.push({ port, signal, pin: padName(pin), ...(wire ? { wire: wire.id } : {}) });
+      let ends = perWire ? at(net) : [null];
+      // A select that also runs to a header, a test connector or another
+      // controller (one that shares the flash) is still one line; only a
+      // second chip it selects is a second use of the pin.
+      if (select && ends.length > 1) {
+        const chips = ends.filter((w) => { const kind = kindOf(refOf.get([w.from, w.to].find((e) => e.node !== id).node)); return !TAPS.has(kind) && !COMPUTE.has(kind); });
+        ends = chips.length ? chips : ends.slice(0, 1);
+      }
+      for (const wire of ends) rows.push({ port, signal, pin: padName(pin), ...(wire ? { wire: wire.id } : {}) });
     }
     const pins = normalizePins([...(node.pins || []), ...rows]);
     if (pins) node.pins = pins;

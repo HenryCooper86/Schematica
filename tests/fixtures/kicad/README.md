@@ -1,6 +1,6 @@
 # KiCad netlist fixtures
 
-`generate.py` describes three small original designs and has KiCad 10 export each one, so
+`generate.py` describes four small original designs and has KiCad 10 export each one, so
 the files carry the library names, pin names and pin types of a real project:
 
 | Design | What it exercises |
@@ -8,6 +8,7 @@ the files carry the library names, pin names and pin types of a real project:
 | `field-logger` (`.net` and `.xml`) | An ESP32-S3 with I2C, SPI, UART, USB and CAN, series resistors, a coin cell |
 | `mixed-voltage` | A 5 V ATmega328P wired straight to 3.3 V parts: three faults the checks must find |
 | `radio-node` | An STM32 with a LoRa radio, two SPI buses, SWD and a servo |
+| `ethernet-node` | An ESP32 with RMII Ethernet, a boost converter and the habits of open boards: an oscillator called X1, a select that also runs to a header and a test pad, references such as PWR1 for an LED |
 
 To write them again:
 

@@ -44,6 +44,48 @@ test('a part is recognised by its number, its library or its description', () =>
   assert.equal(part('XYZ-9000').why, 'unknown');
 });
 
+test('the parts of open boards are read for what they are, whatever their reference', () => {
+  // Names as they appear in published KiCad projects (Olimex, Antmicro,
+  // keyboards, the HackRF, the Glasgow, the Bitaxe).
+  const part = (ref, value, lib = '', description = '', footprint = '') => {
+    const [library, name = value] = lib.split(':');
+    return recognise({ ref, value, part: name, lib: library, description, footprint, fields: {} });
+  };
+  const kind = (...args) => { const found = part(...args); return found.role === 'block' ? `${found.kind} ${found.why}` : 'detail'; };
+  assert.equal(kind('U1', 'XC6206P332MR'), 'regulator number', 'a Torex regulator is no Xilinx FPGA');
+  assert.equal(kind('U1', 'XC7A35T-1CSG324C'), 'fpga number');
+  assert.equal(kind('U24', 'GSG-XC2C64A-7VQG100C', 'hackrf:GSG-XC2C64A-7VQG100C', 'IC CR-II CPLD 64MCELL 100-VQFP'), 'fpga description');
+  assert.equal(kind('U7', 'AP6236', 'otter:AP6236'), 'wifi number', 'an Ampak radio is no Diodes regulator');
+  assert.equal(kind('U49', 'AP62301_TSOT'), 'regulator number');
+  assert.equal(kind('U2', 'Pico', 'KiCad-RP-Pico:Pico'), 'mcu number');
+  assert.equal(kind('U1', 'nice_nano', 'dumta:nice_nano'), 'mcu number');
+  assert.equal(kind('U1', 'AllWinner-S3(FBGA-234)', 'otter:AllWinner-S3(FBGA-234)'), 'sbc number');
+  assert.equal(kind('U2', 'LM62440-Q1', 'antmicroDCDCConverters:LM62440-Q1', 'DC/DC converter'), 'regulator number');
+  assert.equal(kind('PS1', 'PDQE30-Q48-S12-D', 'board:PDQE30-Q48-S12-D', 'Isolated Through Hole DC/DC Converter'), 'regulator description');
+  assert.equal(kind('IC1', 'TPS2378DDA', 'board:TPS2378DDA', 'IEEE 802.3at PoE High-Power PD Interface'), 'ic number', 'a PoE power interface is no Ethernet PHY');
+  assert.equal(kind('U1', 'PAC1954', 'support:PAC195X-1-VQFN', 'Single/Multi-Channel Power Monitor'), 'sensor number');
+  assert.equal(kind('U601', 'AD8628', 'hellen1-wbo-rescue:AD8603-Amplifier_Operational'), 'ic number');
+  assert.equal(kind('U9', 'BAR', 'board-rescue:BAR-Amplifier_Operational'), 'ic library', 'a rescued symbol keeps its library');
+  assert.equal(kind('U12', 'SN74AXC1T45DCKR'), 'levelshift number');
+  assert.equal(kind('U2', 'FUSB302B', 'Interface_USB:FUSB302B'), 'ic number', 'a Type-C controller is no USB-UART bridge');
+  for (const args of [
+    ['PWR1', 'LED/RED/0603', 'OLIMEX_Diodes:LED'], ['BOOT1', 'LED_G_0603', 'antmicroLEDIndicationDiscrete:LED_G_0603'],
+    ['BUT1', 'IT1185AU2', 'OLIMEX_Buttons:SIDE_WTCM-TR(3x4)'], ['K00', 'KEYSW', 'keyboard_parts:KEYSW'], ['MX1', 'palmE', 'MX_Alps_Hybrid:MX-NoLED'],
+    ['FET1', 'WPM2015-3/TR', 'OLIMEX_Transistors:P-MOS+DIOD'], ['BAT_SENS_E1', 'Opened', 'OLIMEX_Jumpers:SJ'], ['RM1', 'RA1206_(4X0603)_4B8_2.2k', 'OLIMEX_RCL:RA1206_(4x0603)_4B8_Smashed'],
+    ['SP1', 'Spacer_Drill3.7mm_H6mm', 'antmicroMechanicalParts:Spacer_Drill3.7mm_H6mm'], ['MP1', 'MP_Pad6mm_Drill3mm', 'board:MP_Pad6mm_Drill3mm', 'Mechanical part'],
+    ['J4', 'MOUNTING_HOLE', 'Connector_Generic:Conn_01x01', '', 'hackrf:GSG-HOLE126MIL-COPPER'], ['J2', 'RF-SHIELD-FRAME', 'hackrf:RF-SHIELD-FRAME'],
+    ['P53', 'CS_XCVR', 'Connector_Generic:Conn_01x01', '', 'hackrf:GSG-TESTPOINT-50MIL'],
+    ['X1', '26Mhz TCXO', 'Oscillator:TXC-7C', 'CMOS SMD Crystal Clock Oscillator'], ['U1', '25MHz', 'bitaxe:oscillator'],
+  ]) assert.equal(kind(...args), 'detail', args.join(' '));
+  assert.equal(part('Class4_EN1', 'Closed', 'OLIMEX_Jumpers:SJ_Closed').passive, 'join', 'a closed jumper joins its nets');
+  assert.equal(kind('J1', '54-00164', 'Connector:Barrel_Jack_Switch', 'DC Barrel Jack with an internal switch'), 'jack connector', 'a jack with a switch is a jack');
+  assert.equal(kind('A1', 'Arduino_UNO_Connects', 'MCU_Module:Arduino_UNO_R3', '', 'Module:Arduino_UNO_R3_WithMountingHoles'), 'mcu number', 'a module with mounting holes is not one');
+  assert.equal(kind('P2', 'CLKOUT', 'hackrf:GSG-RF-CONN', 'CONN SMA JACK 50 OHM EDGE MNT'), 'antenna connector');
+  assert.equal(kind('BAT1', 'DW02S', 'OLIMEX_Connectors:BAT_CON'), 'battery library');
+  assert.equal(kind('EXT1', 'HN1x9', 'OLIMEX_Connectors:CON9'), 'header connector');
+  assert.equal(kind('U24', 'USB-A_Amphenol_GSB3112311HR', 'board:USB-A_Amphenol_GSB3112311HR'), 'usbport connector');
+});
+
 test('resistor values and net names', () => {
   assert.equal(ohms('4k7'), 4700);
   assert.equal(ohms('22R'), 22);
@@ -82,7 +124,7 @@ test('supplies reach the parts they feed, with the voltage in their name', () =>
 });
 
 test('every fixture reloads without a warning and nothing overlaps', () => {
-  for (const name of ['field-logger.xml', 'mixed-voltage.xml', 'radio-node.xml']) {
+  for (const name of ['field-logger.xml', 'mixed-voltage.xml', 'radio-node.xml', 'ethernet-node.xml']) {
     const { doc } = kiCadArchitecture(read(name)), back = deserialize(serialize(doc));
     assert.deepEqual(back.warnings, [], name);
     assert.equal(back.doc.wires.length, doc.wires.length);
@@ -141,4 +183,28 @@ test('a netlist with nothing to draw, or too much, says so', () => {
   assert.throws(() => kiCadArchitecture({ source: '', title: '', components: [], nets: [] }), /components/);
   const many = Array.from({ length: 600 }, (_, i) => one(`U${i + 1}`, i));
   assert.throws(() => kiCadArchitecture({ source: '', title: '', components: many, nets: [{ name: 'SDA', nodes: many.map((c) => ({ ref: c.ref, pin: '1', fn: 'SDA', type: 'bidirectional' })) }] }), /one sheet at a time/);
+});
+
+test('an Ethernet node reads as its chips, with one line per bus and no false fault', () => {
+  const netlist = read('ethernet-node.xml'), { doc, parts, left, findings } = proposeArchitecture(netlist), name = labels(doc);
+  assert.deepEqual(parts.map((p) => `${p.ref} ${p.kind}`), ['BT1 battery', 'EXT1 header', 'J1 header', 'U1 regulator', 'U2 regulator', 'U3 mcu', 'U4 ethphy', 'U5 eeprom']);
+  for (const ref of ['BUT1', 'FET1', 'PWR1', 'BAT_SENS_E1', 'RM1', 'P5', 'J3', 'X1']) assert.ok(left.some((l) => l.ref === ref), ref);
+  // The RMII lines are one Ethernet link, though "RX" is in a net's name.
+  assert.deepEqual(links(doc, 'eth', 'uart', 'spi'), ['eth J1-U4', 'eth U3-U4', 'spi EXT1-U3', 'spi U3-U5', 'uart EXT1-U3']);
+  // The boost converter takes the battery; the switch pin on its input does not make it a source of it.
+  const vbat = doc.wires.filter((w) => w.bus === 'power' && w.label === '+VBAT').map((w) => `${refOf(name.get(w.from.node))}>${refOf(name.get(w.to.node))}`);
+  assert.deepEqual(vbat, ['BT1>U1']);
+  // The flash select also runs to a header and a test pad: one use of the pin.
+  assert.deepEqual(findings.filter((f) => f.level !== 'info').map((f) => f.message), []);
+  const mcu = doc.nodes.find((n) => n.label.includes('(U3)'));
+  assert.deepEqual(mcu.pins.filter((r) => r.pin === 'IO5').map((r) => r.signal), ['CS']);
+});
+
+test('a select that reaches two chips is still a pin used twice', () => {
+  const netlist = read('ethernet-node.xml'), flash = netlist.components.find((c) => c.ref === 'U5');
+  netlist.components.push({ ...flash, ref: 'U6' });
+  for (const net of netlist.nets) net.nodes.push(...net.nodes.filter((p) => p.ref === 'U5').map((p) => ({ ...p, ref: 'U6' })));
+  const clash = proposeArchitecture(netlist).findings.filter((f) => f.rule === 'pin-conflict');
+  assert.equal(clash.length, 1);
+  assert.match(clash[0].message, /\(U3\): pin IO5 is used twice/);
 });
