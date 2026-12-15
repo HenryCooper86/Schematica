@@ -51,7 +51,7 @@ export function createHandler(session) {
     const reply = (result) => ({ jsonrpc: '2.0', id, result });
     if (method === 'initialize') return reply({
       protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
-      capabilities: { tools: {} }, serverInfo: { name: 'schematica', version: '1.0.0' }, instructions: INSTRUCTIONS,
+      capabilities: { tools: {} }, serverInfo: { name: 'schematica', version: '1.0.1' }, instructions: INSTRUCTIONS,
     });
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({ tools: session.tools() });
