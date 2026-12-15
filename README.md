@@ -35,7 +35,8 @@ An empty board asks **What are you drawing?** Pick the start that matches your w
 
 - **A KiCad design.** Choose **Import a KiCad netlist** and pick the file that
   `kicad-cli sch export netlist` writes. You see what was recognised and what the
-  checks find before anything is drawn.
+  checks find before anything is drawn. On 23 open-source designs it recognised all
+  but 9 of the 414 parts it drew ([results](docs/kicad-open-boards-2026-12-15.md)).
 - **Hardware.** Choose **Examples → Guided walkthrough** (the hardware, UART
   walkthrough), then **Start UART review walkthrough** to find and repair an
   interface mismatch, or **Load sensor starter** to explore a larger board.

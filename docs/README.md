@@ -64,6 +64,7 @@ accounts or enable that service.
 These documents explain measured behavior and past implementation decisions.
 They are dated records, not the primary usage instructions.
 
+- [KiCad import on 23 open boards](kicad-open-boards-2026-12-15.md), 15 December 2026: what it recognised, what it got wrong and the fixes
 - [Latest reliability and maintenance review](quality-review-2026-10-25.md) and the [workflow behavior review](workflow-review-2026-10-25.md) from the same day
 - [Bug audit and regression results](quality-review-2026-10-13.md), 13 October 2026
 - [October implementation and validation report](category-release-2026-10-07.md)
@@ -79,6 +80,10 @@ They are dated records, not the primary usage instructions.
 
 Earlier reviews, plans and validation records, newest first. Each describes the
 commit it examined; later work may have changed what it reports.
+
+**December 2026**
+
+- [KiCad import on 23 open boards, 15 December](kicad-open-boards-2026-12-15.md): recognition and false findings on published designs, before and after the fixes.
 
 **October 2026**
 
