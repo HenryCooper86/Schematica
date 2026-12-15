@@ -1,5 +1,5 @@
 name: Schematica board review
-description: Shows what a pull request does to an architecture board or a KiCad netlist - new problems, changes, and before and after pictures.
+description: 'Comments on pull requests that change a KiCad netlist or an architecture board: new problems, and before and after pictures.'
 author: HenryCooper86
 branding:
   icon: cpu
