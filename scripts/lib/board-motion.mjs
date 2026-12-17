@@ -1,12 +1,11 @@
-// One timeline for a board that draws itself. The overview's live board plays
-// it in the browser (src/welcome-board.js) and scripts/docs-animations.mjs
-// bakes it into the looping SVGs in docs/images, so both build a board in the
-// same order: zones first, then the cards in reading order (by column, left to
+// One timeline for a board that draws itself. scripts/docs-animations.mjs bakes
+// it into the looping SVGs in docs/images, which build a board in this order:
+// zones first, then the cards in reading order (by column, left to
 // right, and top to bottom within a column), each wire once both of its ends
 // are on the board, drawn from one end to the other, and the notes last.
 // Everything here is pure; it reads the board and the rendered markup's
 // data-id attributes and draws nothing itself.
-import { nodeRect } from './geometry.js';
+import { nodeRect } from '../../src/geometry.js';
 
 const COLUMN = 140; // board units: cards closer than this in x share a column
 

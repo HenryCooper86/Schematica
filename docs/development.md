@@ -170,8 +170,8 @@ Files are limited to 16 MiB. These checks inspect declarations, not physical har
 | Shared-review client and service | [src/team-client.js](../src/team-client.js), [server/team-api.js](../server/team-api.js), [server/team-store.js](../server/team-store.js) |
 | Server routing and public sources | [server/index.js](../server/index.js), [server/web.js](../server/web.js) |
 | Browser regression workflows | [tests/e2e](../tests/e2e) |
-| Overview page: live board and map | [welcome.html](../welcome.html), [src/welcome-board.js](../src/welcome-board.js), [src/welcome-flow.js](../src/welcome-flow.js), [src/architecture-map.js](../src/architecture-map.js), [src/board-motion.js](../src/board-motion.js) |
-| Animated pictures in the docs | [scripts/docs-animations.mjs](../scripts/docs-animations.mjs), written to [docs/images](images); see [How it fits together](architecture.md) |
+| Overview page: the bench, the scroll story, the parts wall and example shelf, and the map | [welcome.html](../welcome.html), [src/welcome-bench.js](../src/welcome-bench.js), [src/welcome-story.js](../src/welcome-story.js), [src/welcome-shelf.js](../src/welcome-shelf.js), [src/welcome-flow.js](../src/welcome-flow.js), [src/architecture-map.js](../src/architecture-map.js) |
+| Animated pictures in the docs | [scripts/docs-animations.mjs](../scripts/docs-animations.mjs) with [scripts/lib/board-motion.mjs](../scripts/lib/board-motion.mjs), written to [docs/images](images); see [How it fits together](architecture.md) |
 
 ## Release and operation
 

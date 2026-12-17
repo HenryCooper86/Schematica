@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ARCHITECTURE } from '../src/architecture-map.js';
-import { boardTimeline, loopingStyles, markForDrawing, ringRects } from '../src/board-motion.js';
+import { boardTimeline, loopingStyles, markForDrawing, ringRects } from './lib/board-motion.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";

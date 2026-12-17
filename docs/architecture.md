@@ -74,7 +74,7 @@ sequenceDiagram
 
 The checks compare what you declared. They do not simulate a circuit. Here the
 Autonomous Rover example is drawn by the editor's own renderer, in the order
-the overview's live board uses. Then the design rule check runs and rings the
+[`scripts/lib/board-motion.mjs`](../scripts/lib/board-motion.mjs) gives. Then the design rule check runs and rings the
 parts its three warnings name.
 
 ![The Autonomous Rover draws itself, then the design rule check lists three warnings and rings the battery, the ToF ranger and the LiDAR](images/board-check.svg)
@@ -149,8 +149,7 @@ The three animated SVGs are written by
 [`scripts/docs-animations.mjs`](../scripts/docs-animations.mjs). The map comes
 from `src/architecture-map.js`. The two boards are real examples drawn by
 `buildExportSVG`, and they build in the order
-[`src/board-motion.js`](../src/board-motion.js) gives, which the overview's
-live board uses as well. GitHub runs no script inside an SVG, so every motion
+[`scripts/lib/board-motion.mjs`](../scripts/lib/board-motion.mjs) gives. GitHub runs no script inside an SVG, so every motion
 is CSS or SMIL that loops on its own. Each picture holds still when the
 reader's system asks for reduced motion.
 

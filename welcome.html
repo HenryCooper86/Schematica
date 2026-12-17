@@ -29,7 +29,9 @@
   <link rel="modulepreload" href="src/ui/i18n-dom.js">
   <link rel="modulepreload" href="src/ui/theme-ui.js">
   <link rel="modulepreload" href="src/theme.js">
-  <link rel="modulepreload" href="src/welcome-board.js">
+  <link rel="modulepreload" href="src/welcome-bench.js">
+  <link rel="modulepreload" href="src/welcome-story.js">
+  <link rel="modulepreload" href="src/welcome-shelf.js">
   <link rel="modulepreload" href="src/welcome-flow.js">
   <link rel="modulepreload" href="src/architecture-map.js">
   <!-- /modulepreload -->
@@ -50,198 +52,101 @@
     </div>
   </header>
   <main id="welcome" class="welcome">
-    <section class="welcome-hero">
-      <div class="welcome-hero-text">
-        <h1>Draw the system, then check that it fits together.</h1>
-        <p class="welcome-lede">Schematica is a browser board for embedded hardware, enterprise networks and the security incidents that cross them. Place controllers, sensors, servers and firewalls, connect their ports, and it checks the interfaces you declared against each other.</p>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-head wrap">
+        <h1 id="hero-title"><span>Connect two parts.</span> <span>See if they fit.</span></h1>
+        <div class="hero-side">
+          <p>Schematica is a browser board for hardware, networks and security incidents. It checks the connections you draw, before anybody builds them.</p>
+          <p class="welcome-actions">
+            <a class="welcome-btn solid" href="index.html">Open the editor</a>
+            <a class="welcome-btn" href="guide.html">Read the guide</a>
+          </p>
+          <p class="hero-fine">No account and nothing to install. Boards stay in your browser.</p>
+        </div>
+      </div>
+      <div class="bench wrap" id="bench" role="group" aria-label="Try it: connect a controller to a part"></div>
+      <p class="bench-note wrap">These are real parts. The answer comes from the editor's own check, with limits read from each datasheet.</p>
+    </section>
+
+    <section class="story" id="story" aria-labelledby="story-title" data-phase="intro">
+      <div class="story-stage">
+        <img class="story-still" src="css/welcome/cve.jpg" width="1280" height="800" alt="" loading="lazy">
+        <div class="story-board"></div>
+      </div>
+      <div class="story-track">
+        <div class="story-step story-intro">
+          <div class="story-text">
+            <h2 id="story-title">Follow an attack as you scroll</h2>
+            <p>This is Log4Shell, on the board the editor draws for it. Give the editor any CVE id and it starts one from the published record.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="show wrap" aria-labelledby="show-title">
+      <h2 id="show-title">See it in the editor</h2>
+      <div class="show-grid">
+        <div class="show-list" role="tablist" aria-label="Recordings" aria-orientation="vertical">
+          <button type="button" role="tab" id="show-tab-kicad" aria-controls="show-kicad" aria-selected="true"><b>Start from a KiCad netlist</b><span>The controller, its peripherals and the buses between them are drawn for you. On 23 open-source designs it recognised all but 9 of the 414 parts it drew.</span></button>
+          <button type="button" role="tab" id="show-tab-hardware" aria-controls="show-hardware" aria-selected="false" tabindex="-1"><b>Check a board before it is built</b><span>One press lists what the wiring leaves open, by part and pin, and takes you to each one.</span></button>
+          <button type="button" role="tab" id="show-tab-incident" aria-controls="show-incident" aria-selected="false" tabindex="-1"><b>Replay an incident on a clock</b><span>A fictional robot fleet takeover, rebuilt from 13 logged actions and replayed in order.</span></button>
+          <button type="button" role="tab" id="show-tab-network" aria-controls="show-network" aria-selected="false" tabindex="-1"><b>Lay out a network in its zones</b><span>The Internet, a DMZ, an application tier and a data tier, with what crosses between them.</span></button>
+        </div>
+        <div class="show-screen">
+          <figure id="show-kicad" role="tabpanel" aria-labelledby="show-tab-kicad"><video src="css/welcome/kicad.mp4" poster="css/welcome/kicad.jpg" width="960" height="600" muted loop playsinline preload="none" controls aria-label="Recording: a KiCad netlist is imported, drawn as an architecture and checked, finding three 3.3 V parts wired to a 5 V controller"></video></figure>
+          <figure id="show-hardware" role="tabpanel" aria-labelledby="show-tab-hardware" hidden><video src="css/welcome/hardware.mp4" poster="css/welcome/hardware.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the design rule check on the Autonomous Rover example lists three warnings, then selects the LiDAR"></video></figure>
+          <figure id="show-incident" role="tabpanel" aria-labelledby="show-tab-incident" hidden><video src="css/welcome/incident.mp4" poster="css/welcome/incident.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the Robot Fleet incident replay playing 13 logged actions across two days"></video></figure>
+          <figure id="show-network" role="tabpanel" aria-labelledby="show-tab-network" hidden><video src="css/welcome/network.mp4" poster="css/welcome/network.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: selecting the edge firewall, load balancer and API gateway in the Three-Tier Web App example, then running the check"></video></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="parts" id="parts" aria-labelledby="parts-title">
+      <div class="parts-head wrap">
+        <h2 id="parts-title">179 parts, from sensors to firewalls</h2>
+        <div class="parts-find">
+          <input type="search" placeholder="Search the parts" aria-label="Search the parts" autocomplete="off" spellcheck="false">
+          <div class="parts-words" role="group" aria-label="Searches to try"></div>
+        </div>
+        <p class="parts-says" aria-live="polite"></p>
+      </div>
+      <ul class="parts-wall"></ul>
+    </section>
+
+    <section class="shelf" id="shelf" aria-labelledby="shelf-title">
+      <div class="shelf-head wrap">
+        <h2 id="shelf-title">41 boards to open and change</h2>
+        <div class="shelf-groups" role="group" aria-label="Kind of board"></div>
+        <div class="shelf-move">
+          <button type="button" class="shelf-back" aria-label="Back along the shelf"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+          <button type="button" class="shelf-on" aria-label="Further along the shelf"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+        </div>
+      </div>
+      <ul class="shelf-row"></ul>
+    </section>
+
+    <section class="welcome-flow wrap" aria-labelledby="welcome-how">
+      <h2 id="welcome-how">How it fits together</h2>
+      <p class="welcome-lede">Everything you bring in edits one board, every check reads that board, and every export is made from it. Pick a scenario to follow it through, or point at a part of the map to see the files that do the work.</p>
+      <div id="welcome-flow" class="flow"></div>
+    </section>
+
+    <section class="last wrap" aria-labelledby="last-title">
+      <div>
+        <h2 id="last-title">Draw yours</h2>
         <p class="welcome-actions">
           <a class="welcome-btn solid" href="index.html">Open the editor</a>
           <a class="welcome-btn" href="guide.html">Read the guide</a>
         </p>
-        <p class="welcome-fine">No account and nothing to install. Boards stay in your browser, in English or Chinese.</p>
       </div>
-      <figure class="welcome-live" aria-labelledby="live-note">
-        <div class="live-tabs" role="tablist" aria-label="Example boards">
-          <button type="button" role="tab" data-live="rover" aria-selected="true">Hardware</button>
-          <button type="button" role="tab" data-live="dmz-web-topology" aria-selected="false" tabindex="-1">Network</button>
-          <button type="button" role="tab" data-live="log4shell-cve" aria-selected="false" tabindex="-1">Security</button>
-        </div>
-        <div class="live-window">
-          <div class="live-bar">
-            <span class="live-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="live-title"></span>
-            <span class="live-check">Check <b class="live-count" data-i18n="off">0</b></span>
-            <span class="live-present">Present</span>
-          </div>
-          <div class="live-stage">
-            <img class="live-still" src="css/welcome/rover.jpg" width="1800" height="1125" alt="Schematica showing the Autonomous Rover example: a battery and regulator feeding a rover microcontroller that connects to a ToF ranger, LiDAR, bumper and drive stepper">
-            <div class="live-board"></div>
-            <div class="live-tip" hidden></div>
-          </div>
-          <div class="live-panel"><p class="live-kicker">Design rule check</p><p class="live-caption">The Autonomous Rover example, with three open design-rule findings in the toolbar.</p></div>
-        </div>
-        <figcaption id="live-note">
-          <span>Drawn live by the editor's own renderer and checked by its own rules. Point at a part to trace its wires.</span>
-          <span class="live-actions">
-            <button type="button" class="live-replay">Replay</button>
-            <a class="live-open" href="index.html" data-example="rover">Open in the editor</a>
-          </span>
-        </figcaption>
-      </figure>
-    </section>
-
-    <section class="welcome-stats" aria-label="Schematica in numbers">
-      <dl>
-        <div><dt>41</dt><dd>worked examples to open and edit</dd></div>
-        <div><dt>179</dt><dd>parts in the palette, from sensors to firewalls</dd></div>
-        <div><dt>3</dt><dd>kinds of board: hardware, network and security</dd></div>
-        <div><dt>0</dt><dd>accounts, installs or API keys to start</dd></div>
-      </dl>
-    </section>
-
-    <section class="welcome-band" aria-labelledby="welcome-cases">
-      <h2 id="welcome-cases">Watch it work</h2>
-      <p class="welcome-band-lede">Five recordings of the editor, four of them on its built-in examples. Nothing is staged: open the same example and repeat it.</p>
-      <article class="welcome-case">
-        <div class="welcome-case-text">
-          <h3>Review hardware before it is built</h3>
-          <p>The Autonomous Rover has a battery, a regulator, a microcontroller and four peripherals. One press of Check lists what its wiring leaves open.</p>
-          <ul>
-            <li>Design rules name the part and the pin, such as a ground that is not connected.</li>
-            <li>Select jumps to the part on the board, and Fix repairs what can be repaired.</li>
-            <li>Interface coverage shows how many connections were checked, failed or left unassessed.</li>
-          </ul>
-          <p><a class="welcome-btn" href="index.html" data-example="rover">Open this example</a></p>
-        </div>
-        <figure class="welcome-clip">
-          <video src="css/welcome/hardware.mp4" poster="css/welcome/hardware.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the design rule check on the Autonomous Rover example lists three warnings, then selects the LiDAR"></video>
-        </figure>
-      </article>
-      <article class="welcome-case flip">
-        <div class="welcome-case-text">
-          <h3>Lay out a network in its zones</h3>
-          <p>A three-tier web application: the Internet, a DMZ, an application tier and a data tier, with the firewalls and load balancer between them.</p>
-          <ul>
-            <li>Every part carries its address, DNS name, lifecycle and notes in Properties.</li>
-            <li>Zones group parts into trust areas, and connections are labelled with what they carry.</li>
-            <li>The same checks run here, and interface declarations stay optional on a network board.</li>
-          </ul>
-          <p><a class="welcome-btn" href="index.html" data-example="dmz-web-topology">Open this example</a></p>
-        </div>
-        <figure class="welcome-clip">
-          <video src="css/welcome/network.mp4" poster="css/welcome/network.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: selecting the edge firewall, load balancer and API gateway in the Three-Tier Web App example, then running the check"></video>
-        </figure>
-      </article>
-      <article class="welcome-case">
-        <div class="welcome-case-text">
-          <h3>Explain a vulnerability step by step</h3>
-          <p>Log4Shell on a telemetry backend, told as a story: the crafted request, the lookup, the remote code and the fix, each step lighting the parts it involves.</p>
-          <ul>
-            <li>Give the editor a CVE id and it draws the explainer from the published record.</li>
-            <li>Present plays the steps with captions, at the speed you choose.</li>
-            <li>A link can open the board at one step, to point a colleague at exactly that moment.</li>
-          </ul>
-          <p><a class="welcome-btn" href="index.html" data-example="log4shell-cve">Open this example</a></p>
-        </div>
-        <figure class="welcome-clip">
-          <video src="css/welcome/cve.mp4" poster="css/welcome/cve.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the Log4Shell explainer playing its four story steps, from the crafted request to the fix"></video>
-        </figure>
-      </article>
-      <article class="welcome-case flip">
-        <div class="welcome-case-text">
-          <h3>Replay an incident on a clock</h3>
-          <p>A fictional robot fleet takeover, rebuilt from 13 logged actions and replayed in order against the parts they touched.</p>
-          <ul>
-            <li>Import an incident log and the board, phases and timeline are built from it.</li>
-            <li>The replay counts actions, phases and how many parts were reached as time passes.</li>
-            <li>Steps are what the log recorded. The replay says so, and does not claim they were verified.</li>
-          </ul>
-          <p><a class="welcome-btn" href="index.html" data-example="robot-fleet-incident">Open this example</a></p>
-        </div>
-        <figure class="welcome-clip">
-          <video src="css/welcome/incident.mp4" poster="css/welcome/incident.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the Robot Fleet incident replay playing 13 logged actions across two days"></video>
-        </figure>
-      </article>
-      <article class="welcome-case">
-        <div class="welcome-case-text">
-          <h3>Start from a KiCad netlist</h3>
-          <p>Import the netlist KiCad exports and Schematica draws the architecture: the controller, its peripherals and the buses between them, with passives folded away.</p>
-          <ul>
-            <li>You see what was recognised and what the checks find before anything is drawn.</li>
-            <li>Datasheet limits for common parts fill the interface declarations, so a 3.3 V part on a 5 V pin is found.</li>
-            <li>On 23 open-source designs it recognised all but 9 of the 414 parts it drew.</li>
-          </ul>
-          <p><a class="welcome-btn" href="index.html">Try it in the editor</a></p>
-        </div>
-        <figure class="welcome-clip">
-          <video src="css/welcome/kicad.mp4" poster="css/welcome/kicad.jpg" width="960" height="600" muted loop playsinline preload="none" controls aria-label="Recording: a KiCad netlist is imported, drawn as an architecture and checked, finding three 3.3 V parts wired to a 5 V controller"></video>
-        </figure>
-      </article>
-    </section>
-
-    <section class="welcome-band" aria-labelledby="welcome-draw">
-      <h2 id="welcome-draw">Three kinds of board, one editor</h2>
-      <div class="welcome-cards">
-        <article>
-          <h3>Embedded hardware</h3>
-          <p>Controllers, sensors, regulators and buses with typed ports. Declare a voltage level or a protocol on each end of a wire, and the interface check compares the two.</p>
-        </article>
-        <article>
-          <h3>Networks</h3>
-          <p>Routers, switches, firewalls and servers grouped into zones, from a three-tier web application to a cloud network.</p>
-        </article>
-        <article>
-          <h3>Security incidents</h3>
-          <p>Give it a CVE id and it draws the explainer from the published record. Give it an incident log and it replays the attack on a clock. Neither needs an API key.</p>
-        </article>
+      <div class="last-limits">
+        <h3>What it does not do</h3>
+        <ul>
+          <li>The checks compare the declarations you entered. They do not simulate a circuit.</li>
+          <li>A drawing of an attack is an illustration. It does not test a system or confirm that an attack works.</li>
+          <li>Boards are stored in this browser. Download a copy of anything you need to keep.</li>
+        </ul>
       </div>
-    </section>
-
-    <section class="welcome-band" aria-labelledby="welcome-route">
-      <h2 id="welcome-route">From a blank board to a review</h2>
-      <ol class="welcome-route">
-        <li><h3>Place the parts</h3><p>Search the palette and click or drag a part onto the canvas.</p></li>
-        <li><h3>Connect their ports</h3><p>Drag from one port to another. The wire follows the parts when you move them.</p></li>
-        <li><h3>Run the checks</h3><p>Design rules, interface readiness and power budgets report what does not fit, and where.</p></li>
-        <li><h3>Hand it over</h3><p>Export a design review package, a client report, an image, a PDF or an interactive page.</p></li>
-      </ol>
-    </section>
-
-    <section class="welcome-band welcome-flow" aria-labelledby="welcome-how">
-      <h2 id="welcome-how">How it fits together</h2>
-      <p class="welcome-band-lede">Everything you bring in edits one board, every check reads that board, and every export is made from it. Pick a scenario to follow it through, or point at a part of the map to see the files that do the work.</p>
-      <div id="welcome-flow" class="flow"></div>
-    </section>
-
-    <section class="welcome-band" aria-labelledby="welcome-more">
-      <h2 id="welcome-more">More in the box</h2>
-      <div class="welcome-cards welcome-more">
-        <article><h3>Review packages</h3><p>A design review package, a technical report or a client report, built from the board and its findings.</p></article>
-        <article><h3>Images and pages</h3><p>PNG, SVG and PDF for documents, or an interactive HTML page that carries the board with it.</p></article>
-        <article><h3>Bill of materials</h3><p>Every part with its number, lifecycle and flags in one table.</p></article>
-        <article><h3>Power budgets</h3><p>What each rail supplies against what the parts on it draw.</p></article>
-        <article><h3>KiCad netlists</h3><p>Import a netlist to start a board, and reconcile it when the schematic changes.</p></article>
-        <article><h3>Revisions and compare</h3><p>Snapshots kept in the browser, and a side-by-side comparison of two versions of a board.</p></article>
-        <article><h3>Present and record</h3><p>Play a board as a story, and record it as a GIF or a video.</p></article>
-        <article><h3>An optional assistant</h3><p>Bring your own model key to draft or edit a board. Every change is previewed before it is applied.</p></article>
-      </div>
-    </section>
-
-    <section class="welcome-band welcome-limits" aria-labelledby="welcome-limits">
-      <h2 id="welcome-limits">What it does not do</h2>
-      <ul>
-        <li>The checks compare the declarations you entered. They do not simulate a circuit.</li>
-        <li>A drawing of an attack is an illustration. It does not test a system or confirm that an attack works.</li>
-        <li>Boards are stored in this browser. Download a copy of anything you need to keep.</li>
-      </ul>
-    </section>
-
-    <section class="welcome-band welcome-close">
-      <h2>Start with an example or an empty board.</h2>
-      <p class="welcome-actions">
-        <a class="welcome-btn solid" href="index.html">Open the editor</a>
-        <a class="welcome-btn" href="guide.html">Read the guide</a>
-      </p>
     </section>
   </main>
   <script type="module" src="src/welcome.js"></script>

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ARCHITECTURE, ARCHITECTURE_ITEMS, architectureStrings } from '../src/architecture-map.js';
-import { boardTimeline, loopingStyles, markForDrawing, ringRects, stepSelectors } from '../src/board-motion.js';
+import { boardTimeline, loopingStyles, markForDrawing, ringRects, stepSelectors } from '../scripts/lib/board-motion.mjs';
 import { EXAMPLES } from '../src/examples.js';
 import { architectureSVG, boardCheckSVG, storySVG } from '../scripts/docs-animations.mjs';
 
