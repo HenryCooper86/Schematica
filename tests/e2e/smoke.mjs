@@ -11,6 +11,7 @@ import { runPhoneChecks } from './phone.mjs';
 import { runEnhancementChecks } from './enhancements.mjs';
 import { runWebChecks } from './web.mjs';
 import { runGuideChecks } from './guide.mjs';
+import { runWelcomeChecks } from './welcome.mjs';
 import { runAssistantFocusChecks } from './assistant-focus.mjs';
 import { runAssistantHistoryChecks } from './assistant-history.mjs';
 import { runPanelMovementChecks } from './panel-movement.mjs';
@@ -348,6 +349,8 @@ try {
     await runReliabilityChecks({ ...teamTools, send, origin, sleep });
   } else if (process.env.GUIDE_E2E_ONLY) {
     await runGuideChecks({ send, js, check, origin, sleep });
+  } else if (process.env.WELCOME_E2E_ONLY) {
+    await runWelcomeChecks({ send, js, check, origin, sleep, waitFor });
   } else if (process.env.PANELS_E2E_ONLY) {
     await runPanelMovementChecks({ js, check, send, key, drag, click, center, mouse, sleep, waitFor });
   } else if (process.env.HISTORY_E2E_ONLY) {
@@ -1595,6 +1598,7 @@ try {
   await runTeamReviewChecks(teamTools);
   await runAssistantHistoryChecks({ send, js, check, sleep, fakeSeen, capture, origin, waitFor });
   await runGuideChecks({ send, js, check, origin, sleep });
+  await runWelcomeChecks({ send, js, check, origin, sleep, waitFor });
   await runPanelMovementChecks({ js, check, send, key, drag, click, center, mouse, sleep, waitFor });
   await runKnownValuesChecks({ js, key, check, sleep, send, origin, waitFor, center, click, capture });
   await runKiCadImportChecks({ js, check, sleep, waitFor, capture });

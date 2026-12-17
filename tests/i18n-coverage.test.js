@@ -19,6 +19,7 @@ import { SIDES } from '../src/custom.js';
 import { PROVIDERS, EFFORTS, BACKEND_HELP } from '../src/ai/settings.js';
 import { EXAMPLE_GROUPS } from '../src/examples.js';
 import { FLAG_META } from '../src/render.js';
+import { architectureStrings } from '../src/architecture-map.js';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const SKIP = ['src/i18n.js', 'src/i18n/'];
@@ -102,6 +103,7 @@ for (const help of Object.values(BACKEND_HELP)) data.add(help);
 for (const e of EFFORTS) data.add(e);
 for (const g of EXAMPLE_GROUPS) data.add(g);
 for (const f of Object.values(FLAG_META)) data.add(f.label);
+for (const s of architectureStrings()) data.add(s);
 for (const d of data) if (!keys.has(d)) keys.set(d, 'data table');
 
 test('every tr( call takes one single-line string literal', () => {

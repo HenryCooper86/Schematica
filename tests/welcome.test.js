@@ -26,8 +26,35 @@ test('the numbers on the overview are the editor\'s own', () => {
 
 test('every recorded case opens an example that exists', () => {
   const ids = [...html.matchAll(/data-example="([^"]+)"/g)].map((found) => found[1]);
-  assert.deepEqual(ids, ['rover', 'dmz-web-topology', 'log4shell-cve', 'robot-fleet-incident']);
+  assert.deepEqual(ids, ['rover', 'rover', 'dmz-web-topology', 'log4shell-cve', 'robot-fleet-incident'], 'the live board\'s link, then the four cases');
   for (const id of ids) assert.ok(example(id)?.doc, `${id} is a built-in example`);
+});
+
+// The live board in the hero plays three examples: the first runs Check, the
+// other two play their story the way Present does, so each needs one.
+test('the live board shows built-in examples, each with what it plays', async () => {
+  const tabs = [...html.matchAll(/data-live="([^"]+)" aria-selected="(true|false)"/g)].map((found) => found[1]);
+  assert.deepEqual(tabs, ['rover', 'dmz-web-topology', 'log4shell-cve']);
+  assert.match(html, /data-live="rover" aria-selected="true"/, 'the hardware board is shown first');
+  assert.match(html, /class="live-open" href="index.html" data-example="rover"/, 'its link opens the board shown first');
+  const source = readFileSync('src/welcome-board.js', 'utf8');
+  for (const id of tabs) assert.ok(source.includes(`'${id}': {`) || source.includes(`${id}: {`), `${id} has a finale`);
+  for (const id of ['dmz-web-topology', 'log4shell-cve']) {
+    const story = example(id).doc.journey;
+    assert.ok(story.length >= 3, `${id} has a story to present`);
+    assert.ok(story.every((step) => step.view && Number.isFinite(step.view.cx) && step.caption), `${id}: every step has a view and a caption`);
+  }
+  assert.ok(checkDoc(example('rover').doc).length > 0, 'the hardware board has findings for Check to show');
+});
+
+// The KiCad case quotes the survey of open boards; the numbers come from its
+// totals row, so a new survey that changes them fails here first.
+test('what the KiCad case says is the survey\'s own result', () => {
+  const survey = readFileSync('docs/kicad-open-boards-2026-12-15.md', 'utf8');
+  const total = /\| \*\*Total\*\* \| \*\*\d+\*\* \| \*\*\d+ → (\d+)\*\* \| \*\*\d+ → (\d+)\*\* \|/.exec(survey);
+  assert.ok(total, 'the survey has a totals row');
+  const designs = survey.split('\n').filter((line) => /^\| [^|*-]/.test(line) && !line.startsWith('| Design')).length;
+  assert.match(html, new RegExp(`On ${designs} open-source designs it recognised all but ${total[2]} of the ${total[1]} parts it drew\\.`));
 });
 
 test('what the cases say about their examples is true of them', () => {
@@ -50,7 +77,7 @@ test('what the cases say about their examples is true of them', () => {
 
 test('each recording is a described, silent, lazy video with a poster, and stays small', () => {
   const videos = [...html.matchAll(/<video ([^>]+)><\/video>/g)].map((found) => found[1]);
-  assert.equal(videos.length, 4);
+  assert.equal(videos.length, 5);
   let total = 0;
   for (const attrs of videos) {
     const src = /src="([^"]+)"/.exec(attrs)[1], poster = /poster="([^"]+)"/.exec(attrs)[1];

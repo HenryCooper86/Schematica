@@ -29,6 +29,9 @@
   <link rel="modulepreload" href="src/ui/i18n-dom.js">
   <link rel="modulepreload" href="src/ui/theme-ui.js">
   <link rel="modulepreload" href="src/theme.js">
+  <link rel="modulepreload" href="src/welcome-board.js">
+  <link rel="modulepreload" href="src/welcome-flow.js">
+  <link rel="modulepreload" href="src/architecture-map.js">
   <!-- /modulepreload -->
 </head>
 <body class="guide-page welcome-page">
@@ -57,9 +60,33 @@
         </p>
         <p class="welcome-fine">No account and nothing to install. Boards stay in your browser, in English or Chinese.</p>
       </div>
-      <figure class="welcome-shot">
-        <img src="css/welcome/rover.jpg" width="1800" height="1125" alt="Schematica showing the Autonomous Rover example: a battery and regulator feeding a rover microcontroller that connects to a ToF ranger, LiDAR, bumper and drive stepper">
-        <figcaption>The Autonomous Rover example, with three open design-rule findings in the toolbar.</figcaption>
+      <figure class="welcome-live" aria-labelledby="live-note">
+        <div class="live-tabs" role="tablist" aria-label="Example boards">
+          <button type="button" role="tab" data-live="rover" aria-selected="true">Hardware</button>
+          <button type="button" role="tab" data-live="dmz-web-topology" aria-selected="false" tabindex="-1">Network</button>
+          <button type="button" role="tab" data-live="log4shell-cve" aria-selected="false" tabindex="-1">Security</button>
+        </div>
+        <div class="live-window">
+          <div class="live-bar">
+            <span class="live-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="live-title"></span>
+            <span class="live-check">Check <b class="live-count" data-i18n="off">0</b></span>
+            <span class="live-present">Present</span>
+          </div>
+          <div class="live-stage">
+            <img class="live-still" src="css/welcome/rover.jpg" width="1800" height="1125" alt="Schematica showing the Autonomous Rover example: a battery and regulator feeding a rover microcontroller that connects to a ToF ranger, LiDAR, bumper and drive stepper">
+            <div class="live-board"></div>
+            <div class="live-tip" hidden></div>
+          </div>
+          <div class="live-panel"><p class="live-kicker">Design rule check</p><p class="live-caption">The Autonomous Rover example, with three open design-rule findings in the toolbar.</p></div>
+        </div>
+        <figcaption id="live-note">
+          <span>Drawn live by the editor's own renderer and checked by its own rules. Point at a part to trace its wires.</span>
+          <span class="live-actions">
+            <button type="button" class="live-replay">Replay</button>
+            <a class="live-open" href="index.html" data-example="rover">Open in the editor</a>
+          </span>
+        </figcaption>
       </figure>
     </section>
 
@@ -74,7 +101,7 @@
 
     <section class="welcome-band" aria-labelledby="welcome-cases">
       <h2 id="welcome-cases">Watch it work</h2>
-      <p class="welcome-band-lede">Four recordings of the editor, each on one of its built-in examples. Nothing is staged: open the same example and repeat it.</p>
+      <p class="welcome-band-lede">Five recordings of the editor, four of them on its built-in examples. Nothing is staged: open the same example and repeat it.</p>
       <article class="welcome-case">
         <div class="welcome-case-text">
           <h3>Review hardware before it is built</h3>
@@ -135,6 +162,21 @@
           <video src="css/welcome/incident.mp4" poster="css/welcome/incident.jpg" width="1280" height="800" muted loop playsinline preload="none" controls aria-label="Recording: the Robot Fleet incident replay playing 13 logged actions across two days"></video>
         </figure>
       </article>
+      <article class="welcome-case">
+        <div class="welcome-case-text">
+          <h3>Start from a KiCad netlist</h3>
+          <p>Import the netlist KiCad exports and Schematica draws the architecture: the controller, its peripherals and the buses between them, with passives folded away.</p>
+          <ul>
+            <li>You see what was recognised and what the checks find before anything is drawn.</li>
+            <li>Datasheet limits for common parts fill the interface declarations, so a 3.3 V part on a 5 V pin is found.</li>
+            <li>On 23 open-source designs it recognised all but 9 of the 414 parts it drew.</li>
+          </ul>
+          <p><a class="welcome-btn" href="index.html">Try it in the editor</a></p>
+        </div>
+        <figure class="welcome-clip">
+          <video src="css/welcome/kicad.mp4" poster="css/welcome/kicad.jpg" width="960" height="600" muted loop playsinline preload="none" controls aria-label="Recording: a KiCad netlist is imported, drawn as an architecture and checked, finding three 3.3 V parts wired to a 5 V controller"></video>
+        </figure>
+      </article>
     </section>
 
     <section class="welcome-band" aria-labelledby="welcome-draw">
@@ -163,6 +205,12 @@
         <li><h3>Run the checks</h3><p>Design rules, interface readiness and power budgets report what does not fit, and where.</p></li>
         <li><h3>Hand it over</h3><p>Export a design review package, a client report, an image, a PDF or an interactive page.</p></li>
       </ol>
+    </section>
+
+    <section class="welcome-band welcome-flow" aria-labelledby="welcome-how">
+      <h2 id="welcome-how">How it fits together</h2>
+      <p class="welcome-band-lede">Everything you bring in edits one board, every check reads that board, and every export is made from it. Pick a scenario to follow it through, or point at a part of the map to see the files that do the work.</p>
+      <div id="welcome-flow" class="flow"></div>
     </section>
 
     <section class="welcome-band" aria-labelledby="welcome-more">

@@ -69,6 +69,7 @@ WORKFLOW_E2E_ONLY=1 npm run e2e
 LAYOUT_E2E_ONLY=1 npm run e2e
 PHONE_E2E_ONLY=1 npm run e2e
 GUIDE_E2E_ONLY=1 npm run e2e
+WELCOME_E2E_ONLY=1 npm run e2e
 ```
 
 The dispatch lives in `tests/e2e/smoke.mjs` (the `if` chain over `process.env`
@@ -76,7 +77,7 @@ after the shared tools are set up); the full set of suite variables is
 `ADOPTION`, `DOCUMENT`, `ENGINEERING`, `ENHANCEMENTS`, `EXPLORE`, `FOCUS`,
 `GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_IMPORT`, `KICAD_UPDATE`, `KNOWN_VALUES`, `LAYOUT`,
 `MEDIA`, `PANELS`, `PHONE`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
-`REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB` and `WORKFLOW`, each with the
+`REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB`, `WELCOME` and `WORKFLOW`, each with the
 `_E2E_ONLY` suffix. `BENCHMARK_ONLY=1` is the same mechanism for the
 large-board benchmark, which `npm run benchmark` sets for you.
 `PHONE` emulates a touch phone at 390×844, 320×640 and 844×390 and checks the
@@ -169,6 +170,7 @@ Files are limited to 16 MiB. These checks inspect declarations, not physical har
 | Shared-review client and service | [src/team-client.js](../src/team-client.js), [server/team-api.js](../server/team-api.js), [server/team-store.js](../server/team-store.js) |
 | Server routing and public sources | [server/index.js](../server/index.js), [server/web.js](../server/web.js) |
 | Browser regression workflows | [tests/e2e](../tests/e2e) |
+| Overview page: live board and map | [welcome.html](../welcome.html), [src/welcome-board.js](../src/welcome-board.js), [src/welcome-flow.js](../src/welcome-flow.js), [src/architecture-map.js](../src/architecture-map.js), [src/board-motion.js](../src/board-motion.js) |
 
 ## Release and operation
 
