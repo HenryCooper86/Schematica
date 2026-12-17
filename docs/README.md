@@ -48,6 +48,7 @@ Simplified Chinese while keeping your board open in its original tab.
 
 ## Develop or operate a deployment
 
+- [How it fits together](architecture.md): the parts of Schematica and how a board moves through them, animated.
 - [Development guide](development.md): run locally, understand the source layout and run checks.
 - [Backend setup](backend.md): provider requests, supported endpoints and server configuration.
 - [Lightsail deployment](lightsail-deployment.md): the existing release pipeline, health checks and rollback.

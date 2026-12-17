@@ -171,6 +171,7 @@ Files are limited to 16 MiB. These checks inspect declarations, not physical har
 | Server routing and public sources | [server/index.js](../server/index.js), [server/web.js](../server/web.js) |
 | Browser regression workflows | [tests/e2e](../tests/e2e) |
 | Overview page: live board and map | [welcome.html](../welcome.html), [src/welcome-board.js](../src/welcome-board.js), [src/welcome-flow.js](../src/welcome-flow.js), [src/architecture-map.js](../src/architecture-map.js), [src/board-motion.js](../src/board-motion.js) |
+| Animated pictures in the docs | [scripts/docs-animations.mjs](../scripts/docs-animations.mjs), written to [docs/images](images); see [How it fits together](architecture.md) |
 
 ## Release and operation
 

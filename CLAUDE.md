@@ -22,6 +22,7 @@ python3 -m unittest discover -s tests/deploy   # deployment-tool tests (Python 3
 - Focused browser suite: `<NAME>_E2E_ONLY=1 npm run e2e`, e.g. `GUIDED_REVIEW_E2E_ONLY=1`, `WORKFLOW_E2E_ONLY=1`, `LAYOUT_E2E_ONLY=1`. The full list of names and the dispatch `if` chain are in `tests/e2e/smoke.mjs` and `docs/development.md`. Run Chrome suites sequentially (shared temp profile); reports and screenshots land in `.acceptance/`.
 - Other e2e/scripts: `npm run e2e:firefox`, `npm run e2e:safari`, `npm run acceptance`, `npm run benchmark`. Every script in `scripts/` prints usage with `--help`.
 - Headless board check: `npm run --silent check:board -- [--strict] [--review-ready] [--json] board.schematica.json` (exit 0 pass, 1 design errors, 2 unreadable/invalid).
+- The animated SVGs in `docs/images` (architecture map, board check, story) come from `node scripts/docs-animations.mjs` (`--check` reports stale ones). Rerun it after changing `src/architecture-map.js`, which a test holds `docs/images/architecture.svg` to, or the renderer.
 - After adding or removing a source module, run `node scripts/modulepreload.mjs` to rewrite the `modulepreload` links in `index.html`, `guide.html` and `welcome.html`; `npm run lint` fails when they are stale.
 - No separate build or typecheck exists. Before a PR, CONTRIBUTING.md expects `npm test`, `npm run lint` and `npm run e2e`.
 

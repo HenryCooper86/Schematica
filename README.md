@@ -19,6 +19,15 @@ needed.
 | --- | --- |
 | ![The pin map of a controller: each signal, what it goes to and its pin](docs/images/pin-map.webp) | ![The Robot Fleet incident board with its attack path marked](css/welcome/incident.jpg) |
 
+## How it fits together
+
+![How Schematica fits together: inputs on the left feed one board, the checks read it and the outputs on the right are made from it. Four scenarios light their path in turn.](docs/images/architecture.svg)
+
+Everything you bring in edits one board. Every check reads that board, and
+every export is made from it. [How Schematica fits together](docs/architecture.md)
+goes through each part with the files that do the work, a check as it runs and
+a story as Present plays it.
+
 Choose **How to use** in the editor toolbar to open the website's user guide.
 It covers your first board, drawing tools, layout, reviews, saving, exports,
 the assistant, CVE and incident imports and shortcuts, and follows your
@@ -105,6 +114,7 @@ For static hosting, serve the same directory with a static web server. The
 - [User guide](docs/user-guide.md): common tasks, from drawing to handoff.
 - [Editor reference](docs/editor-reference.md): detailed controls and behavior.
 - [Troubleshooting](docs/troubleshooting.md): saving, imports, checks and connection issues.
+- [How it fits together](docs/architecture.md): the parts of Schematica and how a board moves through them, animated.
 - [Development](docs/development.md): source layout, checks and test commands.
 - [Server setup](docs/backend.md), [Lightsail deployment](docs/lightsail-deployment.md) and [team-review configuration](docs/team-reviews.md).
 - [Contributing](CONTRIBUTING.md): requirements, checks, the no-dependencies policy and string conventions.

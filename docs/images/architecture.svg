@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="706" viewBox="0 0 1200 706" role="img" aria-labelledby="arch-title">
+<title id="arch-title">How Schematica fits together: inputs, one board, its checks and what goes out</title>
+<style>.t{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif}.m{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace}
+.bus{stroke:#2a3752;stroke-width:1.5;fill:none}
+.flow{stroke-dasharray:4 7;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-11}}
+@keyframes sc0{0%,0.00%{opacity:0}0.74%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sh0_0{0%,0.00%{opacity:0}0.74%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sn0_0{0%,0.00%{opacity:0}0.74%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes snt0_0{0%,0.00%{opacity:0}0.74%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sc0_0{0%,0.00%{opacity:0}0.74%,4.85%{opacity:1}5.59%,100%{opacity:0}}
+@keyframes sp0_0{0%,1.47%{opacity:0}2.21%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sh0_1{0%,5.59%{opacity:0}6.32%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sn0_1{0%,5.59%{opacity:0}6.32%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes snt0_1{0%,5.59%{opacity:0}6.32%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sc0_1{0%,5.59%{opacity:0}6.32%,10.44%{opacity:1}11.18%,100%{opacity:0}}
+@keyframes sp0_1{0%,7.06%{opacity:0}7.79%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sh0_2{0%,11.18%{opacity:0}11.91%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sn0_2{0%,11.18%{opacity:0}11.91%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes snt0_2{0%,11.18%{opacity:0}11.91%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sc0_2{0%,11.18%{opacity:0}11.91%,16.03%{opacity:1}16.76%,100%{opacity:0}}
+@keyframes sp0_2{0%,12.65%{opacity:0}13.38%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sh0_3{0%,16.76%{opacity:0}17.50%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sn0_3{0%,16.76%{opacity:0}17.50%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes snt0_3{0%,16.76%{opacity:0}17.50%,23.82%{opacity:1}24.56%,100%{opacity:0}}
+@keyframes sc0_3{0%,16.76%{opacity:0}17.50%,21.62%{opacity:1}22.35%,100%{opacity:0}}
+@keyframes sc1{0%,25.00%{opacity:0}25.74%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sh1_0{0%,25.00%{opacity:0}25.74%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sn1_0{0%,25.00%{opacity:0}25.74%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes snt1_0{0%,25.00%{opacity:0}25.74%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sc1_0{0%,25.00%{opacity:0}25.74%,29.85%{opacity:1}30.59%,100%{opacity:0}}
+@keyframes sp1_0{0%,26.47%{opacity:0}27.21%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sh1_1{0%,30.59%{opacity:0}31.32%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sn1_1{0%,30.59%{opacity:0}31.32%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes snt1_1{0%,30.59%{opacity:0}31.32%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sc1_1{0%,30.59%{opacity:0}31.32%,35.44%{opacity:1}36.18%,100%{opacity:0}}
+@keyframes sp1_1{0%,32.06%{opacity:0}32.79%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sh1_2{0%,36.18%{opacity:0}36.91%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sn1_2{0%,36.18%{opacity:0}36.91%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes snt1_2{0%,36.18%{opacity:0}36.91%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sc1_2{0%,36.18%{opacity:0}36.91%,41.03%{opacity:1}41.76%,100%{opacity:0}}
+@keyframes sp1_2{0%,37.65%{opacity:0}38.38%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sh1_3{0%,41.76%{opacity:0}42.50%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sn1_3{0%,41.76%{opacity:0}42.50%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes snt1_3{0%,41.76%{opacity:0}42.50%,48.82%{opacity:1}49.56%,100%{opacity:0}}
+@keyframes sc1_3{0%,41.76%{opacity:0}42.50%,46.62%{opacity:1}47.35%,100%{opacity:0}}
+@keyframes sc2{0%,50.00%{opacity:0}50.74%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sh2_0{0%,50.00%{opacity:0}50.74%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sn2_0{0%,50.00%{opacity:0}50.74%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes snt2_0{0%,50.00%{opacity:0}50.74%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sc2_0{0%,50.00%{opacity:0}50.74%,54.85%{opacity:1}55.59%,100%{opacity:0}}
+@keyframes sp2_0{0%,51.47%{opacity:0}52.21%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sh2_1{0%,55.59%{opacity:0}56.32%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sn2_1{0%,55.59%{opacity:0}56.32%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes snt2_1{0%,55.59%{opacity:0}56.32%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sc2_1{0%,55.59%{opacity:0}56.32%,60.44%{opacity:1}61.18%,100%{opacity:0}}
+@keyframes sp2_1{0%,57.06%{opacity:0}57.79%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sh2_2{0%,61.18%{opacity:0}61.91%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sn2_2{0%,61.18%{opacity:0}61.91%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes snt2_2{0%,61.18%{opacity:0}61.91%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sc2_2{0%,61.18%{opacity:0}61.91%,66.03%{opacity:1}66.76%,100%{opacity:0}}
+@keyframes sp2_2{0%,62.65%{opacity:0}63.38%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sh2_3{0%,66.76%{opacity:0}67.50%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sn2_3{0%,66.76%{opacity:0}67.50%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes snt2_3{0%,66.76%{opacity:0}67.50%,73.82%{opacity:1}74.56%,100%{opacity:0}}
+@keyframes sc2_3{0%,66.76%{opacity:0}67.50%,71.62%{opacity:1}72.35%,100%{opacity:0}}
+@keyframes sc3{0%,75.00%{opacity:0}75.74%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sh3_0{0%,75.00%{opacity:0}75.74%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sn3_0{0%,75.00%{opacity:0}75.74%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes snt3_0{0%,75.00%{opacity:0}75.74%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sc3_0{0%,75.00%{opacity:0}75.74%,79.85%{opacity:1}80.59%,100%{opacity:0}}
+@keyframes sp3_0{0%,76.47%{opacity:0}77.21%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sh3_1{0%,80.59%{opacity:0}81.32%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sn3_1{0%,80.59%{opacity:0}81.32%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes snt3_1{0%,80.59%{opacity:0}81.32%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sc3_1{0%,80.59%{opacity:0}81.32%,85.44%{opacity:1}86.18%,100%{opacity:0}}
+@keyframes sp3_1{0%,82.06%{opacity:0}82.79%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sh3_2{0%,86.18%{opacity:0}86.91%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sn3_2{0%,86.18%{opacity:0}86.91%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes snt3_2{0%,86.18%{opacity:0}86.91%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sc3_2{0%,86.18%{opacity:0}86.91%,91.03%{opacity:1}91.76%,100%{opacity:0}}
+@keyframes sp3_2{0%,87.65%{opacity:0}88.38%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sh3_3{0%,91.76%{opacity:0}92.50%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sn3_3{0%,91.76%{opacity:0}92.50%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes snt3_3{0%,91.76%{opacity:0}92.50%,98.82%{opacity:1}99.56%,100%{opacity:0}}
+@keyframes sc3_3{0%,91.76%{opacity:0}92.50%,96.62%{opacity:1}97.35%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="0" height="0"><animate id="clock" attributeName="x" values="0;0" dur="34s" begin="0s;clock.end"/></rect>
+<rect width="1200" height="706" rx="18" fill="#0a0e17"/>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1.2" fill="#18233b"/></pattern><rect width="1200" height="706" rx="18" fill="url(#dots)"/>
+<text class="t" x="40" y="44" font-size="22" font-weight="700" fill="#e2e8f0">How Schematica fits together</text>
+<text class="t" x="40" y="68" font-size="13.5" fill="#8fa3c0">Everything inside the dashed line runs in the browser. The services below it are optional.</text>
+<rect x="22" y="74" width="1156" height="416" rx="16" fill="none" stroke="#33415f" stroke-dasharray="7 6"/>
+<rect x="1040" y="64" width="104" height="20" rx="10" fill="#0a0e17" stroke="#33415f"/><text class="t" x="1092" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="#8fa3c0">In your browser</text>
+<text class="t" x="40" y="98" font-size="12" font-weight="700" letter-spacing="1.2" fill="#7dd3fc">BRING IT IN</text>
+<text class="t" x="340" y="98" font-size="12" font-weight="700" letter-spacing="1.2" fill="#a78bfa">ONE BOARD</text>
+<text class="t" x="640" y="98" font-size="12" font-weight="700" letter-spacing="1.2" fill="#fbbf24">CHECK IT</text>
+<text class="t" x="940" y="98" font-size="12" font-weight="700" letter-spacing="1.2" fill="#34d399">HAND IT OVER</text>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5z" fill="#3b4a6b"/></marker></defs>
+<path class="bus" d="M 308 143 V 439"/>
+<path class="bus flow" d="M 276 143 H 308"/>
+<path class="bus flow" d="M 276 217 H 308"/>
+<path class="bus flow" d="M 276 291 H 308"/>
+<path class="bus flow" d="M 276 365 H 308"/>
+<path class="bus flow" d="M 276 439 H 308"/>
+<path class="bus flow" d="M 308 143 H 340" marker-end="url(#tip)"/>
+<path class="bus" d="M 608 143 V 365"/>
+<path class="bus flow" d="M 576 143 H 608"/>
+<path class="bus flow" d="M 608 143 H 640" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 608 217 H 640" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 608 291 H 640" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 608 365 H 640" marker-end="url(#tip)"/>
+<path class="bus" d="M 908 143 V 439"/>
+<path class="bus flow" d="M 876 143 H 908"/>
+<path class="bus flow" d="M 876 217 H 908"/>
+<path class="bus flow" d="M 876 291 H 908"/>
+<path class="bus flow" d="M 876 365 H 908"/>
+<path class="bus flow" d="M 908 143 H 940" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 908 217 H 940" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 908 291 H 940" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 908 365 H 940" marker-end="url(#tip)"/>
+<path class="bus flow" d="M 908 439 H 940" marker-end="url(#tip)"/>
+<path class="bus" d="M 362 174 V 217 H 340"/>
+<path class="bus" d="M 362 174 V 291 H 340"/>
+<path d="M 458 534 V 484" stroke="#3b4a6b" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/>
+<path d="M 158 534 V 484" stroke="#3b4a6b" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/>
+<path d="M 1058 534 V 484" stroke="#3b4a6b" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/>
+<g><rect x="40" y="112" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="40" y="124" width="3" height="38" rx="1.5" fill="#7dd3fc"/><text class="t" x="56" y="138" font-size="14" font-weight="650" fill="#e2e8f0">Palette and canvas</text><text class="m" x="56" y="158" font-size="10.5" fill="#5b6b88">src/palette.js  +1</text></g>
+<g><rect x="40" y="186" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="40" y="198" width="3" height="38" rx="1.5" fill="#7dd3fc"/><text class="t" x="56" y="212" font-size="14" font-weight="650" fill="#e2e8f0">KiCad netlist</text><text class="m" x="56" y="232" font-size="10.5" fill="#5b6b88">src/kicad-netlist.js  +1</text></g>
+<g><rect x="40" y="260" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="40" y="272" width="3" height="38" rx="1.5" fill="#7dd3fc"/><text class="t" x="56" y="286" font-size="14" font-weight="650" fill="#e2e8f0">CVE id or incident log</text><text class="m" x="56" y="306" font-size="10.5" fill="#5b6b88">src/cve-explainer.js  +1</text></g>
+<g><rect x="40" y="334" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="40" y="346" width="3" height="38" rx="1.5" fill="#7dd3fc"/><text class="t" x="56" y="360" font-size="14" font-weight="650" fill="#e2e8f0">AI agent over MCP</text><text class="m" x="56" y="380" font-size="10.5" fill="#5b6b88">mcp/server.mjs</text></g>
+<g><rect x="40" y="408" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="40" y="420" width="3" height="38" rx="1.5" fill="#7dd3fc"/><text class="t" x="56" y="434" font-size="14" font-weight="650" fill="#e2e8f0">Assistant</text><text class="m" x="56" y="454" font-size="10.5" fill="#5b6b88">src/ai/agent.js  +1</text></g>
+<g><rect x="340" y="112" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="340" y="124" width="3" height="38" rx="1.5" fill="#a78bfa"/><text class="t" x="356" y="138" font-size="14" font-weight="650" fill="#e2e8f0">Store</text><text class="m" x="356" y="158" font-size="10.5" fill="#5b6b88">src/state.js</text></g>
+<g><rect x="340" y="186" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="340" y="198" width="3" height="38" rx="1.5" fill="#a78bfa"/><text class="t" x="356" y="212" font-size="14" font-weight="650" fill="#e2e8f0">Board file</text><text class="m" x="356" y="232" font-size="10.5" fill="#5b6b88">src/serialize.js</text></g>
+<g><rect x="340" y="260" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="340" y="272" width="3" height="38" rx="1.5" fill="#a78bfa"/><text class="t" x="356" y="286" font-size="14" font-weight="650" fill="#e2e8f0">Autosave and revisions</text><text class="m" x="356" y="306" font-size="10.5" fill="#5b6b88">src/autosave.js  +1</text></g>
+<g><rect x="640" y="112" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="640" y="124" width="3" height="38" rx="1.5" fill="#fbbf24"/><text class="t" x="656" y="138" font-size="14" font-weight="650" fill="#e2e8f0">Design rules</text><text class="m" x="656" y="158" font-size="10.5" fill="#5b6b88">src/drc.js</text></g>
+<g><rect x="640" y="186" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="640" y="198" width="3" height="38" rx="1.5" fill="#fbbf24"/><text class="t" x="656" y="212" font-size="14" font-weight="650" fill="#e2e8f0">Interfaces and known values</text><text class="m" x="656" y="232" font-size="10.5" fill="#5b6b88">src/interface-checks.js  +1</text></g>
+<g><rect x="640" y="260" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="640" y="272" width="3" height="38" rx="1.5" fill="#fbbf24"/><text class="t" x="656" y="286" font-size="14" font-weight="650" fill="#e2e8f0">Security checks</text><text class="m" x="656" y="306" font-size="10.5" fill="#5b6b88">src/security-checks.js</text></g>
+<g><rect x="640" y="334" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="640" y="346" width="3" height="38" rx="1.5" fill="#fbbf24"/><text class="t" x="656" y="360" font-size="14" font-weight="650" fill="#e2e8f0">Power budget</text><text class="m" x="656" y="380" font-size="10.5" fill="#5b6b88">src/power.js</text></g>
+<g><rect x="940" y="112" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="940" y="124" width="3" height="38" rx="1.5" fill="#34d399"/><text class="t" x="956" y="138" font-size="14" font-weight="650" fill="#e2e8f0">Review package and reports</text><text class="m" x="956" y="158" font-size="10.5" fill="#5b6b88">src/review.js  +1</text></g>
+<g><rect x="940" y="186" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="940" y="198" width="3" height="38" rx="1.5" fill="#34d399"/><text class="t" x="956" y="212" font-size="14" font-weight="650" fill="#e2e8f0">Images, PDF and pages</text><text class="m" x="956" y="232" font-size="10.5" fill="#5b6b88">src/export.js  +1</text></g>
+<g><rect x="940" y="260" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="940" y="272" width="3" height="38" rx="1.5" fill="#34d399"/><text class="t" x="956" y="286" font-size="14" font-weight="650" fill="#e2e8f0">Present and record</text><text class="m" x="956" y="306" font-size="10.5" fill="#5b6b88">src/playback.js  +1</text></g>
+<g><rect x="940" y="334" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="940" y="346" width="3" height="38" rx="1.5" fill="#34d399"/><text class="t" x="956" y="360" font-size="14" font-weight="650" fill="#e2e8f0">Pin header and overlay</text><text class="m" x="956" y="380" font-size="10.5" fill="#5b6b88">src/pin-map.js</text></g>
+<g><rect x="940" y="408" width="236" height="62" rx="11" fill="#172033" stroke="#24304d"/><rect x="940" y="420" width="3" height="38" rx="1.5" fill="#34d399"/><text class="t" x="956" y="434" font-size="14" font-weight="650" fill="#e2e8f0">Pull-request review</text><text class="m" x="956" y="454" font-size="10.5" fill="#5b6b88">action.yml  +1</text></g>
+<g><rect x="340" y="534" width="236" height="52" rx="11" fill="#172033" stroke="#24304d"/><rect x="340" y="546" width="3" height="28" rx="1.5" fill="#94a3b8"/><text class="t" x="356" y="557" font-size="14" font-weight="650" fill="#e2e8f0">Schematica server</text><text class="m" x="356" y="574" font-size="10.5" fill="#5b6b88">server/index.js  +1</text></g>
+<g><rect x="40" y="534" width="236" height="52" rx="11" fill="#172033" stroke="#24304d"/><rect x="40" y="546" width="3" height="28" rx="1.5" fill="#94a3b8"/><text class="t" x="56" y="557" font-size="14" font-weight="650" fill="#e2e8f0">Your model provider</text><text class="m" x="56" y="574" font-size="10.5" fill="#5b6b88">src/ai/providers</text></g>
+<g><rect x="940" y="534" width="236" height="52" rx="11" fill="#172033" stroke="#24304d"/><rect x="940" y="546" width="3" height="28" rx="1.5" fill="#94a3b8"/><text class="t" x="956" y="557" font-size="14" font-weight="650" fill="#e2e8f0">GitHub</text><text class="m" x="956" y="574" font-size="10.5" fill="#5b6b88">review-action/review.mjs</text></g>
+<rect x="22" y="614" width="1156" height="66" rx="12" fill="#111827" stroke="#24304d"/>
+<text class="t" x="40" y="640" font-size="12" font-weight="700" letter-spacing="1.1" fill="#7dd3fc" style="animation:sc0 34000ms linear infinite;opacity:0">REVIEW A BOARD · 1/4</text>
+<rect x="37" y="109" width="242" height="68" rx="13" fill="none" stroke="#7dd3fc" stroke-width="2" style="animation:sh0_0 34000ms linear infinite;opacity:0"/>
+<circle cx="262" cy="126" r="9" fill="#7dd3fc" style="animation:sn0_0 34000ms linear infinite;opacity:0"/><text class="t" x="262" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt0_0 34000ms linear infinite;opacity:0">1</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc0_0 34000ms linear infinite;opacity:0">Parts are placed and their ports wired on the canvas.</text>
+<path d="M 276 143 H 340" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" style="animation:sp0_0 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk0_0" path="M 276 143 H 340" begin="clock.begin+0.50s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk0_0.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="337" y="109" width="242" height="68" rx="13" fill="none" stroke="#a78bfa" stroke-width="2" style="animation:sh0_1 34000ms linear infinite;opacity:0"/>
+<circle cx="562" cy="126" r="9" fill="#a78bfa" style="animation:sn0_1 34000ms linear infinite;opacity:0"/><text class="t" x="562" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt0_1 34000ms linear infinite;opacity:0">2</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc0_1 34000ms linear infinite;opacity:0">Each placement and wire is one undoable edit to the board.</text>
+<path d="M 576 143 H 640" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" style="animation:sp0_1 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk0_1" path="M 576 143 H 640" begin="clock.begin+2.40s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk0_1.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="637" y="109" width="242" height="68" rx="13" fill="none" stroke="#fbbf24" stroke-width="2" style="animation:sh0_2 34000ms linear infinite;opacity:0"/>
+<circle cx="862" cy="126" r="9" fill="#fbbf24" style="animation:sn0_2 34000ms linear infinite;opacity:0"/><text class="t" x="862" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt0_2 34000ms linear infinite;opacity:0">3</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc0_2 34000ms linear infinite;opacity:0">Check runs the design rules and names the part and pin of each finding.</text>
+<path d="M 876 143 H 940" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" style="animation:sp0_2 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk0_2" path="M 876 143 H 940" begin="clock.begin+4.30s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk0_2.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="937" y="109" width="242" height="68" rx="13" fill="none" stroke="#34d399" stroke-width="2" style="animation:sh0_3 34000ms linear infinite;opacity:0"/>
+<circle cx="1162" cy="126" r="9" fill="#34d399" style="animation:sn0_3 34000ms linear infinite;opacity:0"/><text class="t" x="1162" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt0_3 34000ms linear infinite;opacity:0">4</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc0_3 34000ms linear infinite;opacity:0">The findings and the board go into a review package for a colleague.</text>
+<text class="t" x="40" y="640" font-size="12" font-weight="700" letter-spacing="1.1" fill="#7dd3fc" style="animation:sc1 34000ms linear infinite;opacity:0">IMPORT FROM KICAD · 2/4</text>
+<rect x="37" y="183" width="242" height="68" rx="13" fill="none" stroke="#7dd3fc" stroke-width="2" style="animation:sh1_0 34000ms linear infinite;opacity:0"/>
+<circle cx="262" cy="200" r="9" fill="#7dd3fc" style="animation:sn1_0 34000ms linear infinite;opacity:0"/><text class="t" x="262" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt1_0 34000ms linear infinite;opacity:0">1</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc1_0 34000ms linear infinite;opacity:0">The netlist is read and each part is recognised from its name and value.</text>
+<path d="M 276 217 H 298 Q 308 217 308 207 V 153 Q 308 143 318 143 H 340" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" style="animation:sp1_0 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk1_0" path="M 276 217 H 298 Q 308 217 308 207 V 153 Q 308 143 318 143 H 340" begin="clock.begin+9.00s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk1_0.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="337" y="109" width="242" height="68" rx="13" fill="none" stroke="#a78bfa" stroke-width="2" style="animation:sh1_1 34000ms linear infinite;opacity:0"/>
+<circle cx="562" cy="126" r="9" fill="#a78bfa" style="animation:sn1_1 34000ms linear infinite;opacity:0"/><text class="t" x="562" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt1_1 34000ms linear infinite;opacity:0">2</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc1_1 34000ms linear infinite;opacity:0">The accepted proposal becomes the board in one step.</text>
+<path d="M 576 143 H 598 Q 608 143 608 153 V 207 Q 608 217 618 217 H 640" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" style="animation:sp1_1 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk1_1" path="M 576 143 H 598 Q 608 143 608 153 V 207 Q 608 217 618 217 H 640" begin="clock.begin+10.90s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk1_1.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="637" y="183" width="242" height="68" rx="13" fill="none" stroke="#fbbf24" stroke-width="2" style="animation:sh1_2 34000ms linear infinite;opacity:0"/>
+<circle cx="862" cy="200" r="9" fill="#fbbf24" style="animation:sn1_2 34000ms linear infinite;opacity:0"/><text class="t" x="862" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt1_2 34000ms linear infinite;opacity:0">3</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc1_2 34000ms linear infinite;opacity:0">Known datasheet limits are compared at both ends of every wire.</text>
+<path d="M 876 217 H 898 Q 908 217 908 227 V 355 Q 908 365 918 365 H 940" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" style="animation:sp1_2 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk1_2" path="M 876 217 H 898 Q 908 217 908 227 V 355 Q 908 365 918 365 H 940" begin="clock.begin+12.80s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk1_2.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="937" y="331" width="242" height="68" rx="13" fill="none" stroke="#34d399" stroke-width="2" style="animation:sh1_3 34000ms linear infinite;opacity:0"/>
+<circle cx="1162" cy="348" r="9" fill="#34d399" style="animation:sn1_3 34000ms linear infinite;opacity:0"/><text class="t" x="1162" y="352" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt1_3 34000ms linear infinite;opacity:0">4</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc1_3 34000ms linear infinite;opacity:0">The pin map writes the header the firmware includes.</text>
+<text class="t" x="40" y="640" font-size="12" font-weight="700" letter-spacing="1.1" fill="#7dd3fc" style="animation:sc2 34000ms linear infinite;opacity:0">EXPLAIN AN INCIDENT · 3/4</text>
+<rect x="37" y="257" width="242" height="68" rx="13" fill="none" stroke="#7dd3fc" stroke-width="2" style="animation:sh2_0 34000ms linear infinite;opacity:0"/>
+<circle cx="262" cy="274" r="9" fill="#7dd3fc" style="animation:sn2_0 34000ms linear infinite;opacity:0"/><text class="t" x="262" y="278" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt2_0 34000ms linear infinite;opacity:0">1</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc2_0 34000ms linear infinite;opacity:0">A CVE id or an incident log is turned into parts, wires and steps.</text>
+<path d="M 276 291 H 298 Q 308 291 308 281 V 153 Q 308 143 318 143 H 340" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" style="animation:sp2_0 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk2_0" path="M 276 291 H 298 Q 308 291 308 281 V 153 Q 308 143 318 143 H 340" begin="clock.begin+17.50s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk2_0.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="337" y="109" width="242" height="68" rx="13" fill="none" stroke="#a78bfa" stroke-width="2" style="animation:sh2_1 34000ms linear infinite;opacity:0"/>
+<circle cx="562" cy="126" r="9" fill="#a78bfa" style="animation:sn2_1 34000ms linear infinite;opacity:0"/><text class="t" x="562" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt2_1 34000ms linear infinite;opacity:0">2</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc2_1 34000ms linear infinite;opacity:0">The steps are kept with the board as its story.</text>
+<path d="M 576 143 H 598 Q 608 143 608 153 V 281 Q 608 291 618 291 H 640" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" style="animation:sp2_1 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk2_1" path="M 576 143 H 598 Q 608 143 608 153 V 281 Q 608 291 618 291 H 640" begin="clock.begin+19.40s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk2_1.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="637" y="257" width="242" height="68" rx="13" fill="none" stroke="#fbbf24" stroke-width="2" style="animation:sh2_2 34000ms linear infinite;opacity:0"/>
+<circle cx="862" cy="274" r="9" fill="#fbbf24" style="animation:sn2_2 34000ms linear infinite;opacity:0"/><text class="t" x="862" y="278" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt2_2 34000ms linear infinite;opacity:0">3</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc2_2 34000ms linear infinite;opacity:0">The security checks look for threats that reach nothing.</text>
+<path d="M 876 291 H 940" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" style="animation:sp2_2 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk2_2" path="M 876 291 H 940" begin="clock.begin+21.30s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk2_2.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="937" y="257" width="242" height="68" rx="13" fill="none" stroke="#34d399" stroke-width="2" style="animation:sh2_3 34000ms linear infinite;opacity:0"/>
+<circle cx="1162" cy="274" r="9" fill="#34d399" style="animation:sn2_3 34000ms linear infinite;opacity:0"/><text class="t" x="1162" y="278" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt2_3 34000ms linear infinite;opacity:0">4</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc2_3 34000ms linear infinite;opacity:0">Present plays the story, and the recording is saved as a GIF.</text>
+<text class="t" x="40" y="640" font-size="12" font-weight="700" letter-spacing="1.1" fill="#7dd3fc" style="animation:sc3 34000ms linear infinite;opacity:0">LET AN AGENT EDIT · 4/4</text>
+<rect x="37" y="331" width="242" height="68" rx="13" fill="none" stroke="#7dd3fc" stroke-width="2" style="animation:sh3_0 34000ms linear infinite;opacity:0"/>
+<circle cx="262" cy="348" r="9" fill="#7dd3fc" style="animation:sn3_0 34000ms linear infinite;opacity:0"/><text class="t" x="262" y="352" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt3_0 34000ms linear infinite;opacity:0">1</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc3_0 34000ms linear infinite;opacity:0">An agent asks for the board and proposes edits through the board tools.</text>
+<path d="M 276 365 H 298 Q 308 365 308 355 V 153 Q 308 143 318 143 H 340" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" style="animation:sp3_0 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk3_0" path="M 276 365 H 298 Q 308 365 308 355 V 153 Q 308 143 318 143 H 340" begin="clock.begin+26.00s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk3_0.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="337" y="109" width="242" height="68" rx="13" fill="none" stroke="#a78bfa" stroke-width="2" style="animation:sh3_1 34000ms linear infinite;opacity:0"/>
+<circle cx="562" cy="126" r="9" fill="#a78bfa" style="animation:sn3_1 34000ms linear infinite;opacity:0"/><text class="t" x="562" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt3_1 34000ms linear infinite;opacity:0">2</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc3_1 34000ms linear infinite;opacity:0">The edits are applied to the board file inside the folder it was given.</text>
+<path d="M 576 143 H 640" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" style="animation:sp3_1 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk3_1" path="M 576 143 H 640" begin="clock.begin+27.90s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk3_1.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="637" y="109" width="242" height="68" rx="13" fill="none" stroke="#fbbf24" stroke-width="2" style="animation:sh3_2 34000ms linear infinite;opacity:0"/>
+<circle cx="862" cy="126" r="9" fill="#fbbf24" style="animation:sn3_2 34000ms linear infinite;opacity:0"/><text class="t" x="862" y="130" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt3_2 34000ms linear infinite;opacity:0">3</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc3_2 34000ms linear infinite;opacity:0">The agent runs the same checks and reads the findings back.</text>
+<path d="M 876 143 H 898 Q 908 143 908 153 V 429 Q 908 439 918 439 H 940" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" style="animation:sp3_2 34000ms linear infinite;opacity:0"/>
+<circle r="5.5" fill="#f8fafc" opacity="0"><animateMotion id="pk3_2" path="M 876 143 H 898 Q 908 143 908 153 V 429 Q 908 439 918 439 H 940" begin="clock.begin+29.80s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" begin="pk3_2.begin" dur="0.9s" fill="freeze"/></circle>
+<rect x="937" y="405" width="242" height="68" rx="13" fill="none" stroke="#34d399" stroke-width="2" style="animation:sh3_3 34000ms linear infinite;opacity:0"/>
+<circle cx="1162" cy="422" r="9" fill="#34d399" style="animation:sn3_3 34000ms linear infinite;opacity:0"/><text class="t" x="1162" y="426" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0e17" style="animation:snt3_3 34000ms linear infinite;opacity:0">4</text>
+<text class="t" x="40" y="664" font-size="15" fill="#e2e8f0" style="animation:sc3_3 34000ms linear infinite;opacity:0">The pull request is reviewed on GitHub against the board it changes.</text>
+</svg>

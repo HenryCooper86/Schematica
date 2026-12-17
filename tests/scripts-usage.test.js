@@ -15,6 +15,7 @@ const SCRIPTS = [
   'scripts/benchmark.mjs',
   'scripts/check-source.mjs',
   'scripts/vendor-document-readers.mjs',
+  'scripts/docs-animations.mjs',
 ];
 const WATCHED = ['index.html', 'guide.html', 'welcome.html', 'vendor/pdfjs/SOURCE.json', 'vendor/mammoth/SOURCE.json'];
 
