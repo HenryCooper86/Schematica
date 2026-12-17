@@ -15,6 +15,11 @@ needed.
 
 **[Open Schematica](https://schematica.bionicloud.net/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
 
+![The overview page: a live board draws the hardware example and runs its check, the network and Log4Shell boards play their stories, then a scenario lights its path through the map of how Schematica fits together.](docs/images/overview.gif)
+
+*The [overview](https://schematica.bionicloud.net/) draws three of the editor's examples live, with its own
+renderer and checks, then maps how the parts fit together.*
+
 | Pins for the firmware | An incident, replayed |
 | --- | --- |
 | ![The pin map of a controller: each signal, what it goes to and its pin](docs/images/pin-map.webp) | ![The Robot Fleet incident board with its attack path marked](css/welcome/incident.jpg) |
