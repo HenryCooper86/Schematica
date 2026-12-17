@@ -15,10 +15,10 @@ needed.
 
 **[Open Schematica](https://schematica.bionicloud.net/)** · **[Getting started](docs/getting-started.md)** · **[User guide](docs/user-guide.md)**
 
-![The overview page: a live board draws the hardware example and runs its check, the network and Log4Shell boards play their stories, then a scenario lights its path through the map of how Schematica fits together.](docs/images/overview.gif)
+![The overview page: a cable is plugged between a 5 V controller and a 3.3 V sensor and the check says they do not fit, another sensor does, then the Log4Shell board is followed step by step and the wall of parts is searched.](docs/images/overview.gif)
 
-*The [overview](https://schematica.bionicloud.net/) draws three of the editor's examples live, with its own
-renderer and checks, then maps how the parts fit together.*
+*The [overview](https://schematica.bionicloud.net/) lets you plug real parts together and answers with the editor's
+own check, then follows Log4Shell across its board as you scroll.*
 
 | Pins for the firmware | An incident, replayed |
 | --- | --- |
