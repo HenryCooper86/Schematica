@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- The assistant offers Claude Opus 5.6, the new default, and Claude Sonnet 5.6.
+- The tour of the map on the overview has a Pause button, and stops by itself when you
+  read or tab through it.
+
+### Fixed
+
+- **Pull-request review.** A changed file that GitHub did not list, or whose old version
+  could not be read, no longer lets the check pass quietly. A renamed net is no longer
+  reported as a removed and an added connection, and a comment left by an earlier push is
+  brought up to date when no board changes any more.
+- **KiCad import.** Two buses with the same short name between the same parts are both
+  kept after a reload. Chip selects no longer split a shared SPI bus. Parts whose value
+  says DNP join nothing. Rails named VCC5V, P3V3 or +3.3VA are read. A boost converter
+  feeds the rail behind its diode. Importing again remembers a part you had drawn against
+  the suggestion.
+- Grouping parts into a subsystem keeps the incident replay. RDK software and the board it
+  runs on are grouped together or not at all.
+- A share link pasted into an open editor loads.
+- Boards with a Chinese title no longer all download as "_".
+- Voltages such as +5V, 5V0/2A and 3V3-3V6 are read by the power checks.
+- A header on a serial line is a note, no longer a warning.
+- Wire labels keep off the power tags, and notes in five examples off the captions.
+- ESP32-C61 and ESP32-S31 are no longer given the pins of the C6 and S3.
+- The overview opens examples in the language on show, also in a new tab.
+- Presenting a story with the keyboard keeps the focus where you are, and puts it back
+  when you leave.
+- A CVE lookup that stalls half way times out, and the MCP server answers a ping while a
+  slow call runs.
+
 ## 1.0.1 (2026-12-15)
 
 ### Fixed
