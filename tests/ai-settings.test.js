@@ -9,7 +9,7 @@ function fakeStorage() {
 
 test('defaults come from the provider table and merge with what is stored', () => {
   const s = createSettings(fakeStorage());
-  assert.deepEqual(s.get(), { provider: 'anthropic', model: 'claude-opus-5-5', baseUrl: 'https://api.anthropic.com', effort: 'medium', remember: false, tools: null, connected: false });
+  assert.deepEqual(s.get(), { provider: 'anthropic', model: 'claude-opus-5-6', baseUrl: 'https://api.anthropic.com', effort: 'medium', remember: false, tools: null, connected: false });
   s.set({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5-5' });
   assert.equal(s.get().baseUrl, PROVIDERS.openrouter.baseUrl, 'base url follows the provider until set');
   s.set({ baseUrl: 'http://box:11434' });
@@ -90,7 +90,7 @@ for (const [field, value] of [
 test('a browser with storage blocked still boots the assistant', () => {
   const s = createSettings(null);
   assert.equal(s.get().provider, 'anthropic');
-  assert.equal(s.get().model, 'claude-opus-5-5');
+  assert.equal(s.get().model, 'claude-opus-5-6');
   s.setKey('k', true);
   assert.equal(s.getKey(), 'k', 'the key lives in memory for the session');
   s.set({ effort: 'high' });
@@ -99,8 +99,13 @@ test('a browser with storage blocked still boots the assistant', () => {
   assert.equal(s.configured(), false);
 });
 
+test('every suggested Claude model has a price', () => {
+  for (const model of PROVIDERS.anthropic.models) assert.ok(estimateCost(model, { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }) > 0, model);
+  assert.ok(PROVIDERS.anthropic.models.includes(PROVIDERS.anthropic.model));
+});
+
 test('cost estimates use the price table per million tokens', () => {
-  const cost = estimateCost('claude-opus-5-5', { input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0 });
+  const cost = estimateCost('claude-opus-5-6', { input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0 });
   assert.equal(cost, 4 + 2 + 0.4);
   assert.equal(estimateCost('claude-opus-5', { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 }), 5, 'a saved earlier model keeps its price');
   assert.equal(estimateCost('mystery-model', { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }), null);

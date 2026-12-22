@@ -34,9 +34,9 @@ export const BACKEND_HELP = {
 
 export const PROVIDERS = {
   anthropic: {
-    name: 'Anthropic (Claude)', adapter: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-opus-5-5', needsKey: true,
-    models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
-    help: 'Keys come from console.anthropic.com. The Base URL is https://api.anthropic.com (a trailing /v1 is accepted). Claude Opus 5.5 is the default; Sonnet 5.5 is cheaper and Haiku 5.5 is the cheapest.',
+    name: 'Anthropic (Claude)', adapter: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-opus-5-6', needsKey: true,
+    models: ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'],
+    help: 'Keys come from console.anthropic.com. The Base URL is https://api.anthropic.com (a trailing /v1 is accepted). Claude Opus 5.6 is the default; Sonnet 5.6 is cheaper and Haiku 5.5 is the cheapest. Opus 5.6 needs 30-day data retention: with zero data retention, enter claude-opus-5-5.',
   },
   openai: {
     name: 'OpenAI-compatible', adapter: 'openai', baseUrl: 'https://api.openai.com/v1', model: '', needsKey: true,
@@ -157,6 +157,8 @@ export const keyStorageKey = (provider) => `schematica.ai.key.${provider}`;
 // The earlier models stay listed for a browser whose saved settings name one.
 // Haiku 5.5 costs five times this once a prompt passes 100K tokens.
 const PRICES = {
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },

@@ -69,6 +69,13 @@ test('empty text never reaches the wire: no blank system block, no blank assista
   assert.equal(rawed.messages.length, 2, 'an assistant turn left with no blocks is dropped');
 });
 
+test('a reply that never matched a strict tool schema is discarded with an error', () => {
+  const acc = createAnthropicAccumulator(() => {});
+  acc.push({ event: 'content_block_start', data: { index: 0, content_block: { type: 'tool_use', id: 'c1', name: 'read_url', input: {} } } });
+  acc.push({ event: 'message_delta', data: { delta: { stop_reason: 'schema_enforcement_failed' } } });
+  assert.throws(() => acc.result(), /could not finish a valid reply/);
+});
+
 test('the accumulator assembles text, tool input json, usage, and the stop reason', () => {
   const chunks = [];
   const acc = createAnthropicAccumulator((t) => chunks.push(t));

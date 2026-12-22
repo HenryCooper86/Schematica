@@ -125,6 +125,9 @@ export function createAnthropicAccumulator(onText) {
     },
     result() {
       if (failure) throw failure;
+      // Output that never matched a strict tool's schema must be discarded,
+      // calls included; the same request can succeed when sent again.
+      if (stopReason === 'schema_enforcement_failed') throw new ProviderError(tr('The model could not finish a valid reply. Try again.'), { code: 'request' });
       if (!stopReason) throw new ProviderError(tr('The response stream ended before the reply completed. Try again.'), { code: 'network' });
       // Arguments that do not parse are the model's mistake, not a broken
       // stream: the call is surfaced with input null and an inputError so the
