@@ -20,6 +20,14 @@ function fromBase64Url(s) {
 // the message, which is translated.
 const shareError = (code, message) => Object.assign(new Error(message), { code });
 
+// The editor page of a site, for a link that carries a board. A site served
+// from a folder may be written with or without its last slash.
+export function editorPage(site) {
+  const base = new URL(site);
+  if (!/(\/|\.html?)$/.test(base.pathname)) base.pathname += '/';
+  return new URL('index.html', base);
+}
+
 export async function encodeShare(doc) {
   const input = new TextEncoder().encode(JSON.stringify(doc));
   if (input.byteLength > MAX_SHARE_BYTES) throw shareError('too-large', tooLargeMessage());

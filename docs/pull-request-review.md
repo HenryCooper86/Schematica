@@ -53,8 +53,13 @@ the rules to stay the same until you change them.
 - A finding that got worse, such as a warning that is now an error, counts as new. One
   on a subset of the items it had before does not.
 - A board that cannot be read always fails the check, and so do changed boards past the
-  hundredth, which are not reviewed. When only the **old** version is unreadable the
+  hundredth, which are not reviewed, and files past the number GitHub lists for one pull
+  request, which cannot be looked at. When only the **old** version is unreadable the
   change is repairing it: the board is reviewed as if it were new.
+
+- A board with records that had to be repaired or dropped while it was read fails the
+  check unless `fail-on` is `never`. The report lists them.
+- When a later push takes the board changes back, the comment is updated to say so.
 
 The checks compare what a board declares. They do not simulate a circuit.
 

@@ -7,7 +7,7 @@ import { checkDoc } from '../src/drc.js';
 import { compareBoards } from '../src/compare.js';
 import { validationCoverage } from '../src/validation-coverage.js';
 import { buildExportSVG } from '../src/export.js';
-import { encodeShare } from '../src/share.js';
+import { editorPage, encodeShare } from '../src/share.js';
 import { newDoc } from '../src/state.js';
 import { BUSES } from '../src/buses.js';
 import { readKiCadNetlist } from '../src/kicad-netlist.js';
@@ -18,7 +18,7 @@ export const isNetlist = (path) => /\.(net|xml)$/i.test(path);
 // Other programs write .net files too, so one with no trace of a KiCad export
 // is passed over instead of reported as broken.
 export function readDesign(path, text) {
-  if (!isNetlist(path)) { const { doc, warnings } = deserialize(text.replace(/^\uFEFF/, '')); return { doc, warnings }; }
+  if (!isNetlist(path)) { const { doc, warnings } = deserialize(text); return { doc, warnings }; }
   if (!/(\(export\b|<export\b)/.test(text.slice(0, 20000))) return null;
   return { doc: proposeArchitecture(readKiCadNetlist(text)).doc, warnings: [] };
 }
@@ -54,18 +54,30 @@ function beyond(list, other) {
 const unplaced = (doc) => ({ ...doc, nodes: doc.nodes.map(({ x, y, w, h, ...n }) => (n.part?.ports
   ? { ...n, part: { ...n.part, ports: n.part.ports.map(({ side, ...p }) => p).sort((a, b) => (a.id < b.id ? -1 : 1)) } } : n)) });
 
+// A wire of an imported board is named after a net, so a renamed net would make
+// an old connection, and every finding on it, look new. One between the same
+// parts on the same bus keeps the name it had.
+function sameWires(doc, old) {
+  const key = (w) => JSON.stringify([w.bus, ...[w.from.node, w.to.node].sort()]);
+  const had = new Set(old.wires.map((w) => w.id)), has = new Set(doc.wires.map((w) => w.id)), gone = new Map();
+  for (const w of old.wires) if (!has.has(w.id)) gone.set(key(w), [...(gone.get(key(w)) ?? []), w.id]);
+  return { ...doc, wires: doc.wires.map((w) => (had.has(w.id) ? w : { ...w, id: gone.get(key(w))?.shift() ?? w.id })) };
+}
+
 // `from` is the old version's path, when the file was renamed. An old version
-// that cannot be read is no fault of this change: the board then counts as new.
+// that cannot be read (undefined when it was not even fetched) is no fault of
+// this change: the board then counts as new.
 export function reviewDesign(path, beforeText, afterText, from = path) {
-  let before = null, lost = false;
-  if (beforeText !== null) try { before = readDesign(from, beforeText); } catch { lost = true; }
+  let before = null, lost = beforeText === undefined;
+  if (!lost && beforeText !== null) try { before = readDesign(from, beforeText); } catch { lost = true; }
   const after = afterText === null ? null : readDesign(path, afterText);
   if (afterText !== null && !after && (before || lost)) throw new Error('It was a KiCad netlist and no longer is one.');
   if (!before && !after && !lost) return null;
   if (!after && !before) return { path, before: null, after: null, title: '', lost, warnings: [], fresh: [], settled: [], changes: [], coverage: {} };
-  const a = before?.doc ?? newDoc(after.doc.title), b = after?.doc ?? newDoc(before.doc.title);
+  const imported = isNetlist(path) || isNetlist(from);
+  const a = before?.doc ?? newDoc(after.doc.title), b = after ? (imported && before ? sameWires(after.doc, a) : after.doc) : newDoc(before.doc.title);
   const { fresh, settled } = after ? comparedFindings(before ? checkDoc(a) : [], checkDoc(b)) : { fresh: [], settled: [] };
-  const { changes } = isNetlist(path) || isNetlist(from) ? compareBoards(unplaced(a), unplaced(b)) : compareBoards(a, b);
+  const { changes } = imported ? compareBoards(unplaced(a), unplaced(b)) : compareBoards(a, b);
   return { path, lost, before: before && a, after: after && b, title: (after ?? before).doc.title, warnings: beyond(after?.warnings ?? [], before?.warnings ?? []),
     fresh, settled, changes, coverage: { before: before && validationCoverage(a), after: after && validationCoverage(b) } };
 }
@@ -125,7 +137,7 @@ const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const MAX_LINK = 8000;
 async function openLink(doc, site) {
   if (!doc || !site) return null;
-  const link = new URL('index.html', site);
+  const link = editorPage(site);
   link.hash = await encodeShare(doc);
   return link.href.length > MAX_LINK ? null : link.href;
 }
@@ -160,8 +172,8 @@ export async function designMarkdown(design, { pictures = {}, site = '' } = {}) 
   return out.join('\n\n');
 }
 
-export function headline(designs, failed, skipped = 0) {
-  const fresh = designs.flatMap((d) => d.fresh), n = (level) => fresh.filter((f) => f.level === level).length;
-  const bad = [n('error') && count(n('error'), 'new error'), n('warning') && count(n('warning'), 'new warning'), failed.length && `${count(failed.length, 'board')} could not be read`, skipped && `${count(skipped, 'board')} not reviewed`].filter(Boolean);
+export function headline(designs, failed, skipped = 0, unlisted = 0) {
+  const fresh = designs.flatMap((d) => d.fresh), n = (level) => fresh.filter((f) => f.level === level).length, repaired = designs.filter((d) => d.warnings.length).length;
+  const bad = [n('error') && count(n('error'), 'new error'), n('warning') && count(n('warning'), 'new warning'), failed.length && `${count(failed.length, 'board')} could not be read`, skipped && `${count(skipped, 'board')} not reviewed`, unlisted && `${count(unlisted, 'changed file')} not looked at`, repaired && `${count(repaired, 'board')} repaired while read`].filter(Boolean);
   return `${bad.length ? bad.join(', ') : 'no new problems'} in ${count(designs.length + failed.length + skipped, 'changed board')}`;
 }

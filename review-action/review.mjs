@@ -34,17 +34,19 @@ export async function reviewAll(source) {
   const designs = [], failed = [];
   for (const file of files.slice(0, MAX_BOARDS)) {
     try {
-      const before = file.status === 'added' ? null : await source.before(file.from ?? file.path), after = file.status === 'removed' ? null : await source.after(file.path);
+      // An old version too large to read is one that cannot be read; the new
+      // one is still reviewed. Any other failure is not the file's fault.
+      const before = file.status === 'added' ? null : await source.before(file.from ?? file.path).catch((error) => { if (error.code !== 'too-large') throw error; }), after = file.status === 'removed' ? null : await source.after(file.path);
       const design = reviewDesign(file.path, before, after, file.from ?? file.path);
       if (design) designs.push(design);
     } catch (error) { failed.push({ path: file.path, message: error.message }); }
   }
-  return { designs, failed, skipped: Math.max(0, files.length - MAX_BOARDS) };
+  return { designs, failed, skipped: Math.max(0, files.length - MAX_BOARDS), unlisted: source.unlisted?.() ?? 0 };
 }
 
 // `place` stores one picture and returns where it can be seen.
-export async function report({ designs, failed, skipped }, { site = '', place = null, max = Infinity } = {}) {
-  const parts = [`### Schematica: ${headline(designs, failed, skipped)}`];
+export async function report({ designs, failed, skipped, unlisted = 0 }, { site = '', place = null, max = Infinity } = {}) {
+  const parts = [`### Schematica: ${headline(designs, failed, skipped, unlisted)}`];
   for (const [i, design] of designs.entries()) {
     const pictures = {};
     if (place && design.after) {
@@ -55,16 +57,21 @@ export async function report({ designs, failed, skipped }, { site = '', place = 
   }
   for (const f of failed) parts.push(`#### ${plain(f.path, 300)}\n\n**This file could not be read:** ${plain(f.message, 400)}`);
   if (skipped) parts.push(`**${skipped} more changed boards were not reviewed:** the limit is ${MAX_BOARDS} in one pull request. The check fails because of it.`);
+  if (unlisted) parts.push(`**${unlisted} more changed files were not looked at:** GitHub does not list more of them for one pull request. The check fails because a board may be among them.`);
   parts.push('<sub>The checks compare what the board declares. They do not simulate a circuit.</sub>');
   let text = parts.join('\n\n');
   // The links are the longest part and the first to go.
-  if (text.length > max && site) return report({ designs, failed, skipped }, { place, max });
+  if (text.length > max && site) return report({ designs, failed, skipped, unlisted }, { place, max });
   for (let n = parts.length - 2; text.length > max && n > 0; n--) { parts[n] = `${parts[n].split('\n')[0]}\n\n${max > MAX_COMMENT ? 'Left out to fit.' : 'Left out to fit: see the job summary.'}`; text = parts.join('\n\n'); }
+  // Long paths can fill the space on their own.
+  for (let left = 1; text.length > max && parts.length > 2; left++) { parts.pop(); text = [...parts, `${left} more sections did not fit.`].join('\n\n'); }
   return text;
 }
 
-export function outcome({ designs, failed, skipped = 0 }, failOn) {
-  if (failed.length || skipped) return 2;
+const nothing = (r) => !r.designs.length && !r.failed.length && !r.skipped && !r.unlisted;
+
+export function outcome({ designs, failed, skipped = 0, unlisted = 0 }, failOn) {
+  if (failed.length || skipped || unlisted) return 2;
   const levels = { error: ['error'], warning: ['error', 'warning'], never: [] }[failOn];
   return designs.some((d) => d.fresh.some((f) => levels.includes(f.level)) || (failOn !== 'never' && d.warnings.length)) ? 1 : 0;
 }
@@ -108,7 +115,7 @@ export function createApi({ token, api = 'https://api.github.com', fetch = globa
 const pathInUrl = (path) => path.split('/').map(encodeURIComponent).join('/');
 
 export function pullSource(call, repo, pull) {
-  let from, head = pull.head.sha;
+  let from, head = pull.head.sha, unlisted = 0;
   const read = (ref, path) => call('GET', `/repos/${repo}/contents/${pathInUrl(path)}?ref=${ref}`, null, 'application/vnd.github.raw+json');
   return {
     async changed() {
@@ -123,8 +130,10 @@ export function pullSource(call, repo, pull) {
         out.push(...files.map((f) => ({ status: f.status === 'copied' ? 'added' : f.status, path: f.filename, ...(f.status === 'renamed' ? { from: f.previous_filename } : {}) })));
         if (files.length < 100) break;
       }
+      unlisted = Math.max(0, (now.changed_files ?? 0) - out.length);
       return out;
     },
+    unlisted: () => unlisted,
     before: (path) => read(from, path),
     after: (path) => read(head, path),
   };
@@ -153,7 +162,8 @@ export async function storePictures(call, repo, branch, folder, files) {
 }
 
 // One comment per pull request, written again on every push.
-export async function putComment(call, repo, number, text) {
+// With `only: 'update'` nothing is written where there is no comment yet.
+export async function putComment(call, repo, number, text, { only = '' } = {}) {
   const body = `${MARKER}\n${text}`;
   // Only a personal token can ask who it is; the workflow's own is a bot.
   const me = (await call('GET', '/user').catch(() => null))?.login;
@@ -163,7 +173,7 @@ export async function putComment(call, repo, number, text) {
     if (mine) return call('PATCH', `/repos/${repo}/issues/comments/${mine.id}`, { body });
     if (comments.length < 100) break;
   }
-  return call('POST', `/repos/${repo}/issues/${number}/comments`, { body });
+  return only === 'update' ? null : call('POST', `/repos/${repo}/issues/${number}/comments`, { body });
 }
 
 export async function runAction(env, { call = null, log = console.log } = {}) {
@@ -175,7 +185,14 @@ export async function runAction(env, { call = null, log = console.log } = {}) {
   if (branch === event.repository?.default_branch || branch === pull.base.ref || branch === pull.head.ref) throw new Error('pictures-branch must be a branch of its own.');
   call ??= createApi({ token: input('token'), api: env.GITHUB_API_URL });
   const result = await reviewAll(pullSource(call, repo, pull));
-  if (!result.designs.length && !result.failed.length) { log('No board changed in this pull request.'); return 0; }
+  if (nothing(result)) {
+    log('No board changed in this pull request.');
+    // An earlier push may have changed one, and its report still stands there.
+    if (input('comment', 'true') === 'true') {
+      try { await putComment(call, repo, pull.number, '### Schematica: no board changes in this pull request now', { only: 'update' }); } catch (error) { log(`::warning::An earlier comment could not be updated (${error.message}).`); }
+    }
+    return 0;
+  }
   const site = input('editor-url') === 'none' ? '' : input('editor-url', 'https://schematica.bionicloud.net/');
   // Drawn first, then stored together, then linked by the commit they are in.
   const folder = `pull-${pull.number}`, drawn = [];
@@ -192,7 +209,7 @@ export async function runAction(env, { call = null, log = console.log } = {}) {
   if (input('comment', 'true') === 'true') {
     try { await putComment(call, repo, pull.number, text); } catch (error) { log(`::warning::The comment was not written (${error.message}); the report is in the job summary. The workflow needs "pull-requests: write"; a pull request from a fork never has it.`); }
   }
-  log(`Schematica: ${headline(result.designs, result.failed, result.skipped)}`);
+  log(`Schematica: ${headline(result.designs, result.failed, result.skipped, result.unlisted)}`);
   return outcome(result, failOn);
 }
 
@@ -206,7 +223,7 @@ async function main(argv) {
   }
   if (!['error', 'warning', 'never'].includes(options['fail-on'])) { console.error(USAGE); return 2; }
   const result = await reviewAll(gitSource(options));
-  if (!result.designs.length && !result.failed.length) { console.log('No board changed.'); return 0; }
+  if (nothing(result)) { console.log('No board changed.'); return 0; }
   if (options.out) await mkdir(options.out, { recursive: true });
   const place = options.out ? async (name, svg) => { await writeFile(join(options.out, name), svg); return name; } : null;
   const text = await report(result, { site: options.site, place });

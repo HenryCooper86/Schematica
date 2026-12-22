@@ -93,7 +93,7 @@ test('in a git repository it compares with the branch point and sets the exit co
 });
 
 // Enough of GitHub to run the action against: two commits, one branch, comments.
-function fakeGitHub({ files, versions, denied = () => false, comments = [], login = '' }) {
+function fakeGitHub({ files, versions, denied = () => false, comments = [], login = '', total = files.length }) {
   const calls = [], refs = new Map();
   const fetch = async (url, { method, body }) => {
     const path = decodeURIComponent(new URL(url).pathname).replace('/repos/o/r', ''), query = new URL(url).searchParams, sent = body ? JSON.parse(body) : null;
@@ -101,7 +101,7 @@ function fakeGitHub({ files, versions, denied = () => false, comments = [], logi
     const answer = (value, status = 200) => new Response(value === null ? null : typeof value === 'string' ? value : JSON.stringify(value), { status });
     if (denied(method, path)) return answer({}, 403);
     if (path.startsWith('/compare/')) return answer({ merge_base_commit: { sha: 'base1' } });
-    if (path === '/pulls/7') return answer({ base: { sha: 'b' }, head: { sha: 'head1' } });
+    if (path === '/pulls/7') return answer({ base: { sha: 'b' }, head: { sha: 'head1' }, changed_files: total });
     if (path === '/user') return login ? answer({ login }) : answer({}, 403);
     if (path === '/pulls/7/files') return answer(query.get('page') === '1' ? files : []);
     if (path.startsWith('/contents/')) { const text = versions[query.get('ref')]?.[path.slice(10)]; return text === undefined ? answer({}, 404) : answer(text); }
@@ -244,4 +244,59 @@ test('a connection that fails its check still counts as one that can be checked'
   const text = await report(await reviewAll({ changed: async () => [{ status: 'modified', path: 'a.schematica.json' }], before: async () => study('repaired-reference'), after: async () => study('seeded-review') }));
   assert.match(text, /3 new errors/);
   assert.match(text, /4 of 4 connections can be checked\./);
+});
+
+test('boards that could not be looked at never pass, whatever hides them', async (t) => {
+  const page = (n, name) => Array.from({ length: n }, (_, i) => ({ status: 'added', filename: name(i) }));
+  // More files than GitHub lists for one pull request.
+  const hub = fakeGitHub({ files: page(3, (i) => `src/${i}.c`), versions: {}, total: 5 }), log = [];
+  assert.equal(await runAction(actionEnv(t), { call: hub.call, log: (m) => log.push(m) }), 2);
+  assert.match(hub.comments[0].body, /2 changed files not looked at/);
+  // A hundred files of another program that share KiCad's extension.
+  const spice = Array.from({ length: 100 }, (_, i) => ({ status: 'added', path: `${i}.net` }));
+  const result = await reviewAll({ changed: async () => [...spice, { status: 'added', path: 'z.schematica.json' }], after: async (p) => (p.endsWith('.net') ? '* spice' : '{') });
+  assert.equal(outcome(result, 'never'), 2);
+});
+
+test('the report of an earlier push is brought up to date when no board is changed any more', async (t) => {
+  const hub = fakeGitHub({ files: [{ status: 'modified', filename: 'src/main.c' }], versions: {}, comments: [{ id: 1, body: `${MARKER}\nold report`, user: { type: 'Bot' } }] });
+  assert.equal(await runAction(actionEnv(t), { call: hub.call, log() {} }), 0);
+  assert.match(hub.comments[0].body, /no board changes in this pull request now/);
+  const quiet = fakeGitHub({ files: [{ status: 'modified', filename: 'src/main.c' }], versions: {} });
+  await runAction(actionEnv(t), { call: quiet.call, log() {} });
+  assert.equal(quiet.comments.length, 0, 'a pull request that never touched a board gets no comment');
+});
+
+test('an old version over the size limit counts as unreadable, and any other failure still fails', async () => {
+  const source = (error) => ({ changed: async () => [{ status: 'modified', path: 'a.schematica.json' }], before: async () => { throw error; }, after: async () => loaded(50) });
+  const large = await reviewAll(source(Object.assign(new Error('big'), { code: 'too-large' })));
+  assert.equal(large.failed.length, 0);
+  assert.equal(large.designs[0].lost, true);
+  assert.equal((await reviewAll(source(new Error('GitHub answered 500')))).failed.length, 1);
+});
+
+test('renaming a net does not make an old finding new', () => {
+  const text = readFileSync(new URL('./fixtures/kicad/mixed-voltage.xml', import.meta.url), 'utf8');
+  const renamed = text.replaceAll('"/CS"', '"/FLASH_CS"').replaceAll('"CS"', '"FLASH_CS"');
+  assert.notEqual(renamed, text);
+  const design = reviewDesign('a.xml', text, renamed), loud = (list) => list.filter((f) => f.level !== 'info');
+  assert.deepEqual(loud(design.fresh), []);
+  assert.deepEqual(loud(design.settled), []);
+  assert.ok(!design.changes.some((c) => c.collection === 'wires' && ['added', 'removed'].includes(c.type)));
+});
+
+test('the headline says when a board was repaired, and an editor in a folder needs no last slash', async () => {
+  const odd = JSON.parse(loaded(50)); odd.zones = [{ id: 'z' }];
+  const design = reviewDesign('a.schematica.json', loaded(50), JSON.stringify(odd));
+  assert.ok(design.warnings.length);
+  const text = await report({ designs: [design], failed: [], skipped: 0 }, { site: 'https://me.example/schematica' });
+  assert.match(text, /1 board repaired while read/);
+  assert.match(text, /https:\/\/me\.example\/schematica\/index\.html#/);
+});
+
+test('long paths alone cannot push the comment past its limit', async () => {
+  const failed = Array.from({ length: 100 }, (_, i) => ({ path: `${'_'.repeat(280)}${i}.schematica.json`, message: 'x' }));
+  const text = await report({ designs: [], failed, skipped: 0 }, { max: 60000 });
+  assert.ok(text.length <= 60100, String(text.length));
+  assert.match(text, /more sections did not fit/);
 });

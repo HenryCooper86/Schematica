@@ -7,7 +7,7 @@ import { fetchCveRecord } from '../src/cve-explainer.js';
 import { serializeFile, deserialize } from '../src/serialize.js';
 import { newDoc } from '../src/state.js';
 import { buildExportSVG } from '../src/export.js';
-import { encodeShare } from '../src/share.js';
+import { editorPage, encodeShare } from '../src/share.js';
 import { checkDoc } from '../src/drc.js';
 import { validationCoverage, coverageSummary } from '../src/validation-coverage.js';
 import { readKiCadNetlist } from '../src/kicad-netlist.js';
@@ -107,9 +107,7 @@ export function createSession({ files, site = DEFAULT_SITE, fetchCve = (id, opti
       return ok(`Wrote ${file.name}.`);
     },
     async share_link() {
-      const base = new URL(site);
-      if (!/(\/|\.html?)$/.test(base.pathname)) base.pathname += '/';
-      const link = new URL('index.html', base);
+      const link = editorPage(site);
       link.hash = await encodeShare(doc);
       if (link.href.length > MAX_LINK) return err('This board is too large for a link. Save it and open the file in the editor instead.');
       return ok(link.href);
