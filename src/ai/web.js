@@ -33,8 +33,10 @@ function extractPage(html, url, documentImpl = globalThis.document) {
   }
   return {title,text:trimText(chunks.join('')),links};
 }
+// Chinese text runs straight on after an address, so full-width punctuation
+// ends one as a space does.
 export function urlsInMessage(text) {
-  return [...new Set((String(text).match(/https?:\/\/[^\s<>"`]+/gi)||[]).map(url=>url.replace(/[.,;!?:]+$/g,'').replace(/\)+$/g,match=>match.length > (url.match(/\(/g)||[]).length ? match.slice(0,(url.match(/\(/g)||[]).length) : match)))];
+  return [...new Set((String(text).match(/https?:\/\/[^\s<>"`，。；：！？、（）【】《》「」『』“”‘’…]+/gi)||[]).map(url=>url.replace(/[.,;!?:]+$/g,'').replace(/\)+$/g,match=>match.length > (url.match(/\(/g)||[]).length ? match.slice(0,(url.match(/\(/g)||[]).length) : match)))];
 }
 async function pdfText(content,signal) {
   const bytes=Uint8Array.from(atob(content),c=>c.charCodeAt(0));

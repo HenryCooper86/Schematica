@@ -83,6 +83,8 @@ export function serve({ input, output, session }) {
     let message;
     try { message = JSON.parse(line); } catch { send(failure(null, -32700, 'Parse error')); return; }
     if (message?.method === 'notifications/cancelled') { void handle(message); return; }
+    // A client asks whether the server is alive while a slow call runs.
+    if (message?.method === 'ping') { const pong = handle(message).then(send); queue = queue.then(() => pong); return; }
     handle.accept(message);
     queue = queue.then(() => handle(message)).then(send, (error) => send(failure(message?.id, -32603, error?.message || 'Internal error')));
   });

@@ -253,3 +253,27 @@ test('--help prints usage and a bad folder is refused', async () => {
   assert.match(help.out, /Usage: node mcp\/server\.mjs/);
   assert.equal((await run(['--root', '/no/such/folder'])).code, 1);
 });
+
+test('a ping is answered while a slow call runs', { timeout: 5000 }, async (t) => {
+  const { PassThrough } = await import('node:stream'), { serve } = await import('../mcp/server.mjs');
+  const { root } = folder(t), input = new PassThrough(), output = new PassThrough();
+  let finish, asked;
+  const called = new Promise((r) => { asked = r; });
+  const session = createSession({ files: createBoardFiles(root), fetchCve: () => new Promise((_, reject) => { finish = () => reject(new Error('gave up')); asked(); }) });
+  const ended = serve({ input, output, session }), replies = createInterface({ input: output })[Symbol.asyncIterator]();
+  input.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cve_explainer', arguments: { cve: 'CVE-2021-44228' } } })}\n`);
+  input.write(`${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' })}\n`);
+  assert.equal(JSON.parse((await replies.next()).value).id, 2);
+  await called;
+  finish(); input.end();
+  assert.equal(JSON.parse((await replies.next()).value).id, 1);
+  await ended;
+});
+
+test('a board saved with a byte order mark opens', async (t) => {
+  const { root } = folder(t), session = createSession({ files: createBoardFiles(root) });
+  writeFileSync(join(root, 'bom.schematica.json'), '\uFEFF{"title":"Marked","nodes":[],"wires":[]}');
+  const opened = await session.call('open_board', { path: 'bom.schematica.json' });
+  assert.equal(opened.isError, false, opened.text);
+  assert.equal(session.doc().title, 'Marked');
+});

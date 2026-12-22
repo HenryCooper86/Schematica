@@ -39,6 +39,7 @@ test('long extracted text is marked partial and PDFs use the parser with cancell
 });
 test('message URL extraction and source links keep HTML inert',()=>{
   assert.deepEqual(urlsInMessage('Read [spec](https://example.com/a(b)) and https://example.com/a(b).'),['https://example.com/a(b)']);
+  assert.deepEqual(urlsInMessage('请阅读https://example.com/a，然后看（https://example.com/b）。'),['https://example.com/a','https://example.com/b'],'full-width punctuation ends an address');
   const html=linkedText('<img onerror=x> Source: https://example.com/a?x=1&y=2. javascript:alert(1)');
   assert.match(html,/&lt;img/); assert.match(html,/href="https:\/\/example.com\/a\?x=1&amp;y=2"/);
   assert.ok(!html.includes('<img')); assert.ok(!linkedText('https://user:pass@example.com').includes('<a'));

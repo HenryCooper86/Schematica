@@ -9,5 +9,5 @@ import { tr } from './i18n.js';
 export const MAX_BOARD_BYTES = 16 * 1024 * 1024;
 
 export function assertBoardSize(bytes) {
-  if (bytes > MAX_BOARD_BYTES) throw new Error(tr('Board file exceeds 16 MiB.'));
+  if (bytes > MAX_BOARD_BYTES) throw Object.assign(new Error(tr('Board file exceeds 16 MiB.')), { code: 'too-large' });
 }

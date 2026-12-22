@@ -79,7 +79,8 @@ export function deserialize(text, { depth = 0 } = {}) {
   if (depth > 8) throw new Error(tr('Subsystem nesting exceeds eight levels.'));
   let raw;
   try {
-    raw = JSON.parse(text);
+    // Some editors save a file with a byte order mark, which JSON does not allow.
+    raw = JSON.parse(typeof text === 'string' ? text.replace(/^\uFEFF/, '') : text);
   } catch {
     throw new Error(tr('Not a valid Schematica file: could not parse JSON.'));
   }
