@@ -153,7 +153,7 @@ try {
   check('undo restores native pointer movement', await js(`document.querySelector('[data-id="${dragTarget.id}"].node').getAttribute('transform')===${JSON.stringify(dragTarget.transform)}`));
   // Settle the preceding drag/undo autosave before measuring read-only exploration.
   await js(`window.dispatchEvent(new Event('pagehide'));true`);
-  await runExploreChecks({ js, key, check, sleep });
+  await runExploreChecks({ js, key, check, sleep, waitFor });
   await load();
   await runEngineeringChecks({ js, key, check, sleep });
   await runEnhancementChecks({ js, check });
