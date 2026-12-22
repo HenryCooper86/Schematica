@@ -402,13 +402,13 @@ try {
   } else if (process.env.ADOPTION_E2E_ONLY) {
     await runAdoptionChecks({ js, key, check, sleep });
   } else if (process.env.EXPLORE_E2E_ONLY) {
-    await runExploreChecks({ js, key, check, sleep });
+    await runExploreChecks({ js, key, check, sleep, waitFor });
   } else if (process.env.DOCUMENT_E2E_ONLY) {
     await seedFake();
     await js(`document.getElementById('btn-assistant').click(); true`);
     await runDocumentChecks({ ROOT, origin, send, js, sleep, check, fakeSeen, seedFake, waitFor, screenshot: capturePng });
   } else {
-  await runExploreChecks({ js, key, check, sleep });
+  await runExploreChecks({ js, key, check, sleep, waitFor });
   // Ports hidden at rest, revealed by CSS on hover without a DOM rebuild.
   const rest = await js(`(() => { const p = document.querySelectorAll('#canvas .ports'); return { count: p.length, opacity: getComputedStyle(p[0]).opacity }; })()`);
   check('ports exist for every card and are hidden at rest', rest.count === 8 && rest.opacity === '0', JSON.stringify(rest));

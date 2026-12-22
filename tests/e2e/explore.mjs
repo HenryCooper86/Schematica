@@ -1,8 +1,14 @@
 // Exercise the reader controls against the weather-station seed, then restore
 // the initial camera and view so the existing editing smoke checks can follow.
-export async function runExploreChecks({ js, key, check, sleep }) {
+// Which of the things compared changed, short enough to read in a log.
+const changed = (before, after) => Object.keys(after).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]))
+  .map((k) => `${k}: ${JSON.stringify(before[k])?.slice(0, 200)} -> ${JSON.stringify(after[k])?.slice(0, 200)}`).join('; ');
+
+export async function runExploreChecks({ js, key, check, sleep, waitFor }) {
   const select = (id, value) => js(`(() => { const el = document.getElementById(${JSON.stringify(id)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   const fill = (value) => js(`(() => { const el = document.getElementById('board-search'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  // The board that was opened is saved a moment later; read it after that.
+  await waitFor(`localStorage.getItem('schematica.autosave') !== null`);
   const before = await js(`JSON.stringify({ saved: localStorage.getItem('schematica.autosave'), undo: document.getElementById('undo').disabled, geometry: [...document.querySelectorAll('#canvas .node')].map(n => [n.dataset.id, n.getAttribute('transform'), n.querySelector('.card')?.getAttribute('height')]) })`);
   await key('/', 'Slash', 191);
   check('slash opens board search with keyboard focus', await js(`!document.getElementById('explore-panel').hidden && document.activeElement.id === 'board-search'`));
@@ -48,5 +54,5 @@ export async function runExploreChecks({ js, key, check, sleep }) {
   await js(`document.getElementById('zoom-reset').click(); document.getElementById('canvas').focus(); true`);
   await sleep(350);
   const after = await js(`JSON.stringify({ saved: localStorage.getItem('schematica.autosave'), undo: document.getElementById('undo').disabled, geometry: [...document.querySelectorAll('#canvas .node')].map(n => [n.dataset.id, n.getAttribute('transform'), n.querySelector('.card')?.getAttribute('height')]) })`);
-  check('exploring does not edit the document, create undo steps, or change card geometry', before === after, before === after ? undefined : { before: JSON.parse(before), after: JSON.parse(after) });
+  check('exploring does not edit the document, create undo steps, or change card geometry', before === after, before === after ? undefined : changed(JSON.parse(before), JSON.parse(after)));
 }
