@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXAMPLES, EXAMPLE_GROUPS } from '../src/examples.js';
+import { EXAMPLES, EXAMPLE_GROUPS, localizedExample } from '../src/examples.js';
 import { diagramMarkup } from '../src/render.js';
 import { serialize, deserialize } from '../src/serialize.js';
 import { nodePart } from '../src/rdk/profiles.js';
 import { getPart } from '../src/palette.js';
-import { nodeRect } from '../src/geometry.js';
+import { nodeRect, noteHeight, NOTE_W, rectsIntersect, zoneLabelLayout } from '../src/geometry.js';
 import { checkDoc } from '../src/drc.js';
 import { parseCurrentMa, parseCapacityMah, powerSummary } from '../src/power.js';
 import { presetsFor } from '../src/presets.js';
@@ -55,6 +55,23 @@ test('every zone fully contains at least one node', () => {
       const inside = ex.doc.nodes.map(nodeRect).some((n) => n.x >= z.x && n.y >= z.y
         && n.x + n.w <= z.x + z.w && n.y + n.h <= z.y + z.h);
       assert.ok(inside, `${ex.id} zone "${z.label}" contains no node`);
+    }
+  }
+});
+
+test('no note covers a part or a zone caption, in either language', () => {
+  for (const ex of EXAMPLES) {
+    for (const lang of ['en', 'zh']) {
+      const { doc } = localizedExample(ex, lang);
+      for (const note of doc.notes) {
+        const rect = { x: note.x, y: note.y, w: NOTE_W, h: noteHeight(note.text) };
+        for (const node of doc.nodes) assert.ok(!rectsIntersect(rect, nodeRect(node)), `${ex.id} (${lang}): note ${note.id} covers ${node.label}`);
+        for (const zone of doc.zones.filter((z) => z.kind !== 'swimlane')) {
+          const pill = zoneLabelLayout(zone);
+          const caption = { x: zone.x + pill.x, y: zone.y + pill.y, w: pill.width, h: pill.height };
+          assert.ok(!rectsIntersect(rect, caption), `${ex.id} (${lang}): note ${note.id} covers the caption of ${zone.label}`);
+        }
+      }
     }
   }
 });

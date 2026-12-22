@@ -86,7 +86,7 @@ export const INCIDENT_EXAMPLES = [
         {"id":"z3","x":1400,"y":164,"w":843.5999999999999,"h":138,"label":"Plant floor","color":"#f59e0b"},
       ],
       notes: [
-        {"id":"t1","x":40,"y":40,"text":"Reconstructed from a log. Steps are what the log recorded, not independent proof of execution. IR-2026-09 (fictional teaching log)"},
+        {"id":"t1","x":40,"y":-72,"text":"Reconstructed from a log. Steps are what the log recorded, not independent proof of execution. IR-2026-09 (fictional teaching log)"},
       ],
       journey: [
         {"id":"j1","label":"Phase: Initial access","caption":"Initial access — 2 logged action(s).","view":{"cx":454.2,"cy":237,"zoom":1.5},"targets":{"nodes":["ws"],"wires":[]}},

@@ -41,7 +41,7 @@ export const RDK_EXAMPLES = [
         {"id":"zs","x":24,"y":792,"w":870,"h":150,"label":"Software on X5 · runtime not selected","color":"#a78bfa"},
       ],
       notes: [
-        {"id":"t1","x":40,"y":24,"text":"Design only: stereo uses both CSI connectors. Software flow is descriptive; no runtime selected."},
+        {"id":"t1","x":40,"y":-64,"text":"Design only: stereo uses both CSI connectors. Software flow is descriptive; no runtime selected."},
         {"id":"t2","x":40,"y":970,"text":"Power detail incomplete: sensor supplies and motor returns are not drawn. General checks retain these omissions."},
       ],
       journey: [
@@ -80,7 +80,7 @@ export const RDK_EXAMPLES = [
         {"id":"zs","x":24,"y":492,"w":870,"h":150,"label":"Software on X5 · runtime not selected","color":"#a78bfa"},
       ],
       notes: [
-        {"id":"t1","x":40,"y":24,"text":"Design only: stereo uses both CSI connectors. Software flow is descriptive; no runtime selected."},
+        {"id":"t1","x":40,"y":-64,"text":"Design only: stereo uses both CSI connectors. Software flow is descriptive; no runtime selected."},
         {"id":"t2","x":40,"y":680,"text":"Power detail incomplete: the battery return is not drawn. General checks retain this omission; hardware has not been tested."},
       ],
       journey: [
@@ -127,7 +127,7 @@ export const RDK_EXAMPLES = [
         {"id":"zs","x":24,"y":792,"w":650,"h":150,"label":"Software on X3 · runtime not selected","color":"#a78bfa"},
       ],
       notes: [
-        {"id":"t1","x":40,"y":24,"text":"Design only: one CSI connector, no CAN FD; a UART MCU drives the wheels. Camera compatibility is an open finding."},
+        {"id":"t1","x":40,"y":-96,"text":"Design only: one CSI connector, no CAN FD; a UART MCU drives the wheels. Camera compatibility is an open finding."},
         {"id":"t2","x":40,"y":970,"text":"Power detail incomplete: MCU, sensor and motor supplies are not drawn. General checks retain these omissions; hardware has not been tested."},
       ],
       journey: [
@@ -174,7 +174,7 @@ export const RDK_EXAMPLES = [
         {"id":"zs","x":24,"y":792,"w":870,"h":150,"label":"Software on S100 · runtime not selected","color":"#a78bfa"},
       ],
       notes: [
-        {"id":"t1","x":40,"y":24,"text":"Design only: no verified S100 connector map, so CSI, UART and Ethernet links stay open findings. Ribbon cameras need the camera expansion board."},
+        {"id":"t1","x":40,"y":-56,"text":"Design only: no verified S100 connector map, so CSI, UART and Ethernet links stay open findings. Ribbon cameras need the camera expansion board."},
         {"id":"t2","x":40,"y":400,"text":"Power detail incomplete: sensor supplies and returns are not drawn. The 4S pack sits inside the S100's documented 12-20V input window; hardware has not been tested."},
       ],
       journey: [

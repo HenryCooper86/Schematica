@@ -50,13 +50,11 @@ export function parseCapacityMah(text) {
 }
 
 // A voltage rail as written on a card, as [min, max] volts: "5V", "3.3 V",
-// "3V3", "12-20V", "9 to 36 V", "5V/5A", "12V DC". A unit is required (a bare
+// "+3V3", "12-20V", "9 to 36 V", "5V/5A", "12V DC". A unit is required (a bare
 // "5" is not a declared voltage); null means there is nothing to compare.
-const RAIL = /^(\d+(?:\.\d+)?)\s*(v)?(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*v)?(?:\s*[/,@]\s*\d+(?:\.\d+)?\s*[mk]?a)?(?:\s*dc)?$/;
+const RAIL = /^(\d+(?:\.\d+)?)\s*(v)?(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*v)?(?:(?:\s*[/,@]\s*|\s+)\d+(?:\.\d+)?\s*[mk]?a)?(?:\s*dc)?$/;
 export function parseVoltageRange(text) {
-  const s = String(text ?? '').trim().toLowerCase();
-  const short = /^(\d+)v(\d+)$/.exec(s);
-  if (short) { const v = Number(`${short[1]}.${short[2]}`); return [v, v]; }
+  const s = String(text ?? '').trim().toLowerCase().replace(/^\+\s*/, '').replace(/(^|[^\d.])(\d+)v(\d+)(?![\d.])/g, '$1$2.$3v');
   const m = RAIL.exec(s);
   if (!m || (!m[2] && m[3] === undefined)) return null;
   const a = Number(m[1]), b = Number(m[3] ?? m[1]);

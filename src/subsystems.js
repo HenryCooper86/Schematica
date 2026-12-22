@@ -72,6 +72,13 @@ export function groupSubsystem(store, ids, name, { depth: parentDepth = 0 } = {}
   const depth = n => n.subsystem ? 1 + Math.max(0, ...n.subsystem.doc.nodes.map(depth)) : 0;
   if (parentDepth + Math.max(...nodes.map(depth)) + 1 > 8) throw new Error(tr('Subsystem nesting is limited to eight levels'));
   const members = new Set(nodes.map(n => n.id));
+  // RDK software names its board by id, which reaches only parts on its own level.
+  for (const software of doc.nodes) {
+    if (software.kind !== 'rdksoftware') continue;
+    const board = doc.nodes.find(n => n.id === software.fields?.target);
+    if (board && members.has(board.id) !== members.has(software.id))
+      throw new Error(tr('{software} runs on {board}. Select both to put them in a subsystem.', { software: software.label, board: board.label }));
+  }
   const inside = doc.wires.filter(w => members.has(w.from.node) && members.has(w.to.node));
   const boundary = doc.wires.filter(w => members.has(w.from.node) !== members.has(w.to.node));
   const ports = [], exposed = [], portMap = new Map(), taken = new Set();
@@ -109,6 +116,12 @@ export function groupSubsystem(store, ids, name, { depth: parentDepth = 0 } = {}
     relocateViews(d.engineering?.savedViews, before, d);
     const replaced = new Set([...members, ...inside.map(w => w.id)]);
     for (const key of ['requirements', 'decisions']) for (const r of d.engineering?.[key] || []) r.targets = [...new Set(r.targets.map(t => replaced.has(t) ? id : t))];
+    // An incident event names who acted and who was hit, in that order, so a
+    // step between two members keeps both places. A wire that went inside is gone.
+    for (const event of d.incident?.events || []) {
+      event.nodes = event.nodes.map(t => members.has(t) ? id : t);
+      event.wires = event.wires.filter(t => !replaced.has(t));
+    }
     for (const step of d.journey || []) {
       if (step.targets?.nodes) step.targets.nodes = [...new Set(step.targets.nodes.map(t => members.has(t) ? id : t))];
       if (step.targets?.wires) step.targets.wires = step.targets.wires.filter(t => !replaced.has(t));

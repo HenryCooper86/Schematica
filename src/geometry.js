@@ -1539,6 +1539,11 @@ export function wireScene(doc, rects = new Map(doc.nodes.map(n => [n.id, nodeRec
   });
   const captions = rectangleIndex((doc.zones || []).map((z, i) => z.kind === 'swimlane'
     ? { x: z.x, y: z.y, w: z.w, h: LANE_TITLE_H } : captionPills[i]));
+  // Labels also keep off the row of tags that straddles a card's top edge.
+  for (const node of doc.nodes) {
+    const end = tagRowEnd(nodeTags(node)), r = rects.get(node.id);
+    if (end && r) captions.add({ x: r.x + TAG_X, y: r.y - 8, w: end - TAG_X, h: 16 });
+  }
   // Between two cards that sit close together there is no room for a tag, and
   // the line it would replace is short: those wires stay drawn. Dropping one
   // can only free space, so this settles in a few rounds.

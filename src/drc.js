@@ -186,6 +186,20 @@ export function checkDoc(doc) {
     const [id, portId] = JSON.parse(key);
     const n = byId.get(id);
     const port = nodePart(n).ports.find((p) => p.id === portId);
+    // A header on the line is a place to listen or plug in, not a third end by
+    // itself: what matters is how many other parts share it.
+    const isTap = (node) => ['header', 'debug'].includes(node?.kind === 'custom' ? node.part?.icon?.kind : node?.kind);
+    const far = doc.wires.filter((w) => wires.has(w.id)).map((w) => byId.get(w.from.node === id ? w.to.node : w.from.node));
+    const taps = [n, ...far].filter(isTap);
+    if (taps.length && far.filter((o) => !isTap(o)).length <= (isTap(n) ? 2 : 1)) {
+      findings.push({
+        level: 'info',
+        rule: 'port-overloaded',
+        message: tr('{label}\'s {port} port also reaches {headers}. A {bus} link has two ends, so what is plugged in there must not drive it at the same time.', { label: n.label, port: port.name, headers: fmtList([...new Set(taps.map((o) => o.label))]), bus: port.bus.toUpperCase() }),
+        ids: [id, ...wires],
+      });
+      continue;
+    }
     findings.push({
       level: 'warning',
       rule: 'port-overloaded',
