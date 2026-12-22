@@ -77,6 +77,13 @@ const CLOCK = /\bOscillator\b|\bTCXO\b|\bVCXO\b|\bCrystal\b|\bResonator\b|^\d+(\
 // A rescued symbol keeps its library in its name: "MCP6004-Amplifier_Operational".
 const rescued = (lib, part) => { const m = /-rescue$/.test(lib) && /^(.+)-([A-Z][A-Za-z]*_[A-Za-z_]+)$/.exec(part); return m ? `${m[2]}:${m[1]}` : `${lib}:${part}`; };
 const PROTECTION = /ESD|\bTVS\b|surge|transient.?volt|\b(RCLAMP|PUSB|USBLC|PRTR|TPD\dE|SRV05|SP05)/i;
+// The symbols of KiCad's own libraries say what a part is even when its
+// reference is a longer one: RS1, CIN1, ZD1.
+const PLAIN_RESISTOR = /^Device:R(_US|_Small|_Small_US|_Shunt|_Shunt_US)?$/;
+const PLAIN_DETAIL = /^Device:(C|CP|D|Q|Thermistor|Varistor|Crystal|R_Potentiometer|R_Variable)(\d|_|$)|^(Diode|Diode_Bridge|Transistor_(BJT|FET|IGBT)):/;
+// "0R DNP": in the drawing, not on the board. "NC" says so of a resistor only;
+// on a switch or a jumper it is the closed contact.
+export const isUnfitted = ({ unfitted, ref = '', value = '' }) => !!unfitted || /\b(DNP|DNI|DNF|DNM)\b|not[ _-]?fitted|do[ _-]?not[ _-]?(populate|fit|place)/i.test(value) || (/^R[A-Z]*\d/.test(ref) && /\bNC\b/.test(value));
 const RESISTOR = /^R\d/, JOINERS = /^(L|FB|F|FL)\d/;
 
 const tidy = (text) => { const t = String(text ?? '').trim(); return /^[~?*-]*$/.test(t) ? '' : t; };
@@ -86,6 +93,8 @@ const prefix = (ref) => /^[A-Za-z]+/.exec(ref)?.[0].toUpperCase() ?? '';
 
 // Ohms of "4.7k", "4k7", "0R", "22", "1M"; null when it is not a plain value.
 export function ohms(text) {
+  const milli = /^(\d+(?:[.,]\d+)?)\s*m(?:Ω|[Oo]hms?|R)(?![A-Za-z])/.exec(tidy(text));
+  if (milli) return Number(milli[1].replace(',', '.')) / 1000;
   const m = /^(\d+(?:[.,]\d+)?)\s*([RΩkKM]?)(\d*)\s*(?:Ω|ohms?)?(?:[\s/,].*)?$/.exec(tidy(text));
   if (!m || (m[3] && (!m[2] || /[.,]/.test(m[1])))) return null;
   return Number(`${m[1].replace(',', '.')}${m[3] ? `.${m[3]}` : ''}`) * ({ k: 1e3, K: 1e3, M: 1e6 }[m[2]] || 1);
@@ -127,6 +136,10 @@ export function recognise(component) {
   }
   if (!known && !byNumber && (CLOCK.test(value) || /^Oscillator/.test(lib) || CLOCK.test(`${part} ${description}`))) return { role: 'detail', passive: null };
   if (!known && !byNumber && PROTECTION.test(about) && !/^(J|P|CN|USB|X)$/.test(letters)) return { role: 'detail', passive: null };
+  if (!known && !byNumber && !/^(U|IC|J|P|CN)$/.test(letters)) {
+    if (PLAIN_RESISTOR.test(symbol)) return { role: 'detail', passive: 'series' };
+    if (PLAIN_DETAIL.test(symbol)) return { role: 'detail', passive: null };
+  }
   if (known) return block(byNumber || library || 'ic', 'datasheet');
   if (byNumber) return block(byNumber, 'number');
   if (letters === 'BT' || letters === 'BAT') return block('battery', 'library');

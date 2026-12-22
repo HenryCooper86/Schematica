@@ -21,12 +21,19 @@ export function proposeArchitecture(netlist, { choices, fill = true, current = n
 // which of them somebody had drawn as something else than the suggestion.
 export function earlierImport(netlist, current) {
   const before = new Map(current.nodes.filter((n) => n.kind === 'custom').map((n) => [n.id, n])), choices = new Map();
+  const suggested = new Map(kiCadArchitecture(netlist).parts.map((p) => [p.ref, p.kind]));
   let count = 0;
-  for (const { ref, kind } of kiCadArchitecture(netlist).parts) {
+  for (const [ref, kind] of suggested) {
     const node = before.get(kiCadId('kc', ref)), drawn = node?.part?.icon?.kind;
     if (!node) continue;
     count++;
     if (BLOCK_KINDS.includes(drawn) && drawn !== kind) choices.set(ref, drawn);
+  }
+  // A part the import leaves out by itself, which somebody had drawn anyway.
+  for (const { ref } of netlist.components) {
+    if (suggested.has(ref)) continue;
+    const drawn = before.get(kiCadId('kc', ref))?.part?.icon?.kind;
+    if (BLOCK_KINDS.includes(drawn)) { count++; choices.set(ref, drawn); }
   }
   return { count, choices };
 }

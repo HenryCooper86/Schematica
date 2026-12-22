@@ -8,7 +8,7 @@
 // view of it. Ids come from the references and net names, so importing a later
 // export gives the same items the same ids and the two boards can be compared.
 import { kiCadId } from './kicad.js';
-import { recognise, ohms } from './kicad-parts.js';
+import { isUnfitted, recognise, ohms } from './kicad-parts.js';
 import { isAutoNamed, isGroundName, isGroundPin, isOutputPin, isRailName, isSupplyPin, plain, railVolts, rolesIn, shortName } from './kicad-nets.js';
 import { PARTS } from './palette.js';
 import { BUSES } from './buses.js';
@@ -124,9 +124,11 @@ const stem = (name) => shortName(name).toUpperCase().replace(/(SDA|SCL|MOSI|MISO
 function groupBuses(nets) {
   const groups = [];
   const shared = (a, b) => a.refs.filter((ref) => b.has(ref)).length;
-  for (const net of nets) {
+  // Signals a bus has once come first: a select named before the clock would
+  // start a bus of its own and split the shared one.
+  for (const net of [...nets].sort((a, b) => REPEATS.has(a.role) - REPEATS.has(b.role))) {
     const fits = groups.filter((g) => g.bus === net.bus && shared(net, g.refs) >= 2
-      && (LOOSE.has(net.bus) ? net.refs.length === g.refs.size : REPEATS.has(net.role) || !g.roles.has(net.role)));
+      && (LOOSE.has(net.bus) ? net.refs.length === g.refs.size && shared(net, g.refs) === g.refs.size : REPEATS.has(net.role) || !g.roles.has(net.role)));
     const group = fits.find((g) => g.stems.has(stem(net.name))) || fits[0];
     if (!group) groups.push({ bus: net.bus, roles: new Set([net.role]), refs: new Set(net.refs), stems: new Set([stem(net.name)]), nets: [net] });
     else {
@@ -154,7 +156,8 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
   const { components, nets } = netlist;
   if (!components.length || components.length > MAX_COMPONENTS) throw new Error(tr('Expected 1 to {max} components in the netlist.', { max: MAX_COMPONENTS }));
   const byRef = new Map(), connected = new Set(nets.flatMap((n) => (n.nodes.length > 1 ? n.nodes.map((p) => p.ref) : [])));
-  for (const component of components) {
+  for (const read of components) {
+    const component = isUnfitted(read) ? { ...read, unfitted: true } : read;
     if (!component.ref || byRef.has(component.ref)) throw new Error(tr('Missing or duplicate KiCad reference'));
     const suggested = recognise(component), chosen = choices.get(component.ref);
     let found = suggested;
@@ -190,7 +193,16 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
     ports.push({ ...port, id, name });
     return id;
   };
-  const connect = (bus, from, to, label, key) => wires.push({ id: kiCadId('aw', key, from.node, to.node).slice(0, 200), bus, from: { node: kiCadId('kc', from.node), port: from.port }, to: { node: kiCadId('kc', to.node), port: to.port }, label, arrow: null, flow: null, style: null });
+  // Named after the net's short name, as earlier imports were. Two sheets can
+  // use one name between the same parts; then the whole name tells them apart.
+  const wireIds = new Set(), wireId = (key, whole, from, to) => {
+    let id = kiCadId('aw', key, from.node, to.node).slice(0, 200);
+    if (wireIds.has(id)) id = kiCadId('aw', whole, from.node, to.node).slice(0, 200);
+    for (let i = 2, base = id.slice(0, 190); wireIds.has(id); i++) id = `${base}_${i}`;
+    wireIds.add(id);
+    return id;
+  };
+  const connect = (bus, from, to, label, key, whole = key) => wires.push({ id: wireId(key, whole, from, to), bus, from: { node: kiCadId('kc', from.node), port: from.port }, to: { node: kiCadId('kc', to.node), port: to.port }, label, arrow: null, flow: null, style: null });
 
   const assignments = [];
   for (const group of groups) {
@@ -211,11 +223,22 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
     const given = group.nets.filter((n) => !isAutoNamed(n.name)).map((n) => shortName(n.name));
     const label = LOOSE.has(bus) && group.bus !== 'swd' && given.length ? given.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '') : '';
     group.hub = hub; group.title = title;
-    for (const ref of [...group.refs].sort(order)) if (ref !== hub) connect(bus, from, { node: ref, port: portOf(ref) }, label, names[0]);
+    for (const ref of [...group.refs].sort(order)) if (ref !== hub) connect(bus, from, { node: ref, port: portOf(ref) }, label, names[0], group.nets[0].name);
   }
 
   // Supplies. A rail with one known source runs from it; one with none, or
   // with several, meets at a rail label carrying its name.
+  // A boost converter's output leaves through a diode: the part that switches
+  // the diode's anode feeds the rail at its cathode. Read before inductors are
+  // joined, since afterwards the switch node is part of the input rail.
+  const boosted = new Map();
+  for (const { component } of entries.filter((e) => e.role === 'detail' && !e.component.unfitted && (/^D\d/.test(e.component.ref) || /^(Device:D|Diode:)/.test(`${e.component.lib}:${e.component.part}`)))) {
+    const at = (pin) => nets.filter((n) => n.nodes.some((p) => p.ref === component.ref && pin.test(plain(p.fn))));
+    const anode = at(/^A\d?$/i), cathode = at(/^K\d?$/i);
+    if (anode.length !== 1 || cathode.length !== 1) continue;
+    const from = uniq(anode[0].nodes.filter((p) => CONVERTERS.has(kindOf(p.ref)) && /^(SW|LX|VSW)\d?$/i.test(plain(p.fn))).map((p) => p.ref));
+    if (from.length === 1) boosted.set(cathode[0].name, from[0]);
+  }
   const symbols = [], unfed = [];
   for (const net of rails) {
     const volts = railVolts(net.name), rail = volts === null ? '' : `${volts}V`, name = shortName(net.name);
@@ -229,6 +252,12 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
         : pins.some((p) => /^power_out/.test(p.type)));
       return { ref, feeds, pins };
     }).filter(Boolean);
+    const booster = net.names.map((n) => boosted.get(n)).find(Boolean);
+    if (booster && !ends.some((e) => e.feeds)) {
+      const own = ends.findIndex((e) => e.ref === booster);
+      if (own >= 0) ends.splice(own, 1);
+      ends.push({ ref: booster, feeds: true, pins: [] });
+    }
     const sources = ends.filter((e) => e.feeds);
     if (ends.length < 2 && (isAutoNamed(net.name) || !ends.length || sources.length)) continue;
     const port = (end) => addPort(end.ref, { id: end.feeds ? 'out' : 'vcc', name: end.feeds ? (kindOf(end.ref) === 'usbport' ? 'VBUS' : rail && CONVERTERS.has(kindOf(end.ref)) ? name : 'OUT') : CONVERTERS.has(kindOf(end.ref)) ? 'IN' : 'VCC', bus: 'power', feeds: end.feeds, pins: end.pins, volts: rail });

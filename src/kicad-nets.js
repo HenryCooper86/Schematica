@@ -11,7 +11,7 @@ export function shortName(name) {
 }
 
 const GROUND = /^([ADPS]|SIG|CHASSIS|SHIELD|EARTH|PWR|USB|RF|ISO)?_?GND(_?\w*)?$|^V?SS[AD]?$|^VSS|^EARTH$|^0V$/i;
-const RAIL = /^[+-]?\d+([.,]\d+)?V\d*(_\w+)?$|^\+[A-Z]\w*|^([ADP]?V(CC|DD|BUS|IN|BAT+|SYS|OUT|IO|PP|MOT|EXT|REG|M|S|33|50))([_\d]\w*)?$|^(BAT+|PWR|3V3|5V|1V8)(_\w+)?$/i;
+const RAIL = /^[+-]?\d+([.,]\d+)?V\d*[ADPL]?(_\w+)?$|^\+\d+([.,]\d+)?V\d*DAC$|^\+[A-Z]\w*|^([ADP]?V(CC|DD|BUS|IN|BAT+|SYS|OUT|IO|PP|MOT|EXT|REG|M|S|33|50))([_\d]\w*)?$|^(BAT+|PWR|3V3|5V|1V8)(_\w+)?$/i;
 const NOT_RAIL = /SENSE|SNS|ADC|MEAS|MON|DIV|_EN$|_FB$|_PG$|GOOD|OK$|FAULT|_INT$|_ON$|_OFF$|_?(BUT|BTN|KEY|SW)(TON)?$/i;
 const SUPPLY_PIN = /^[ADP]?V(CC|DD|BUS|IN|BAT+|SYS|IO|S|M|MOT|REF|TREF|I|DD3P3)([\w/]*)$|^([+]?\d+(\.\d+)?V\d*|\+|V\+|VS|VM|IN)$/i;
 const OUTPUT_PIN = /^(VO|VOUT\d*|OUT\d*|SW\d?|LX\d?|VSW|VOS|VREG\w*|VBUSOUT|VSYS)$/i;
@@ -20,17 +20,17 @@ export const isGroundPin = (fn) => GROUND.test(plain(fn)) || /^(EP|PAD|-)$/i.tes
 export function isRailName(name) {
   const text = shortName(name);
   if (isAutoNamed(name) || NOT_RAIL.test(text)) return false;
-  return RAIL.test(text) || /(^|[_+])\d+(\.\d+)?V\d*$/i.test(text);
+  return RAIL.test(text) || /(^|[_+])P?\d+(\.\d+)?V\d*$/i.test(text);
 }
 export const isSupplyPin = (pin) => /^power_(in|out)/.test(pin.type) || SUPPLY_PIN.test(plain(pin.fn));
 export const isOutputPin = (pin) => /^power_out/.test(pin.type) || OUTPUT_PIN.test(plain(pin.fn));
 
-// "+3V3", "3.3V", "VCC_1V8", "+12V": the voltage a rail's name states, or null.
+// "+3V3", "3.3V", "VCC_1V8", "VDD5V0", "P3V3", "+12V": the voltage a rail's name states, or null.
 // "VBUS" and "VCC" state none.
 export function railVolts(name) {
   const text = shortName(name).toUpperCase();
   if (text.startsWith('-')) return null;
-  const m = /(?:^|[^0-9A-Z.])(\d{1,2})V(\d{1,2})(?![0-9])/.exec(text) || /(?:^|[^0-9A-Z.])(\d{1,2}(?:[.,]\d+)?)V(?![0-9])/.exec(text);
+  const m = /(?:^|[^0-9A-Z.])(?:[AD]?V(?:CC|DD|IO|IN|BUS)|P)?(\d{1,2})V(\d{1,2})(?![0-9])/.exec(text) || /(?:^|[^0-9A-Z.])(?:[AD]?V(?:CC|DD|IO|IN|BUS)|P)?(\d{1,2}(?:[.,]\d+)?)V(?![0-9])/.exec(text);
   if (!m) return null;
   const volts = Number(m[2] ? `${m[1]}.${m[2]}` : m[1].replace(',', '.'));
   return volts > 0 && volts <= 60 ? volts : null;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readKiCadNetlist } from '../src/kicad-netlist.js';
-import { recognise, ohms } from '../src/kicad-parts.js';
+import { isUnfitted, recognise, ohms } from '../src/kicad-parts.js';
 import { isRailName, isGroundName, railVolts, rolesIn, shortName } from '../src/kicad-nets.js';
 import { kiCadArchitecture } from '../src/kicad-architecture.js';
 import { proposeArchitecture, earlierImport } from '../src/kicad-import.js';
@@ -90,6 +90,13 @@ test('resistor values and net names', () => {
   assert.equal(ohms('4k7'), 4700);
   assert.equal(ohms('22R'), 22);
   assert.equal(ohms('100n'), null);
+  for (const text of ['100 mOhm', '100mΩ', '100mR', '100 mohms 1%']) assert.equal(ohms(text), 0.1, text);
+  assert.equal(ohms('1M'), 1e6);
+  for (const [name, volts] of [['VCC5V', 5], ['VDD5V0', 5], ['VCC3V3', 3.3], ['P3V3', 3.3], ['+3.3VA', 3.3], ['+3V3A', 3.3], ['+5VA', 5]]) {
+    assert.equal(railVolts(name), volts, name);
+    assert.equal(isRailName(name), true, name);
+  }
+  for (const name of ['GPIO5V', 'UART3V']) assert.equal(railVolts(name), null, name);
   for (const name of ['+3V3', 'VCC', 'VBUS', 'M2_3V3', '/PSU/+5V', 'VDD_IO']) assert.equal(isRailName(name), true, name);
   for (const name of ['VPP_ON', 'PWR_BUT', 'SDA', 'PWR_EN', 'Net-(U1-VCC)']) assert.equal(isRailName(name), false, name);
   assert.equal(isGroundName('GND'), true);
@@ -207,4 +214,64 @@ test('a select that reaches two chips is still a pin used twice', () => {
   const clash = proposeArchitecture(netlist).findings.filter((f) => f.rule === 'pin-conflict');
   assert.equal(clash.length, 1);
   assert.match(clash[0].message, /\(U3\): pin IO5 is used twice/);
+});
+
+// A netlist written as { net: 'U1.SDA J1.2' }; parts as { ref: [value, 'lib:part'] }.
+const small = (parts, nets) => ({
+  source: 'small.kicad_sch', title: 'Small',
+  components: Object.entries(parts).map(([ref, [value, symbol = 'x:x', more = {}]]) => ({ ref, value, lib: symbol.split(':')[0], part: symbol.split(':')[1], description: '', footprint: '', fields: {}, ...more })),
+  nets: Object.entries(nets).map(([name, pins]) => ({ name, nodes: pins.split(' ').map((p, i) => { const [ref, fn] = p.split('.'); return { ref, pin: `${i}`, fn, type: /^(VCC|VDD|3V3)$/.test(fn) ? 'power_in' : 'passive' }; }) })),
+});
+const CHIP = ['ESP32-S3', 'MCU:ESP32-S3'], PORT = ['Conn', 'Connector_Generic:Conn_01x04'];
+
+test('two buses with one short name between the same parts both survive a reload', () => {
+  const { doc } = kiCadArchitecture(small({ U1: CHIP, J1: PORT }, { '/I2C_A/SCL': 'U1.IO1 J1.1', '/I2C_A/SDA': 'U1.IO2 J1.2', '/I2C_B/SCL': 'U1.IO3 J1.3', '/I2C_B/SDA': 'U1.IO4 J1.4' }));
+  assert.equal(doc.wires.length, 2);
+  assert.equal(new Set(doc.wires.map((w) => w.id)).size, 2);
+  const again = deserialize(serialize(doc));
+  assert.deepEqual(again.warnings, []);
+  assert.equal(again.doc.wires.length, 2);
+});
+
+test('select lines named before the clock do not split a shared SPI bus', () => {
+  const { doc } = kiCadArchitecture(small({ U1: CHIP, U2: ['W25Q128', 'Memory_Flash:W25Q128'], U3: ['ST7789', 'Display:ST7789'] },
+    { '/CS_FLASH': 'U1.IO1 U2.CS', '/CS_LCD': 'U1.IO2 U3.CS', '/MISO': 'U1.IO3 U2.DO U3.SDO', '/MOSI': 'U1.IO4 U2.DI U3.SDI', '/SCK': 'U1.IO5 U2.CLK U3.SCK' }));
+  const spi = doc.wires.filter((w) => w.bus === 'spi');
+  assert.equal(spi.length, 2);
+  assert.equal(new Set(spi.map((w) => w.from.port)).size, 1, 'one port on the controller');
+});
+
+test('single signals join one connection only between the same parts', () => {
+  const { doc } = kiCadArchitecture(small({ U1: CHIP, U2: ['XA1'], U3: ['XB1'], U4: ['XC1'] }, { '/ALERT': 'U1.IO1 U2.A U3.A', '/ENABLE': 'U1.IO2 U2.B U4.B' }));
+  assert.deepEqual(doc.wires.map((w) => w.label).sort(), ['ALERT', 'ALERT', 'ENABLE', 'ENABLE']);
+});
+
+test('a resistor marked as not fitted in its value joins nothing', () => {
+  for (const value of ['0R DNP', '0R/DNP', '0 NC', 'DNF']) assert.equal(isUnfitted({ ref: 'R9', value }), true, value);
+  for (const part of [{ ref: 'R1', value: '10k' }, { ref: 'C1', value: '100 nF' }, { ref: 'C2', value: '100 NF' }, { ref: 'JP1', value: 'NC' }]) assert.equal(isUnfitted(part), false, part.value);
+  const nets = { '/SDA': 'U1.IO1 U2.SDA R9.1', '/SCL': 'U1.IO2 U2.SCL', '/AUX': 'R9.2 U3.INT U1.IO3' };
+  const buses = (value) => kiCadArchitecture(small({ U1: CHIP, U2: ['BME280'], U3: ['MPU6050'], R9: [value, 'Device:R'] }, nets)).doc.wires.map((w) => w.bus).sort();
+  assert.deepEqual(buses('0R DNP'), ['gpio', 'i2c']);
+});
+
+test('standard passives with longer references stay out of the drawing', () => {
+  const role = (ref, symbol, value = '') => { const [lib, part] = symbol.split(':'); return recognise({ ref, value, part, lib, description: '', footprint: '', fields: {} }); };
+  for (const [ref, symbol] of [['CIN1', 'Device:C'], ['CP1', 'Device:CP'], ['ZD1', 'Device:D_Zener'], ['NTC1', 'Device:Thermistor_NTC'], ['CR1', 'Diode:1N4148'], ['QN1', 'Transistor_FET:2N7002']]) assert.deepEqual(role(ref, symbol), { role: 'detail', passive: null }, ref);
+  assert.deepEqual(role('RS1', 'Device:R', '22'), { role: 'detail', passive: 'series' });
+  assert.equal(role('U5', 'Transistor_Array:ULN2003').role, 'block');
+});
+
+test('a boost converter feeds the rail behind its diode; a diode from another supply does not count', () => {
+  const boost = kiCadArchitecture(read('ethernet-node.xml'));
+  assert.deepEqual(boost.unfed, []);
+  const { unfed } = kiCadArchitecture(small({ U1: CHIP, J1: PORT, U3: ['BME280'], D1: ['SS14', 'Diode:SS14'] }, { '/VIN': 'J1.1 D1.A', '+5V': 'D1.K U1.VDD U3.VDD' }));
+  assert.ok(unfed.includes('+5V'));
+});
+
+test('importing again remembers a part drawn against the suggestion', () => {
+  const netlist = small({ U1: CHIP, U2: ['BME280'], Q1: ['BSS138', 'Transistor_FET:BSS138'] }, { '/SDA': 'U1.IO1 U2.SDA', '/SCL': 'U1.IO2 U2.SCL', '/LOAD': 'U1.IO3 Q1.G' });
+  const { doc } = kiCadArchitecture(netlist, new Map([['Q1', 'ic']]));
+  const earlier = earlierImport(netlist, doc);
+  assert.equal(earlier.choices.get('Q1'), 'ic');
+  assert.equal(earlier.count, 3);
 });
