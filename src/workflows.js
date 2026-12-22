@@ -41,10 +41,10 @@ function designValue(value, container = '') {
   );
 }
 // The board mode (board-mode.js) and power tags (power-tags.js) are ways of
-// looking at the board, not part of the design, so choosing one never makes a
-// review stale.
+// looking at the board, and what a KiCad import left out is a note for the next
+// one. None is part of the design, so changing one never makes a review stale.
 export const designFingerprint = (doc) => {
-  const { mode: _mode, powerTags: _powerTags, ...design } = doc;
+  const { mode: _mode, powerTags: _powerTags, kicadLeftOut: _kicadLeftOut, ...design } = doc;
   return fingerprint(designValue(design));
 };
 export function requirementFingerprint(doc, record) {

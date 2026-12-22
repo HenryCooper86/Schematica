@@ -45,6 +45,12 @@ export function initKiCadImport({ store, confirmReplace = () => true }) {
   // What the import is for, so it stands above the parts.
   const problems = ({ findings }) => (findings.length ? `<details open><summary>${esc(tr('What the checks find ({count})', { count: findings.length }))}</summary>${list(findings.map((f) => `<strong>${esc(levelLabel(f.level))}</strong> ${esc(f.message)}`))}</details>` : '');
 
+  // Parts somebody left out of the board that is open, and still wants out.
+  function remembered() {
+    const refs = state.leftOut.filter((ref) => state.choices.get(ref) === null);
+    return refs.length ? `<p class="kicad-remembered">${esc(tr('Left out as in your last import: {list}.', { list: fmtList(refs) }))} <button type="button" class="secondary" data-restore>${esc(tr('Draw them again'))}</button></p>` : '';
+  }
+
   function details(proposal) {
     const { buses, left, ending, unfed, datasheets } = proposal, out = [];
     const addable = left.filter((l) => l.connected);
@@ -77,9 +83,10 @@ export function initKiCadImport({ store, confirmReplace = () => true }) {
         const proposal = proposeArchitecture(state.netlist, { choices: state.choices, fill: state.fill, current: state.keep ? store.doc : null });
         const { coverage, parts, left } = proposal;
         state.doc = proposal.doc;
+        state.left = left;
         summary.innerHTML = `${esc(tr('{parts} of {total} parts are drawn; {left} small parts are left out.', { parts: parts.length, total: parts.length + left.length, left: left.length }))} `
           + `<strong>${esc(tr('{checked} of {total} connections can be checked.', { checked: coverage.checked, total: coverage.applicable }))}</strong>`;
-        body.innerHTML = problems(proposal) + partsTable(proposal) + details(proposal);
+        body.innerHTML = problems(proposal) + remembered() + partsTable(proposal) + details(proposal);
         for (const d of body.querySelectorAll('details')) if (opened.includes(d.querySelector('summary').textContent.replace(/\d+/g, ''))) d.open = true;
       }
       preview.innerHTML = buildExportSVG(state.doc);
@@ -127,9 +134,17 @@ export function initKiCadImport({ store, confirmReplace = () => true }) {
         state.choices.set(target.dataset.ref, target.value || null);
         refresh(target.dataset.ref, row);
       } else if ('add' in target.dataset && target.value) {
-        state.choices.set(target.value, 'ic');
+        // One that was recognised and then left out comes back as what it was.
+        if (state.left.find((l) => l.ref === target.value)?.dropped) state.choices.delete(target.value);
+        else state.choices.set(target.value, 'ic');
         refresh(target.value);
       }
+    };
+    dialog.querySelector('[data-reading]').onclick = ({ target }) => {
+      if (!('restore' in target.dataset)) return;
+      const back = state.leftOut.filter((ref) => state.choices.get(ref) === null);
+      for (const ref of back) state.choices.delete(ref);
+      refresh(back[0]);
     };
     dialog.querySelector('[data-create]').onclick = safe(create);
     refresh();
@@ -149,10 +164,10 @@ export function initKiCadImport({ store, confirmReplace = () => true }) {
 
   function open(text) {
     const netlist = readKiCadNetlist(text);
-    let earlier = { count: 0, choices: new Map() };
+    let earlier = { count: 0, choices: new Map(), leftOut: [] };
     // A netlist too large to draw still opens, to say so.
     try { earlier = earlierImport(netlist, store.doc); } catch { /* shown by refresh */ }
-    state = { netlist, choices: earlier.choices, fill: true, keep: earlier.count > 0, earlier: earlier.count, view: 'architecture', doc: null };
+    state = { netlist, choices: earlier.choices, leftOut: earlier.leftOut, left: [], fill: true, keep: earlier.count > 0, earlier: earlier.count, view: 'architecture', doc: null };
     paint();
     openModal(dialog);
   }

@@ -9,6 +9,7 @@ import { proposeArchitecture, earlierImport } from '../src/kicad-import.js';
 import { deserialize, serialize } from '../src/serialize.js';
 import { buildExportSVG } from '../src/export.js';
 import { nodeRect } from '../src/geometry.js';
+import { designFingerprint } from '../src/workflows.js';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/kicad/${name}`, import.meta.url), 'utf8');
 const read = (name) => readKiCadNetlist(fixture(name));
@@ -274,4 +275,36 @@ test('importing again remembers a part drawn against the suggestion', () => {
   const earlier = earlierImport(netlist, doc);
   assert.equal(earlier.choices.get('Q1'), 'ic');
   assert.equal(earlier.count, 3);
+});
+
+test('importing again leaves out what was left out, through a saved file', () => {
+  const netlist = read('mixed-voltage.xml');
+  const first = proposeArchitecture(netlist, { choices: new Map([['J3', null], ['R1', null]]) }).doc;
+  assert.deepEqual(first.kicadLeftOut.map((l) => l.ref), ['J3'], 'a resistor is left out anyway');
+  const saved = deserialize(serialize(first));
+  assert.deepEqual(saved.warnings, []);
+  const earlier = earlierImport(netlist, saved.doc);
+  assert.deepEqual(earlier.leftOut, ['J3']);
+  // The record goes on to the board after that, and leaves with the choice.
+  const again = proposeArchitecture(netlist, { choices: earlier.choices, current: saved.doc });
+  assert.ok(!again.parts.some((p) => p.ref === 'J3'));
+  assert.deepEqual(again.doc.kicadLeftOut, first.kicadLeftOut);
+  assert.equal('kicadLeftOut' in proposeArchitecture(netlist, { current: saved.doc }).doc, false);
+});
+
+test('a reference that now names another part, or a part since drawn, is not left out', () => {
+  const netlist = read('mixed-voltage.xml'), { doc } = proposeArchitecture(netlist, { choices: new Map([['J3', null]]) });
+  const changed = { ...netlist, components: netlist.components.map((c) => (c.ref === 'J3' ? { ...c, value: 'Another' } : c)) };
+  assert.deepEqual(earlierImport(changed, doc).leftOut, []);
+  assert.deepEqual(earlierImport(netlist, { nodes: [], kicadLeftOut: doc.kicadLeftOut }).leftOut, [], 'a board of another design says nothing');
+  const drawn = { ...kiCadArchitecture(netlist).doc, kicadLeftOut: doc.kicadLeftOut };
+  assert.deepEqual(earlierImport(netlist, drawn).leftOut, []);
+});
+
+test('the record of left-out parts is no design change, and a damaged one is dropped', () => {
+  const { doc } = proposeArchitecture(read('mixed-voltage.xml'), { choices: new Map([['J3', null]]) }), { kicadLeftOut, ...plain } = doc;
+  assert.equal(designFingerprint(doc), designFingerprint(plain));
+  const load = (value) => deserialize(JSON.stringify({ ...plain, kicadLeftOut: value })).doc.kicadLeftOut;
+  assert.deepEqual(load([null, 3, { ref: 4 }, { ref: '' }, { ref: 'U1' }, { ref: 'U1', value: 'A', x: 1 }]), [{ ref: 'U1', value: 'A' }]);
+  for (const value of ['U1', {}, [], null]) assert.equal(load(value), undefined);
 });

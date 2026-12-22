@@ -389,6 +389,12 @@ part's electrical declarations; supply supported values for the replacement.
    connection with the nets it came from and everything that was left out.
 5. Choose **Create board**. The board you had is kept in **Revisions**.
 
+To bring in a later netlist, open it with that board on screen. The import keeps your
+places, names and notes, draws parts as you corrected them, and leaves out the parts you
+had left out, naming them; **Draw them again** puts them back. A part whose value has
+changed since is drawn, so you can decide again. A part you deleted on the board itself
+is drawn too: only **Leave out** in this window is remembered.
+
 **The architecture** draws chips, modules and connectors, with one line per bus and
 power as tags. Resistors, capacitors, protection diodes, switches and crystals are
 left out, and a signal that runs through a series resistor is still one connection.

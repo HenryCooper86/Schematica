@@ -17,8 +17,10 @@ export function proposeArchitecture(netlist, { choices, fill = true, current = n
   return { ...reading, kept, datasheets, coverage: validationCoverage(doc), findings: checkDoc(doc).filter((f) => !UNANSWERED.has(f.rule)) };
 }
 
-// What the open board already holds of this netlist: how many of its parts, and
-// which of them somebody had drawn as something else than the suggestion.
+// What the open board already holds of this netlist: how many of its parts,
+// which of them somebody had drawn as something else than the suggestion, and
+// which somebody had left out. A reference that now names another part (its
+// value changed, or this is another design) is drawn, to be decided again.
 export function earlierImport(netlist, current) {
   const before = new Map(current.nodes.filter((n) => n.kind === 'custom').map((n) => [n.id, n])), choices = new Map();
   const suggested = new Map(kiCadArchitecture(netlist).parts.map((p) => [p.ref, p.kind]));
@@ -35,5 +37,10 @@ export function earlierImport(netlist, current) {
     const drawn = before.get(kiCadId('kc', ref))?.part?.icon?.kind;
     if (BLOCK_KINDS.includes(drawn)) { count++; choices.set(ref, drawn); }
   }
-  return { count, choices };
+  const values = new Map(netlist.components.map((c) => [c.ref, c.value || c.part || ''])), leftOut = [];
+  if (count) for (const { ref, value } of current.kicadLeftOut || []) {
+    if (!suggested.has(ref) || values.get(ref) !== value || before.has(kiCadId('kc', ref))) continue;
+    leftOut.push(ref); choices.set(ref, null);
+  }
+  return { count, choices, leftOut };
 }

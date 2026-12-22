@@ -41,6 +41,14 @@ export async function runKiCadImportChecks({ js, check, sleep, waitFor, capture 
   await choose('file-input', 'mixed-voltage.xml');
   await shown();
   check('a second import offers to keep the arrangement', await js(`document.querySelector('#kicad-dialog [data-keep]')?.checked`) === true);
+  check('and leaves out what was left out before, saying so', /8 of 21 parts/.test(await summary()) && await js(`/J3/.test(document.querySelector('.kicad-remembered')?.textContent||'')`), await summary());
+  await capture?.('kicad-import-again');
+  await js(`document.querySelector('#kicad-dialog [data-restore]').click();true`);
+  check('one press draws those parts again', /9 of 21 parts/.test(await summary()) && await js(`document.activeElement.dataset.ref==='J3'&&!document.querySelector('.kicad-remembered')`), await summary());
+  const kind = await js(`document.querySelector('#kicad-dialog [data-ref="J3"]').value`);
+  await pick('J3', '');
+  await js(`(()=>{const s=document.querySelector('#kicad-dialog [data-add]');s.value='J3';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  check('a part put back from the list is drawn as what it was', await js(`document.querySelector('#kicad-dialog [data-ref="J3"]').value`) === kind, kind);
   await js(`document.querySelector('#kicad-dialog [name=kicad-view][value=exact]').click();true`);
   await sleep(200);
   check('every part and net can be drawn instead', /21 parts and \d+ nets/.test(await summary()) && await js(`document.querySelector('.kicad-options').hidden`), await summary());

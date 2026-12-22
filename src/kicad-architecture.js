@@ -160,12 +160,15 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
     const component = isUnfitted(read) ? { ...read, unfitted: true } : read;
     if (!component.ref || byRef.has(component.ref)) throw new Error(tr('Missing or duplicate KiCad reference'));
     const suggested = recognise(component), chosen = choices.get(component.ref);
+    const alone = suggested.role === 'block' && (component.unfitted && suggested.why !== 'connector' || !connected.has(component.ref));
     let found = suggested;
     if (chosen === null) found = { role: 'detail', passive: suggested.passive ?? null };
     else if (chosen === suggested.kind) found = suggested;
     else if (chosen && BLOCK_KINDS.includes(chosen)) found = { ...suggested, why: 'chosen', role: 'block', kind: chosen, partNumber: suggested.partNumber ?? (/^[~?]?$/.test(component.value || '') ? '' : component.value) };
-    else if (suggested.role === 'block' && (component.unfitted && suggested.why !== 'connector' || !connected.has(component.ref))) found = { role: 'detail', passive: null };
-    byRef.set(component.ref, { component, suggested, ...found });
+    else if (alone) found = { role: 'detail', passive: null };
+    // Left out by a person: the import would have drawn it.
+    const dropped = chosen === null && suggested.role === 'block' && !alone;
+    byRef.set(component.ref, { component, suggested, dropped, ...found });
   }
   const entries = [...byRef.values()].sort((a, b) => order(a.component.ref, b.component.ref));
   const isBlock = (ref) => byRef.get(ref)?.role === 'block', kindOf = (ref) => (isBlock(ref) ? byRef.get(ref).kind : null);
@@ -316,11 +319,14 @@ export function kiCadArchitecture(netlist, choices = new Map()) {
   for (const s of symbols) doc.nodes.push({ id: kiCadId('kc', s.ref), kind: s.kind, x: 0, y: 0, label: s.label, sublabel: '', color: null, addr: '', rail: s.rail, notes: '', status: null, flags: [] });
   doc.wires = wires;
   doc.powerTags = true;
+  // Kept with the board, so the next import of the design leaves them out too.
+  const dropped = entries.filter((e) => e.dropped).map(({ component }) => ({ ref: component.ref, value: component.value || component.part || '' }));
+  if (dropped.length) doc.kicadLeftOut = dropped;
   arrange(doc);
   return {
     doc,
     parts: blocks.map(({ component, kind, why, partNumber }) => ({ ref: component.ref, kind, why, partNumber, value: component.value || component.part || '' })),
-    left: entries.filter((e) => e.role !== 'block').map(({ component, suggested }) => ({ ref: component.ref, value: component.value || component.part || '', kind: suggested.kind || null, unfitted: component.unfitted, connected: connected.has(component.ref) })),
+    left: entries.filter((e) => e.role !== 'block').map(({ component, suggested, dropped }) => ({ ref: component.ref, value: component.value || component.part || '', kind: suggested.kind || null, dropped, unfitted: component.unfitted, connected: connected.has(component.ref) })),
     buses: groups.map((g) => ({ bus: g.bus === 'swd' ? 'gpio' : g.bus, title: g.title, refs: [g.hub, ...[...g.refs].filter((r) => r !== g.hub).sort(order)], nets: g.nets.map((n) => shortName(n.name)) })),
     rails: rails.filter((n) => n.refs.length).map((n) => ({ name: shortName(n.name), volts: railVolts(n.name) })),
     unfed,

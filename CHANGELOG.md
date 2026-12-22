@@ -18,7 +18,7 @@
   kept after a reload. Chip selects no longer split a shared SPI bus. Parts whose value
   says DNP join nothing. Rails named VCC5V, P3V3 or +3.3VA are read. A boost converter
   feeds the rail behind its diode. Importing again remembers a part you had drawn against
-  the suggestion.
+  the suggestion, and the parts you had left out.
 - Grouping parts into a subsystem keeps the incident replay. RDK software and the board it
   runs on are grouped together or not at all.
 - A share link pasted into an open editor loads.

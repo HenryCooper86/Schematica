@@ -2471,6 +2471,8 @@ export default {
   "Connections read from the nets ({count})": "从网络读出的连接（{count}）",
   "Each was worked out from net and pin names. Correct any of them on the board.": "每条连接都根据网络名和引脚名推断得出。可在板图上更正。",
   "Left out of the drawing ({count})": "未绘制的部件（{count}）",
+  'Left out as in your last import: {list}.': '与上次导入一样未绘制：{list}。',
+  'Draw them again': '重新绘制它们',
   "Draw one of these too": "把其中一个也画出来",
   "These signals end at a part that is left out, so they are not drawn: {list}.": "这些信号止于未绘制的部件，因此没有画出：{list}。",
   "No supply was found for {list}. Connect one on the board.": "未找到 {list} 的电源。请在板图上连接一个。",
