@@ -342,7 +342,7 @@ if (projects.problem()) toast(projects.problem());
 // A share link in the URL loads the shared board at once. It never loses the
 // visitor's own work: a non-empty board is kept under a backup key and the
 // notice offers to bring it back, in place of a blocking confirm().
-(async () => {
+async function loadShared() {
   if (!location.hash || location.hash.length < 4) return;
   try {
     const moment = new URLSearchParams(location.hash.slice(1));
@@ -350,7 +350,7 @@ if (projects.problem()) toast(projects.problem());
     if (!boardFragment) return;
     const text = await decodeShare(boardFragment);
     const { doc, warnings } = deserialize(text);
-    const prev = store.doc;
+    const prev = navigation.rootDoc();
     const hasWork = prev.nodes.length || prev.wires.length || prev.zones.length
       || prev.notes.length || (prev.journey || []).length || prev.engineering || prev.incident;
     if (hasWork) {
@@ -376,4 +376,8 @@ if (projects.problem()) toast(projects.problem());
     // Not a share link, or one this browser cannot open - leave the board alone.
     if (err?.code === 'too-large' || err?.code === 'no-decompression') toast(err.message);
   }
-})();
+}
+loadShared();
+// A link pasted into a tab that already shows the editor changes only the part
+// after the #, which loads no page.
+window.addEventListener('hashchange', loadShared);

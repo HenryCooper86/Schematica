@@ -7,7 +7,7 @@ import { buildHTML } from '../html-export.js';
 import { newDoc, deleteItems, lockedKeptMessage } from '../state.js';
 import { serializeFile, deserializeFile } from '../serialize.js';
 import { hasWork, replaceBoard } from './board-guard.js';
-import { buildExportSVG, exportBounds, exportPNG, exportPDF, download, copyPNG } from '../export.js';
+import { buildExportSVG, exportBounds, exportPNG, exportPDF, download, fileStem, copyPNG } from '../export.js';
 import { encodeGIF } from '../gif.js';
 import { LOOP_MS, bakeFrame, esc } from '../render.js';
 import { buildBOM, bomCSV, bomMarkdown, bomHeaders, bomTotalMa, bomSummary, bomVisibleColumns } from '../bom.js';
@@ -20,7 +20,7 @@ import { tr, trd, fmtList, onLanguageChange } from '../i18n.js';
 import { knownValuesAvailable, applyKnownValues } from './known-values-ui.js';
 
 export function initDialogs({ store, netlists = null, getRootDoc = () => store.doc }) {
-  const safeName = (ext, doc = store.doc) => `${(doc.title || 'schematica').replace(/[^\w-]+/g, '_')}${ext}`;
+  const safeName = (ext, doc = store.doc) => `${fileStem(doc.title)}${ext}`;
 
   function saveJSON() {
     const doc = getRootDoc();

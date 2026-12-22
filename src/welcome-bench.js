@@ -96,7 +96,8 @@ export function initBench(root, { calm = false } = {}) {
   const strands = [...root.querySelectorAll('.bench-cable > path')];
 
   const load = () => modules ??= Promise.all([import('./drc.js'), import('./known-values.js'), import('./part-facts.js')])
-    .then(([{ checkDoc }, { fillKnownValues }, { factFor }]) => ({ checkDoc, fillKnownValues, factFor }));
+    .then(([{ checkDoc }, { fillKnownValues }, { factFor }]) => ({ checkDoc, fillKnownValues, factFor }))
+    .catch((error) => { modules = undefined; throw error; });
 
   // ---- The parts and their pickers.
   function paintSide(key) {
@@ -105,7 +106,7 @@ export function initBench(root, { calm = false } = {}) {
     box.dataset.supply = supply(chosen.rail);
     box.querySelector('.bench-chip').innerHTML = `${chipSVG(chosen)}<i class="bench-port" style="left:${edge / 2}%"></i>`;
     box.querySelector('.bench-name').textContent = tr('{part}, running at {volts}', { part: trd(names[chosen.kind]), volts: chosen.rail.replace(' ', '\u00a0') });
-    const picks = box.querySelector('.bench-picks');
+    const picks = box.querySelector('.bench-picks'), focused = picks.contains(document.activeElement);
     picks.setAttribute('aria-label', key === 'a' ? tr('Choose the controller') : tr('Choose the part'));
     picks.replaceChildren(...lists[key].map((option) => {
       const on = option === chosen;
@@ -123,10 +124,10 @@ export function initBench(root, { calm = false } = {}) {
         event.preventDefault();
         const all = lists[key];
         choose(key, all[(all.indexOf(option) + step + all.length) % all.length]);
-        picks.querySelector('[aria-checked="true"]').focus();
       });
       return button;
     }));
+    if (focused) picks.querySelector('[aria-checked="true"]').focus();
   }
 
   function choose(key, option) {
@@ -142,7 +143,10 @@ export function initBench(root, { calm = false } = {}) {
   async function judge() {
     const { a, b } = pick;
     let m;
-    try { m = await load(); } catch { return; }
+    try { m = await load(); } catch {
+      if (joined && pick.a === a && pick.b === b) panel.replaceChildren(el('p', 'bench-answer', tr('No answer')), el('p', 'bench-why', tr('The check could not load. Unplug the cable and plug it in again.')));
+      return;
+    }
     if (!joined || pick.a !== a || pick.b !== b) return;
     verdict = judgePair(a, b, m);
     root.dataset.state = verdict.fits ? 'fits' : 'clash';

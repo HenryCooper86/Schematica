@@ -72,6 +72,8 @@ export async function runWelcomeChecks({ send, js, check, origin, sleep, waitFor
   const boards = await js(`(async () => (await import('/src/examples.js')).EXAMPLES.length)()`);
   await waitFor(`document.querySelectorAll('.shelf-row li').length === ${boards} && document.querySelector('.shelf-row img').naturalWidth > 0`, { tries: 100, settle: true });
   check('the shelf draws the examples, one link each', await js(`document.querySelectorAll('.shelf-row a[data-example]').length === ${boards} && document.querySelector('.shelf-row img').naturalWidth > 0`));
+  const aimed = await js(`(async () => { const link = document.querySelector('.shelf-row a[data-example]'); link.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); for (let i = 0; i < 40 && !link.dataset.ready; i++) await new Promise(r => setTimeout(r, 50)); const { decodeShare } = await import('/src/share.js'); const { EXAMPLES } = await import('/src/examples.js'); return JSON.parse(await decodeShare(link.href.split('#')[1])).title === EXAMPLES.find(e => e.id === link.dataset.example).doc.title; })()`);
+  check('a link on the shelf carries its board, so it opens in a new tab too', aimed === true, String(aimed));
   await js(`document.querySelector('.shelf-groups [data-group="Network"]').click(); true`);
   const network = await js(`(async () => (await import('/src/examples.js')).EXAMPLES.filter(e => e.group === 'Network').length)()`);
   check('the shelf can be narrowed to one kind of board', await js(`document.querySelectorAll('.shelf-row li').length === ${network}`));
@@ -85,6 +87,9 @@ export async function runWelcomeChecks({ send, js, check, origin, sleep, waitFor
     return { lit: [...document.querySelectorAll('.flow-item.lit')].map(b => b.dataset.item), paths: paths.length, inside: paths.every(b => b.y >= -2 && b.y + b.height <= map.height + 2 && b.x >= -2 && b.x + b.width <= map.width + 30), pressed: document.querySelector('[data-scenario="kicad"]').getAttribute('aria-pressed') };
   })()`);
   check('a scenario lights its path through the map, drawn where the items are', flow.lit.includes('kicad') && flow.lit.includes('store') && flow.paths >= 1 && flow.inside && flow.pressed === 'true', JSON.stringify(flow));
+
+  const pause = await js(`(async () => { const tour = document.querySelector('.flow-tour'), at = () => document.querySelector('.flow-kicker').textContent, playing = tour.textContent; tour.click(); const held = at(); await new Promise(r => setTimeout(r, 2500)); return { playing, paused: tour.textContent, still: at() === held, packets: document.querySelectorAll('.flow-packet').length }; })()`);
+  check('the tour can be paused and then stands still', pause.playing === 'Pause the tour' && pause.paused === 'Play the tour' && pause.still && pause.packets === 0, JSON.stringify(pause));
 
   await js(`document.querySelector('.flow-item[data-item="interfaces"]').click(); true`);
   const item = await js(`({ title: document.querySelector('.flow-card-title').textContent, files: [...document.querySelectorAll('.flow-files a')].map(a => a.href), pressed: document.querySelectorAll('.flow-scenario[aria-pressed="true"]').length })`);

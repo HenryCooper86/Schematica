@@ -223,7 +223,10 @@ html[data-theme="light"] .show-screen video { box-shadow: 0 0 0 1px var(--line2)
 
 /* How it fits together (src/welcome-flow.js). */
 .flow { margin-top: 28px; }
+.flow-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
 .flow-scenarios { display: flex; flex-wrap: wrap; gap: 8px; }
+.flow-tour { min-height: 36px; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.flow-tour:hover { color: var(--text); }
 .flow-scenario { min-height: 36px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 999px; background: var(--bg1); color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .2s, color .2s, background-color .2s; }
 .flow-scenario:hover { color: var(--text); border-color: var(--accent); }
 .flow-scenario[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-strong); }

@@ -20,11 +20,25 @@ export function initFlow(root, { calm = false } = {}) {
   let touched = false;
   let visible = false;
   let refs = null;
+  let running = false; // whether the next hop is due
 
   const clear = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(frame); };
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
+  // Stands still where it is, with the wire under way drawn to its end.
+  function stop() {
+    clear();
+    for (const dot of refs.wires.querySelectorAll('.flow-packet')) dot.remove();
+    for (const wire of refs.wires.querySelectorAll('.flow-path')) wire.removeAttribute('style');
+    setRunning(false);
+  }
+  function setRunning(on) {
+    running = on;
+    if (refs.tour) refs.tour.textContent = on ? tr('Pause the tour') : tr('Play the tour');
+  }
+
   function render() {
+    const paused = refs && !running;
     clear();
     const scenarios = el('div', 'flow-scenarios');
     scenarios.setAttribute('role', 'group');
@@ -35,6 +49,19 @@ export function initFlow(root, { calm = false } = {}) {
       button.dataset.scenario = entry.id;
       button.addEventListener('click', () => { touched = true; play(entry.id); });
       scenarios.append(button);
+    }
+    const head = el('div', 'flow-head');
+    head.append(scenarios);
+    let tour = null;
+    if (!calm) {
+      tour = el('button', 'flow-tour');
+      tour.type = 'button';
+      tour.addEventListener('click', () => {
+        touched = running;
+        if (running) stop();
+        else play(scenario?.id ?? ARCHITECTURE.scenarios[0].id, { from: hop + 1 < (scenario?.hops.length ?? 0) ? Math.max(0, hop) : 0 });
+      });
+      head.append(tour);
     }
     const map = el('div', 'flow-map');
     const wires = document.createElementNS(SVG_NS, 'svg');
@@ -70,10 +97,16 @@ export function initFlow(root, { calm = false } = {}) {
     const story = el('div', 'flow-story');
     const card = el('div', 'flow-card');
     detail.append(story, card);
-    root.replaceChildren(scenarios, map, detail);
-    refs = { scenarios, map, wires, items, story, card };
+    // Nothing may change under somebody who is reading or tabbing through it.
+    const hold = () => { if (running) { touched = true; stop(); } };
+    map.addEventListener('focusin', hold);
+    detail.addEventListener('focusin', hold);
+    card.addEventListener('pointerenter', hold);
+    root.replaceChildren(head, map, detail);
+    refs = { scenarios, map, wires, items, story, card, tour };
+    setRunning(false);
     layoutWires();
-    if (scenario) play(scenario.id, { from: Math.max(0, hop) });
+    if (scenario) { play(scenario.id, { from: Math.max(0, hop) }); if (paused) stop(); }
     else if (chosen) select(chosen);
     else describe('store');
   }
@@ -141,6 +174,7 @@ export function initFlow(root, { calm = false } = {}) {
     for (const old of refs.wires.querySelectorAll('.flow-path, .flow-packet')) old.remove();
     refs.map.classList.add('flow-playing');
     if (calm) { scenario.hops.forEach((_, i) => light(i, false)); return; }
+    setRunning(true);
     const run = (i) => {
       light(i, true);
       if (i + 1 < scenario.hops.length) later(() => run(i + 1), HOP_MS);
@@ -192,7 +226,7 @@ export function initFlow(root, { calm = false } = {}) {
   }
 
   function next() {
-    if (touched) return;
+    if (touched) { setRunning(false); return; }
     if (!visible || document.hidden) { later(next, 1500); return; }
     const list = ARCHITECTURE.scenarios;
     play(list[(list.findIndex((entry) => entry.id === scenario.id) + 1) % list.length].id);
@@ -200,7 +234,7 @@ export function initFlow(root, { calm = false } = {}) {
 
   // A pressed item stops the tour and shows what reaches it and where it leads.
   function select(id) {
-    clear();
+    stop();
     scenario = null;
     chosen = id;
     refs.map.classList.remove('flow-playing');

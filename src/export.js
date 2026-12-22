@@ -85,6 +85,10 @@ export function exportPDF(svgString, done, { width = null, background = themeBac
   });
 }
 
+// A board's title as a file name: letters and digits of any script are kept,
+// so two boards with Chinese titles do not both download as "_".
+export const fileStem = (title) => (title || 'schematica').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_');
+
 export function download(filename, data, mime) {
   const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
   const url = URL.createObjectURL(blob);

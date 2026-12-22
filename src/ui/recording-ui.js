@@ -1,6 +1,7 @@
 // The Rec button (the Present menu's Record video row) and the recording
 // dialog (video formats plus animated GIF).
 import { createRecorder } from '../recorder.js';
+import { fileStem } from '../export.js';
 import { toast, escAttr, openModal } from './press.js';
 import { tr, onLanguageChange } from '../i18n.js';
 
@@ -95,7 +96,7 @@ export function initRecording({ svg, store, onStatus = () => {} }) {
         format,
         audio: format === 'gif' ? 'none' : audio,
         musicFile,
-        basename: (store.doc.title || 'schematica').replace(/[^\w-]+/g, '_'),
+        basename: fileStem(store.doc.title),
         onState,
       });
       recDialog.close();

@@ -219,7 +219,9 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     document.getElementById('present-relationship').textContent = stop ? storyRelationshipText(store.doc, step, presentState.stop) : '';
     presentState.caption = stop ? (stop.caption || step.caption || '') : (step.caption || '');
     if (stop && !node) presentState.caption = tr('Missing part: {id}. {caption}', { id: stop.node, caption: presentState.caption });
-    const stopsRail = document.getElementById('present-stops');
+    const stopsRail = document.getElementById('present-stops'), rail = document.getElementById('present-chapters');
+    // The rows are built again on every step; whoever was on one stays on it.
+    const held = [rail, stopsRail].find((row) => row.contains(document.activeElement));
     stopsRail.replaceChildren(...(step.stops || []).map((s, i) => {
       const b = document.createElement('button');
       b.textContent = `${i + 1}. ${store.doc.nodes.find(n => n.id === s.node)?.label || tr('Missing part')}`;
@@ -231,7 +233,6 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     document.getElementById('present-caption').textContent = presentState.caption;
     document.getElementById('present-counter').textContent = presentState.counter;
     document.getElementById('present-title').textContent = step.label;
-    const rail = document.getElementById('present-chapters');
     rail.replaceChildren(...steps.map((s, i) => {
       const button = document.createElement('button');
       button.textContent = `${i + 1}. ${s.label}`;
@@ -239,6 +240,7 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
       button.onclick = () => { playback.pause(); presentState.index = i; presentState.stop = -1; presentShow(); };
       return button;
     }));
+    held?.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
     for (const nav of [rail, stopsRail]) nav.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest', inline:'nearest'});
     document.getElementById('present-prev').disabled = !nextStoryPosition(steps, presentState.index, presentState.stop, -1);
     document.getElementById('present-next').disabled = !nextStoryPosition(steps, presentState.index, presentState.stop, 1);
@@ -271,9 +273,11 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     }
   }
 
+  let presentOpener = null; // what had the focus before the story began
   // Starts at the first chapter unless a position is given (a story link).
   function presentEnter({ index = 0, stop = -1 } = {}) {
     if (!(store.doc.journey || []).length) return;
+    presentOpener = document.activeElement;
     presentState.active = true;
     tools.ui.presenting = true;
     presentState.index = index;
@@ -282,6 +286,7 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     overlay.hidden = false;
     window.addEventListener('keydown', presentKeys, true);
     presentShow();
+    document.getElementById('present-play').focus({ preventScroll: true });
   }
 
   function presentExit() {
@@ -293,7 +298,11 @@ export function initJourney({ svg, store, tools, render, recorder, propsPanel })
     presentState.caption = '';
     presentState.counter = '';
     document.getElementById('app').classList.remove('presenting');
+    const inside = overlay.contains(document.activeElement);
     overlay.hidden = true;
+    // Back to what opened it, or to the Present menu when that has closed.
+    if (inside) (presentOpener?.isConnected && presentOpener !== document.body && presentOpener.getClientRects().length ? presentOpener : document.getElementById('btn-present'))?.focus({ preventScroll: true });
+    presentOpener = null;
     window.removeEventListener('keydown', presentKeys, true);
     recorder.setOverlay('', '');
     tools.ui.story = null;

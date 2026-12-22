@@ -1,6 +1,6 @@
 // The overview page shares appearance and translations with the editor and
 // the guide, and never loads or changes a working board.
-import { initI18n, onLanguageChange, tr } from './i18n.js';
+import { getLang, initI18n, onLanguageChange, tr } from './i18n.js';
 import { translateStatic, initLanguageSwitch } from './ui/i18n-dom.js';
 import { initAppearance } from './ui/theme-ui.js';
 import { initBench } from './welcome-bench.js';
@@ -34,16 +34,25 @@ initFlow(document.getElementById('welcome-flow'), { calm });
 // the editor still works.
 document.addEventListener('click', async (event) => {
   const link = event.target.closest('a[data-example]');
-  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+  if (!link || link.dataset.ready === getLang() || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
   event.preventDefault();
-  try {
-    const [{ EXAMPLES }, { encodeShare }] = await Promise.all([import('./examples.js'), import('./share.js')]);
-    const example = EXAMPLES.find((entry) => entry.id === link.dataset.example);
-    location.href = `index.html#${await encodeShare(example.doc)}`;
-  } catch {
-    location.href = link.href;
-  }
+  await aim(link);
+  location.href = link.href;
 });
+// Pointing at a link or tabbing to it puts the board in it beforehand, so it
+// also opens in a new tab or can be copied.
+for (const type of ['pointerover', 'focusin']) document.addEventListener(type, (event) => {
+  const link = event.target.closest?.('a[data-example]');
+  if (link && link.dataset.ready !== getLang()) aim(link);
+});
+async function aim(link) {
+  try {
+    const lang = getLang(), [{ EXAMPLES, localizedExample }, { encodeShare }] = await Promise.all([import('./examples.js'), import('./share.js')]);
+    const example = localizedExample(EXAMPLES.find((entry) => entry.id === link.dataset.example), lang);
+    link.href = `index.html#${await encodeShare(example.doc)}`;
+    link.dataset.ready = lang;
+  } catch { /* the plain link to the editor still works */ }
+}
 
 // The recordings share one screen. The chosen one plays while it is on
 // screen; with reduced motion, or without IntersectionObserver, it waits for
@@ -54,8 +63,9 @@ const plays = !calm && 'IntersectionObserver' in window;
 let onScreen = false;
 const playShown = () => panels.forEach((panel) => {
   const video = panel.querySelector('video');
+  if (panel.hidden) { video.pause(); return; }
   if (!plays) return;
-  if (onScreen && !panel.hidden) video.play().catch(() => { video.controls = true; });
+  if (onScreen) video.play().catch(() => { video.controls = true; });
   else video.pause();
 });
 const pick = (i, focus = false) => {

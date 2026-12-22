@@ -5,7 +5,7 @@
 // revision of the board first, refuses to go on silently when that copy could
 // not be stored, and afterwards says where the old board went.
 import { serialize } from '../serialize.js';
-import { download } from '../export.js';
+import { download, fileStem } from '../export.js';
 import { toast } from './press.js';
 import { tr } from '../i18n.js';
 
@@ -52,7 +52,7 @@ export async function replaceBoard(store, doc, { notice = '' } = {}) {
   if (!kept) {
     // The copy lives in memory only. Offer a file before it can be lost.
     if (!confirm(tr('This browser could not keep a copy of the current board. Download it as a file, then replace it?'))) return false;
-    download(`${(previous.title || 'schematica').replace(/[^\w-]+/g, '_')}.schematica.json`, serialize(previous), 'application/json');
+    download(`${fileStem(previous.title)}.schematica.json`, serialize(previous), 'application/json');
   }
   if (store.replaceDoc(doc) === false) return false;
   const message = kept ? tr('Previous board kept in Review → Revisions.') : tr('Previous board saved to a file.');
