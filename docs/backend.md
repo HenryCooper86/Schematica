@@ -59,7 +59,8 @@ Both Caddyfiles serve HTTP/1.1 and HTTP/2 only (`protocols h1 h2`): Compose
 publishes TCP 443, so advertising HTTP/3 over UDP would send browsers to a
 port that never answers. Caddy's default proxy handling flushes
 `text/event-stream` responses immediately, so replies remain streamed. See [Caddy's proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#streaming).
-Both Caddyfiles compress what they proxy (`encode zstd gzip`). The app serves
+Both Caddyfiles compress what they proxy (`encode gzip`; zstd for the
+editor's 190 files at once does not fit in the container's 256 MB). The app serves
 its pages with `Cache-Control: no-cache` plus a weak ETag and Last-Modified,
 so a browser revalidates them on every load. When the image was built with
 `SCHEMATICA_RELEASE=<commit>` (the deploy script passes it as a build

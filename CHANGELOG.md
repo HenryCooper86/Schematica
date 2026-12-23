@@ -17,6 +17,8 @@
 
 ### Fixed
 
+- The website loads reliably again. Its proxy could run out of memory while a browser
+  fetched the editor's files, which left the page without its parts and tools.
 - **Pull-request review.** A changed file that GitHub did not list, or whose old version
   could not be read, no longer lets the check pass quietly. A renamed net is no longer
   reported as a removed and an added connection, and a comment left by an earlier push is

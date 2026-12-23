@@ -85,7 +85,7 @@ test('one folder combines project access and save feedback beside the title', ()
 });
 
 test('Caddy compresses what it proxies', () => {
-  for (const name of ['deploy/Caddyfile', 'deploy/Caddyfile.ip']) assert.match(read(name), /^\s*encode zstd gzip$/m, name);
+  for (const name of ['deploy/Caddyfile', 'deploy/Caddyfile.ip']) assert.match(read(name), /^\s*encode gzip$/m, name);
 });
 
 test('every module in each page\'s static import graph is preloaded, in discovery order', async () => {

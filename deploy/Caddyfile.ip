@@ -15,7 +15,8 @@
 			disable_tlsalpn_challenge
 		}
 	}
-	encode zstd gzip
+	# gzip only; see Caddyfile.
+	encode gzip
 	# One JSON access line per request in `docker compose logs web`. Caddy
 	# already redacts Authorization and Cookie; delete every header that can
 	# carry a provider key or team credential outright.

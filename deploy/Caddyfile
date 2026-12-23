@@ -7,7 +7,9 @@
 }
 
 {$SCHEMATICA_DOMAIN} {
-	encode zstd gzip
+	# gzip only. The editor asks for about 190 files at once, and a zstd stream
+	# for each fills the container's 256 MB, so Caddy is killed mid-page.
+	encode gzip
 	# One JSON access line per request in `docker compose logs web`. Caddy
 	# already redacts Authorization and Cookie; delete every header that can
 	# carry a provider key or team credential outright.
