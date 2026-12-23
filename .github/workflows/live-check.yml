@@ -1,0 +1,28 @@
+name: Live site check
+
+# Run by hand, to see from another network whether a browser can load the
+# deployed editor. It reads the public site and changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      loads:
+        description: How many times to load the editor (1 to 20)
+        default: '8'
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Load the live editor in Chrome
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          LOADS: ${{ inputs.loads }}
+        run: node scripts/check-live.mjs https://schematica.bionicloud.net/index.html --loads "$LOADS"

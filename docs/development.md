@@ -189,3 +189,9 @@ Use the [Lightsail runbook](lightsail-deployment.md) for release gates and rollb
 the [backend guide](backend.md) for server settings and the
 [team-review operator guide](team-reviews.md) for private persistent storage.
 Design specs and implementation plans from earlier work are kept, as history, under [superpowers](superpowers/README.md).
+
+To see whether a browser can load the deployed editor, run
+`node scripts/check-live.mjs https://your-host/index.html`. It opens the page in
+Chrome eight times with an empty cache and lists the files that did not arrive. The
+**Live site check** workflow does the same from GitHub's network when you start it by
+hand, which tells a fault on the server from one on your own network.

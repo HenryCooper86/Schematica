@@ -14,6 +14,7 @@ const SCRIPTS = [
   'scripts/evaluate-evidence.mjs',
   'scripts/benchmark.mjs',
   'scripts/check-source.mjs',
+  'scripts/check-live.mjs',
   'scripts/vendor-document-readers.mjs',
   'scripts/docs-animations.mjs',
 ];
