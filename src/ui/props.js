@@ -1,4 +1,5 @@
 // The floating properties panel for the current selection.
+import { setFolded } from '../fold.js';
 import {
   updateItem, findItem, deleteItems, setLock, nextLockState, isLocked, lockedKeptMessage,
   NODE_STATUSES, NODE_FLAGS,
@@ -115,6 +116,14 @@ export function alignGroup(ability, gap) {
     + ` aria-label="${escAttr(tr('Gap in pixels'))}">`
     + `<button id="props-tidy" title="${escAttr(tr('Set one gap between the cards along their main axis'))}"`
     + `${ability.canTidy ? '' : ' disabled'}>${escAttr(tr('Tidy'))}</button></div>`;
+}
+
+// The Fold row of a zone, a chip that reads as its state like the Lock row.
+export function foldField(zone) {
+  const on = !!zone.folded;
+  return `<label for="props-fold">${escAttr(tr('Zone contents'))}</label><div class="chips">`
+    + `<button id="props-fold" class="chip${on ? ' active' : ''}" data-foldzone="1" aria-pressed="${on}" title="${escAttr(on ? tr('Open the zone (.)') : tr('Fold the zone into one card (.)'))}">`
+    + `${escAttr(on ? tr('Folded into one card') : tr('Shown'))}</button></div>`;
 }
 
 // Zone and swimlane color rows use the same swatch picker as net_draw
@@ -379,6 +388,10 @@ export function createPropsPanel({ store, editor, tools }) {
       const cur = findItem(store.doc, item.id)?.item;
       if (cur) setLock(store, [item.id], !isLocked(cur));
     });
+    toggleIn('[data-foldzone]', () => {
+      const cur = findItem(store.doc, item.id)?.item;
+      if (cur) setFolded(store, [item.id], !cur.folded);
+    });
     toggleIn('[data-swatch]', (btn) => updateItem(store, item.id, { color: btn.dataset.swatch || null }));
     toggleIn('[data-warrow]', (btn) => updateItem(store, item.id, { arrow: btn.dataset.warrow || null }));
     toggleIn('[data-wstyle]', (btn) => updateItem(store, item.id, { style: btn.dataset.wstyle || null }));
@@ -539,7 +552,7 @@ export function createPropsPanel({ store, editor, tools }) {
     else if (type === 'zone' && item.kind === 'swimlane') html = panelHeader(tr('Swimlane'), 'props') + swimlaneFields(item);
     else if (type === 'zone') {
       html = panelHeader(tr('Zone'), 'props') + propField(tr('Label'), `<input type="text" data-prop="label" value="${escAttr(item.label)}">`)
-        + colorSwatchRow(item.color) + lockField(item);
+        + colorSwatchRow(item.color) + lockField(item) + foldField(item);
     } else {
       html = panelHeader(tr('Note'), 'props')
         + propField(tr('Text'), `<textarea data-prop="text">${escAttr(item.text)}</textarea>`) + lockField(item);

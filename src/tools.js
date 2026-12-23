@@ -17,11 +17,15 @@ import { esc } from './render.js';
 import { toast } from './ui/press.js';
 import { tr, trd } from './i18n.js';
 import { createViewGestures } from './view-gestures.js';
+import { foldTargets, toggleFold, withFolded } from './fold.js';
 
 // requestRender(kind): 'all' (default) rebuilds the diagram, 'view' only moves
 // the camera, 'overlay' only redraws drag feedback. Hover effects (ports,
 // wire highlight) are pure CSS, so moving the pointer never re-renders.
-export function createTools({ svg, store, requestRender, onToolChange, onSave, library }) {
+// `drawn()` is the board as drawn, with folded zones as cards (src/fold.js):
+// what is measured on screen is measured there. `onQuickAdd` opens the list of
+// parts for a wire let go over empty canvas, or for the selected part.
+export function createTools({ svg, store, requestRender, onToolChange, onSave, library, drawn = () => store.doc, onQuickAdd = null }) {
   const view = { x: 40, y: 40, zoom: 1 };
   // Animate starts off, as in net_draw: wires are solid until the toggle (or a
   // wire's own "Always" flow setting) turns their traffic on.
@@ -102,8 +106,22 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     requestRender('view');
   }
 
+  // Slides the canvas just enough to show a card that landed off its edge.
+  function reveal(id) {
+    const node = store.doc.nodes.find((n) => n.id === id);
+    if (!node) return;
+    const r = nodeRect(node), box = svg.getBoundingClientRect(), M = 24;
+    const shift = (from, size, room) => (from < M ? M - from : Math.min(0, room - M - (from + size)));
+    const dx = shift(view.x + r.x * view.zoom, r.w * view.zoom, box.width);
+    const dy = shift(view.y + r.y * view.zoom, r.h * view.zoom, box.height);
+    if (!dx && !dy) return;
+    view.x += dx;
+    view.y += dy;
+    requestRender('view');
+  }
+
   function zoomFit() {
-    const b = contentBounds(store.doc);
+    const b = contentBounds(drawn());
     if (!b) { zoomReset(); return; }
     const r = svg.getBoundingClientRect();
     const M = 40;
@@ -194,6 +212,19 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
 
   function portUnder(e) {
     return document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.portg:not([data-unsupported])') || null;
+  }
+
+  // A press on a pin that barely moves is a click, not a wire to nowhere.
+  const QUICK_ADD_PULL = 24;
+  function overEmptyCanvas(e) {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    return !!el && svg.contains(el) && !el.closest('.node, .note, [data-fold]');
+  }
+
+  function clearDraft() {
+    if (drag || !ui.wireDraft) return;
+    ui.wireDraft = null;
+    requestRender('overlay');
   }
 
   function portRef(el) {
@@ -307,11 +338,17 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (e.button !== 0) return;
     const pt = toWorld(e);
 
+    const foldEl = e.target.closest('[data-fold]');
+    if (foldEl) {
+      toggleFold(store, store.doc.zones.filter((z) => z.id === foldEl.dataset.fold));
+      return;
+    }
+
     const portEl = e.target.closest('.portg');
     if (portEl?.dataset.unsupported) return;
     if (portEl) {
       ui.wireDraft = { from: portRef(portEl), cursor: pt };
-      drag = { mode: 'wire' };
+      drag = { mode: 'wire', sx: e.clientX, sy: e.clientY };
       svg.classList.add('drafting');
       capturePointer(e);
       requestRender('overlay');
@@ -343,7 +380,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
         const ref = found.item[wendEl.dataset.wend === 'to' ? 'to' : 'from'];
         if (portBus(ref)) {
           ui.wireDraft = { from: { node: ref.node, port: ref.port }, cursor: pt };
-          drag = { mode: 'wire', fresh };
+          drag = { mode: 'wire', fresh, sx: e.clientX, sy: e.clientY };
           svg.classList.add('drafting');
           capturePointer(e);
           requestRender('overlay');
@@ -407,7 +444,9 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       if (e.shiftKey) lastPress = { key: null, t: 0, x: 0, y: 0 };
       else if (isDoubleClick(id, e)) {
         const editEl = e.target.closest('[data-edit]');
-        openInlineEditor(id, editEl?.dataset.edit || EDIT_FIELDS[itemEl.dataset.type], e.clientX, e.clientY);
+        // The card of a folded zone is the zone: its name is all there is to edit.
+        const zone = store.doc.zones.some((z) => z.id === id);
+        openInlineEditor(id, (!zone && editEl?.dataset.edit) || EDIT_FIELDS[zone ? 'zone' : itemEl.dataset.type], e.clientX, e.clientY);
         return;
       }
       if (e.shiftKey) {
@@ -523,6 +562,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       // later pointerdown. A fan-out that lands nowhere leaves the drawn wire
       // as fresh as it was.
       if (drag.fresh && store.selection.size === 1 && store.selection.has(drag.fresh)) freshWire = drag.fresh;
+      const pulled = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
       drag = null;
       const el = portUnder(e);
       const draft = ui.wireDraft;
@@ -531,6 +571,11 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       svg.classList.remove('drafting');
       if (draft && canLandOn(el, draft.from)) {
         finishWire(draft.from, portRef(el), e);
+      } else if (draft && onQuickAdd && pulled > QUICK_ADD_PULL && overEmptyCanvas(e)) {
+        // Let go over nothing: the wire waits where it is while the list of
+        // parts that fit it is open.
+        ui.wireDraft = { from: draft.from, cursor: toWorld(e) };
+        onQuickAdd({ from: draft.from, at: toWorld(e), x: e.clientX, y: e.clientY, done: clearDraft });
       }
       requestRender('overlay');
       return;
@@ -554,7 +599,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       const m = ui.marquee;
       ui.marquee = null;
       if (m && (m.w > 2 || m.h > 2)) {
-        const hits = hitMarquee(store.doc, m);
+        const hits = hitMarquee(drawn(), m);
         if (drag.additive) {
           for (const id of hits) store.selection.add(id);
           store.setSelection([...store.selection]);
@@ -677,7 +722,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     }
     if (mod && e.key.toLowerCase() === 'd') {
       e.preventDefault();
-      const ids = duplicateItems(store, [...store.selection]);
+      const ids = duplicateItems(store, withFolded(store.doc, store.selection));
       if (ids.length) store.setSelection(ids);
       return;
     }
@@ -708,6 +753,17 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (mod && e.key.toLowerCase() === 'v') {
       e.preventDefault();
       pasteClipboard();
+      return;
+    }
+    // Tab from a card on the canvas adds a part wired to it. Only while the
+    // canvas itself has focus, so Tab still leaves it: Escape first.
+    if (e.key === 'Tab' && !mod && !e.shiftKey && !e.altKey) {
+      if (!onQuickAdd || document.activeElement !== svg || store.selection.size !== 1) return;
+      const [id] = store.selection;
+      const card = svg.querySelector(`.node[data-id="${CSS.escape(id)}"] .card`)?.getBoundingClientRect();
+      if (!card || !store.doc.nodes.some((n) => n.id === id)) return;
+      e.preventDefault();
+      onQuickAdd({ from: { node: id }, at: null, x: card.right + 12, y: card.top, done: () => {} });
       return;
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -751,6 +807,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     if (k === 'h') setTool('pan');
     if (k === 'f') zoomFit();
     if (k === 'k') toggleLock();
+    if (k === '.') toggleFold(store, foldTargets(store.doc, store.selection));
   });
 
   window.addEventListener('keyup', (e) => {
@@ -943,7 +1000,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
   }, { documentOnly: true });
 
   return {
-    view, ui, setTool, setViewOnly, zoomBy, zoomReset, zoomFit, toWorld,
+    view, ui, setTool, setViewOnly, zoomBy, zoomReset, zoomFit, reveal, toWorld,
     alignSelection, distributeSelection, tidySelection, alignState,
   };
 }

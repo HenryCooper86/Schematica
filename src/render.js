@@ -183,6 +183,7 @@ function figureMarkup(part, W, H, acc, selected, labelLines, metaLines) {
 function endpointName(index, ref) {
   const node = index.byId.get(ref.node);
   if (!node) return `${ref.node} · ${ref.port}`;
+  if (node.fold) return node.label;
   const part = displayPart(node, index.incident.get(node.id));
   const port = part.ports.find(p => p.id === ref.port);
   const name = port?.name && port.name !== ref.port ? `${port.name} (${ref.port})` : ref.port;
@@ -222,6 +223,23 @@ function portsMarkup(node, part, acc, W, H, index) {
 const STATUS_COLORS = {
   planned: '#94a3b8', prototype: '#f59e0b', tested: '#38bdf8', production: '#34d399', deprecated: '#f87171',
 };
+
+// The fold control: a small button on a zone's top edge, or on the card a
+// folded zone is drawn as. Live canvas only; tools.js handles the press.
+function foldToggleMarkup(id, x, y, folded, color) {
+  const c = esc(color);
+  return `<g class="fold-toggle" data-fold="${esc(id)}" cursor="pointer"><title>${esc(folded ? tr('Open the zone (.)') : tr('Fold the zone into one card (.)'))}</title>`
+    + `<rect x="${x}" y="${y}" width="18" height="18" rx="6" fill="${CHIP_BG}" stroke="${c}" stroke-opacity="0.8"/>`
+    + `<path d="M ${x + 5} ${y + 9} h 8${folded ? ` M ${x + 9} ${y + 5} v 8` : ''}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+}
+
+// What tells a folded zone's card from a part: the zone's own outline, faint,
+// where its contents are, and a second card's edge under the first.
+function foldBackMarkup({ w, h }, W, H, color) {
+  const c = esc(color);
+  return `<rect class="fold-outline" width="${w}" height="${h}" rx="14" fill="none" stroke="${c}" stroke-opacity="0.28" stroke-dasharray="2 7" pointer-events="none"/>`
+    + `<rect x="5" y="5" width="${W}" height="${H}" rx="14" fill="${CHIP_BG}" stroke="${c}" stroke-opacity="0.5"/>`;
+}
 
 // Flags render like net_draw's effect badges: a ringed circle with a small
 // icon on the card's top-right edge, and a halo around the card in the color
@@ -390,6 +408,7 @@ function nodeMarkup(node, selected, ui, animating, now, index) {
   // A replay shows the condition the clock has reached, over whatever the
   // card itself carries, without editing the board.
   const shown = ui?.conditions?.has(node.id) ? { ...node, condition: ui.conditions.get(node.id) } : node;
+  if (node.fold) s += foldBackMarkup(node.fold, W, H, acc);
   s += haloMarkup(shown, W, H, animating, now);
   if (selected) {
     s += `<rect x="-5" y="-5" width="${W + 10}" height="${H + 10}" rx="18" fill="none"`
@@ -445,7 +464,7 @@ function nodeMarkup(node, selected, ui, animating, now, index) {
   const tagEnd = tags.length ? Math.round((tagXs.at(-1) + tagPillWidth(tags.at(-1).label)) * 100) / 100 : 0;
   s += flagBadgesMarkup(flags, W, Math.max(tagEnd, tagRowEnd(tags)));
   if (node.locked) s += lockMarkup(W - 16, H - 16);
-  if (ui.ports !== false) s += portsMarkup(node, part, acc, W, H, index);
+  if (ui.ports !== false) s += node.fold ? foldToggleMarkup(node.id, W - 13, -7, true, acc) : portsMarkup(node, part, acc, W, H, index);
   s += '</g>';
   return s;
 }
@@ -464,8 +483,9 @@ function wireMarkup(index, wire, selected, ui, animating, now) {
   const a = byId.get(wire.from.node);
   const b = byId.get(wire.to.node);
   if (!a || !b) return '';
-  const invalid = !nodePart(a).ports.some((p) => p.id === wire.from.port)
-    || !nodePart(b).ports.some((p) => p.id === wire.to.port);
+  // An end inside a folded zone is drawn to its card, which has no pins.
+  const lost = (node, ref) => !node.fold && !nodePart(node).ports.some((p) => p.id === ref.port);
+  const invalid = lost(a, wire.from) || lost(b, wire.to);
   const bus = BUSES[wire.bus] || BUSES.gpio;
   const geo = index.routes.get(wire.id);
   const sneak = wire.style === 'sneakernet';
@@ -648,7 +668,7 @@ function swimlaneMarkup(zone, selected) {
   return s;
 }
 
-function zoneMarkup(zone, selected) {
+function zoneMarkup(zone, selected, live) {
   if (zone.kind === 'swimlane') return swimlaneMarkup(zone, selected);
   const color = zone.color || '#4a90d9';
   let s = `<g class="zone" data-id="${esc(zone.id)}" data-type="zone">`;
@@ -681,6 +701,11 @@ function zoneMarkup(zone, selected) {
       : label.lines.map((line, j) => `<tspan x="${cx}" dy="${j ? ZONE_LABEL_LINE_H : 0}"${squeeze(line)}>${esc(line)}</tspan>`).join(''))
     + '</text>';
   if (zone.locked) s += lockMarkup(zone.x + zone.w - 18, zone.y - 6);
+  if (live) {
+    // On the top edge, or the bottom one when the caption needs all of the top.
+    const inset = zone.locked ? 46 : 32, crowded = label.x + label.width > zone.w - inset - 6;
+    s += foldToggleMarkup(zone.id, zone.x + zone.w - inset, (crowded ? zone.y + zone.h : zone.y) - 9, false, color);
+  }
   if (selected && !zone.locked) s += zoneHandlesMarkup(zone);
   s += '</g>';
   return s;
@@ -719,7 +744,7 @@ function itemMarkup(layer, item, index, ui) {
   const selected = ui.selection?.has(item.id) || false;
   const animating = !!ui.animate;
   const now = Number.isFinite(ui.now) ? ui.now : null;
-  if (layer === 'zones') return zoneMarkup(item, selected);
+  if (layer === 'zones') return zoneMarkup(item, selected, ui.ports !== false);
   if (layer === 'wires') return wireMarkup(index, item, selected, ui, animating, now);
   if (layer === 'labels') return wireLabelMarkup(index, item, selected, ui);
   if (layer === 'nodes') return nodeMarkup(item, selected, ui, animating, now, index);
@@ -782,7 +807,8 @@ export function overlayMarkup(doc, ui) {
   }
   if (ui.wireDraft) {
     const { from, cursor } = ui.wireDraft;
-    const node = doc.nodes.find((n) => n.id === from.node);
+    const shown = doc.foldOwner?.get(from.node) ?? from.node;
+    const node = doc.nodes.find((n) => n.id === shown);
     if (node) {
       const part = displayPart(node, doc.wires);
       const port = part.ports.find(p => p.id === from.port);

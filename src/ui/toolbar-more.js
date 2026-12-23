@@ -16,6 +16,7 @@ const LABELS = {
   'btn-grid': () => tr('Grid dots'),
   'btn-snap': () => tr('Snap to grid'),
   'btn-power-tags': () => tr('Power as tags'),
+  'btn-tidy': () => tr('Tidy board…'),
   'btn-palette': () => tr('Parts palette (B)'),
   'btn-panels': () => tr('Right panels (P)'),
   'btn-shortcuts': () => tr('Keyboard shortcuts (?)'),

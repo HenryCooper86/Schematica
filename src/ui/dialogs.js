@@ -9,6 +9,7 @@ import { serializeFile, deserializeFile } from '../serialize.js';
 import { hasWork, replaceBoard } from './board-guard.js';
 import { buildExportSVG, exportBounds, exportPNG, exportPDF, download, fileStem, copyPNG } from '../export.js';
 import { encodeGIF } from '../gif.js';
+import { foldView } from '../fold.js';
 import { LOOP_MS, bakeFrame, esc } from '../render.js';
 import { buildBOM, bomCSV, bomMarkdown, bomHeaders, bomTotalMa, bomSummary, bomVisibleColumns } from '../bom.js';
 import { formatCurrent, formatCapacity, formatHours, powerSummary } from '../power.js';
@@ -20,6 +21,9 @@ import { tr, trd, fmtList, onLanguageChange } from '../i18n.js';
 import { knownValuesAvailable, applyKnownValues } from './known-values-ui.js';
 
 export function initDialogs({ store, netlists = null, getRootDoc = () => store.doc }) {
+  // A picture shows the board as it is drawn, folded zones included; the
+  // interactive HTML, reports and board files carry every part.
+  const picture = () => foldView(store.doc);
   const safeName = (ext, doc = store.doc) => `${fileStem(doc.title)}${ext}`;
 
   function saveJSON() {
@@ -51,7 +55,7 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
   let exportAspect = 1;
 
   document.getElementById('btn-export').addEventListener('click', () => {
-    const b = exportBounds(store.doc);
+    const b = exportBounds(picture());
     exportAspect = b.w / b.h;
     exportW.value = Math.round(b.w * 2);
     exportH.value = Math.round(b.h * 2);
@@ -78,7 +82,7 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
   document.getElementById('export-png-copy').addEventListener('click', async (event) => {
     const button = event.currentTarget; button.disabled = true;
     try {
-      await copyPNG(buildExportSVG(store.doc, exportOpts()), { width: clampPx(exportW.value), height: clampPx(exportH.value) });
+      await copyPNG(buildExportSVG(picture(), exportOpts()), { width: clampPx(exportW.value), height: clampPx(exportH.value) });
       exportDialog.close(); toast(tr('PNG copied to clipboard.'));
     } catch { toast(tr('Could not copy the image. Use PNG download instead.')); }
     finally { button.disabled = false; }
@@ -88,7 +92,7 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
     const height = clampPx(exportH.value);
     const filename = safeName('.png');
     exportDialog.close();
-    exportPNG(buildExportSVG(store.doc, exportOpts()), (blob) => {
+    exportPNG(buildExportSVG(picture(), exportOpts()), (blob) => {
       if (blob) download(filename, blob);
       else toast(tr('PNG export failed in this browser. The SVG export still works.'));
     }, { width, height });
@@ -99,13 +103,13 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
   });
   document.getElementById('export-svg-go').addEventListener('click', () => {
     exportDialog.close();
-    download(safeName('.svg'), buildExportSVG(store.doc, exportOpts('svg')), 'image/svg+xml');
+    download(safeName('.svg'), buildExportSVG(picture(), exportOpts('svg')), 'image/svg+xml');
   });
   document.getElementById('export-pdf-go').addEventListener('click', () => {
     const width = clampPx(exportW.value);
     const filename = safeName('.pdf');
     exportDialog.close();
-    exportPDF(buildExportSVG(store.doc, { ...exportOpts(), transparent: false }), (blob) => {
+    exportPDF(buildExportSVG(picture(), { ...exportOpts(), transparent: false }), (blob) => {
       if (blob) download(filename, blob);
       else toast(tr('PDF export failed in this browser. PNG and SVG still work.'));
     }, { width, background: themeBackground(exportOpts().theme) });
@@ -121,7 +125,7 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
     toast(tr('Rendering the seamless loop GIF…'));
     try {
       const filename = safeName('.loop.gif');
-      const doc = store.doc;
+      const doc = picture();
       const theme = exportOpts().theme;
       const b = exportBounds(doc);
       let width = Math.min(960, Math.max(16, Math.round(Number(exportW.value)) || 960));

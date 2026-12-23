@@ -131,6 +131,25 @@ part to see the lines of its supplies, or point at a tag to see that one wire.
 Where two cards sit too close for a tag, the short line stays. The setting is saved
 with the board and used in exports.
 
+To add a part that is already wired, drag from a port and let go over empty canvas.
+A list opens with the parts that have a matching port; type to search it, then press
+Enter. With one part selected on the canvas, **Tab** opens the same list for that part.
+The part and its wire are one undo step.
+
+To hide the detail of a zone, press the button on its edge, or select it and press
+**.** (full stop). The zone becomes one card with the wires that leave it. Every part is
+still there: checks, the BOM and reports read them all, and choosing one from a search
+or a finding opens the zone while it is selected. The setting is saved with the board,
+and pictures show the zone as you left it. Swimlanes do not fold.
+
+**More → Tidy board…** lays out the whole board again and shows it beside the board as it
+is. Nothing moves until you choose **Apply**, and one undo puts it back. Locked items stay
+where they are and every part stays in its zone. It is a starting point, not always an
+improvement on a board you arranged by hand. It does not work on a board with swimlanes.
+
+With nothing typed, **Explore** shows an outline: the zones, the parts in each and what
+they connect to. The pencil renames a part, and **Copy as Markdown** copies the outline.
+
 For a larger board, **Explore** or **/** searches placed parts. Filter by bus or
 choose a reading-detail level to focus the view. These filters do not remove
 parts. **Reset exploration** restores the view. Save a useful viewpoint through
@@ -677,6 +696,8 @@ Ctrl on Windows/Linux and Command on macOS. Press **?** for the full shortcut li
 | Delete the selection (locked items are kept) | Delete or Backspace |
 | Move selected items | Arrow keys; Shift+arrow for a grid step |
 | Lock / unlock | K |
+| Add a part connected to the selected one | Tab, with the canvas focused |
+| Fold / open a zone | . |
 | Show/hide palette / right panels / assistant | B / P / A |
 | Open the Connect ports form | Shift+C |
 | Submit the Connect ports form | Ctrl+Enter or Cmd+Enter |

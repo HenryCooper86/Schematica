@@ -471,4 +471,6 @@ export function initPalette({ svg, store, tools, library, editor, storage = null
     const kind = e.dataTransfer.getData('text/schematica-kind');
     if (kind) place(kind, null, pt.x, pt.y);
   });
+
+  return { noteRecent, recent: () => [...recent] };
 }

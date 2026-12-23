@@ -1,5 +1,6 @@
 import { rectsIntersect, nodeRect, NOTE_W, noteHeight, zoneMembers } from './geometry.js';
 import { findItem, isLocked } from './state.js';
+import { foldRect } from './fold.js';
 
 // The unlocked zones whose frame lies wholly inside `zone`: they travel with
 // it, as their cards already do (zoneMembers tests card centres against the
@@ -44,7 +45,8 @@ export function selectionRects(doc, selection) {
     const item = found.item;
     const box = found.type === 'node' ? nodeRect(item)
       : found.type === 'note' ? { x: item.x, y: item.y, w: NOTE_W, h: noteHeight(item.text) }
-        : { x: item.x, y: item.y, w: item.w, h: item.h };
+        // A folded zone lines up by the card it is drawn as.
+        : item.folded ? foldRect(doc, item) : { x: item.x, y: item.y, w: item.w, h: item.h };
     rects.push({ id, ...box, locked: isLocked(item) });
   }
   return rects;

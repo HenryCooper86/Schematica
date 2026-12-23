@@ -13,6 +13,7 @@ import { newDoc, NODE_STATUSES, NODE_FLAGS, SCHEMA_VERSION } from './state.js';
 import { nodeSize, LANE_MIN } from './geometry.js';
 import { normalizePart, partOf, LIMITS, HEX_COLOR } from './custom.js';
 import { laneShares } from './lanes.js';
+import { canFold } from './fold.js';
 import { tr, trd } from './i18n.js';
 import { MAX_BOARD_BYTES, assertBoardSize } from './board-limits.js';
 
@@ -340,6 +341,7 @@ export function deserialize(text, { depth = 0 } = {}) {
       }
     }
     if (lock(z.locked, z.id)) zone.locked = true;
+    if (z.folded === true && canFold(zone)) zone.folded = true;
     doc.zones.push(zone);
   }
 

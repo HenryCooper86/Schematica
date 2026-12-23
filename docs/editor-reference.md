@@ -16,6 +16,9 @@ start with [Getting started](getting-started.md).
 | Select / move | `V`, click or drag; marquee on empty canvas; shift-click adds |
 | Select all | `Ctrl/Cmd-A` — every card, zone, and note, exactly what a marquee across the whole board picks up |
 | Zone | `Z`, drag a rectangle (select it by its border or title); drag a corner handle to resize; dragging a zone carries the cards inside it |
+| Quick add | Let a wire go over empty canvas, or press `Tab` with one part selected and the canvas focused — lists the parts with a matching port and adds the chosen one already wired. `Escape` closes the list; with nothing selected `Tab` leaves the canvas as usual |
+| Fold a zone | The button on the zone's edge, `.`, or **Zone contents** in the properties panel — draws the zone as one card; see [Folded zones](#folded-zones) |
+| Tidy board | **More → Tidy board…** — previews the whole board laid out again; **Apply** is one undo step. Unavailable with swimlanes, or when no layout keeps every part in its zone |
 | Swimlane | `L`, drag a rectangle to create a lane container. Name the lanes, add or remove them and switch between horizontal and vertical lanes in the properties panel. Lanes share the swimlane equally until you drag the divider between two of them on the canvas or type a lane's share (%) beside its name; **Equalise lanes** returns to equal shares. With snapping on, a card dropped inside a lane centres on it |
 | Find a part | Type in the palette search — names, categories, buses, vendors (RDK, Journey), and the words engineers use for them (esp32, raspberry, k8s, lte, postgres, pfsense, wi-fi with or without the hyphen). Hover a tile for the guide's one-paragraph explanation of the part |
 | Board mode | **Hardware**, **Network** or **Security**, chosen on the empty-board card or with the switch above the palette search. The mode's categories lead the palette (Security starts with Threats, Network with Network) and the rest fold under **Other parts**; search ignores the fold. Security boards always show Disposition and Condition; the Check dialog hides **Power** on network and security boards without power wires. An unset mode follows the board's parts (dashed outline); clicking the chosen mode again clears it. Saved in the file as `mode`, one undo step, and never counted as an engineering change |
@@ -145,6 +148,19 @@ a centred card's left edge is its centre minus half its own width. Asking the
 assistant to rearrange the board afterwards lays the cards out again from
 scratch — alignment is an edit, not a constraint that persists.
 
+## Folded zones
+
+Folding changes only how a zone is drawn. The parts keep their positions, and checks,
+the BOM, reports and the design fingerprint do not change, so a finished review stays
+current. Wires inside the zone are hidden; wires that cross its edge end at the card. A
+dotted outline marks the space the zone takes when open. Moving the card moves what is
+inside; deleting it removes the zone and shows its parts again. A copy starts open.
+
+A hidden part that is selected or highlighted opens its zone until the selection moves
+on. Presenting, incident replay and the phone view always draw zones open. PNG, SVG, PDF
+and GIF exports draw them as on the canvas; Interactive HTML and board files keep every
+part.
+
 ## Copy and paste
 
 Copy writes the selection to the system clipboard as one JSON payload, so a
@@ -214,7 +230,10 @@ width.
 
 ## Explore and compare
 
-Exploration is temporary view state: search, filters, and reading detail do not
+With an empty search the results are an outline of the board by zone. Renaming a part
+there is an ordinary edit with its own undo step.
+
+Exploration is otherwise temporary view state: search, filters, and reading detail do not
 change the board, create undo steps, or enter saved files and share links.
 Exports retain full detail. **Export → Interactive HTML** creates one offline
 file with search, bus filters, connection highlighting, pan/zoom, stories, and

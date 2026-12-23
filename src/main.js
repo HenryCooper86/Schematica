@@ -21,6 +21,7 @@ import { Store, newDoc } from './state.js';
 import { createRenderer } from './render.js';
 import { setPowerTags } from './power-tags.js';
 import { createTools } from './tools.js';
+import { foldView, openFolds } from './fold.js';
 import { serialize, deserialize } from './serialize.js';
 import { decodeShare } from './share.js';
 import { toast } from './ui/press.js';
@@ -29,6 +30,8 @@ import { createPropsPanel } from './ui/props.js';
 import { initPartEditor } from './ui/part-editor.js';
 import { initPalette } from './ui/palette-ui.js';
 import { initExplore } from './ui/explore-ui.js';
+import { initQuickAdd } from './ui/quick-add-ui.js';
+import { initTidy } from './ui/tidy-ui.js';
 import { initLegend } from './ui/legend.js';
 import { initDialogs } from './ui/dialogs.js';
 import { initJourney } from './ui/journey-ui.js';
@@ -103,7 +106,22 @@ window.addEventListener('storage', event => {
 const tools = createTools({
   svg, store, requestRender: render, onToolChange: updateToolButtons,
   onSave: () => dialogs?.saveJSON(), library,
+  drawn: () => drawnDoc(), onQuickAdd: (request) => quickAdd?.open(request),
 });
+let quickAdd = null;
+
+// The board as drawn: folded zones as cards, except those holding something
+// selected or marked. A story, a replay and the phone layout, which cannot
+// open a zone, draw every part.
+let drawnFolds = '';
+function foldState() {
+  if (!store.doc.zones.some((z) => z.folded)) return { key: '', open: new Set() };
+  const all = tools.ui.presenting || tools.ui.story || tools.ui.viewOnly;
+  const open = all ? new Set(store.doc.zones.map((z) => z.id))
+    : openFolds(store.doc, [...store.selection, ...tools.ui.highlight]);
+  return { key: 'folds:' + [...open].sort().join(), open };
+}
+const drawnDoc = () => foldView(store.doc, foldState().open);
 const editor = initPartEditor({ store, library, svg, tools });
 // tools measures the selection for the panel's align controls.
 const propsPanel = createPropsPanel({ store, editor, tools });
@@ -135,13 +153,17 @@ function render(kind = 'all') {
     updateZoomLabel();
     return;
   }
+  // A zone that opens or closes with the selection changes the whole drawing.
+  const { key } = foldState();
+  if (key !== drawnFolds) { drawnFolds = key; kind = 'all'; }
   if (kind === 'overlay') {
-    renderer.renderOverlay(store.doc, uiState());
+    renderer.renderOverlay(drawnDoc(), uiState());
     return;
   }
-  if (kind === 'selection') renderer.renderSelection(store.doc, uiState());
-  else renderer.render(store.doc, tools.view, uiState());
-  renderer.setExploration(store.doc, tools.ui.story || tools.ui.presenting ? {} : explorer?.state(), store.selection);
+  const doc = drawnDoc();
+  if (kind === 'selection') renderer.renderSelection(doc, uiState());
+  else renderer.render(doc, tools.view, uiState());
+  renderer.setExploration(doc, tools.ui.story || tools.ui.presenting ? {} : explorer?.state(), store.selection);
   renderer.setStory(tools.ui.story, tools.ui.storyCurrent, store.doc);
   renderer.setReadingDepth(tools.ui.presenting ? 'full' : explorer?.state().depth, tools.view.zoom);
   updateZoomLabel();
@@ -290,7 +312,8 @@ store.subscribe(() => {
 }, { documentOnly: true });
 
 // ---- Panels, dialogs, menus ----
-initPalette({ svg, store, tools, library, editor, storage });
+const palette = initPalette({ svg, store, tools, library, editor, storage });
+quickAdd = initQuickAdd({ svg, store, tools, library, palette });
 initLegend({ store });
 const compare = initCompare({ store, getRootDoc: () => navigation.rootDoc() });
 explorer = initExplore({ store, tools, svg, render });
@@ -317,6 +340,7 @@ const aiSettings = createSettings(storage);
 initAssistant({ store, tools, render, svg, library, settings: aiSettings, importer });
 // Wires the More menu that index.html ships with its buttons already inside.
 initToolbarMore();
+initTidy({ store, tools });
 initKeepClear({ svg, store, tools, render });
 // The phone layout (view and present) is decided once here; the stylesheet
 // reads the same data-layout attribute.

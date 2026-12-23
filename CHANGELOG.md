@@ -4,6 +4,13 @@
 
 ### New
 
+- **Quick add.** Let a wire go over empty canvas, or press Tab with a part selected, and
+  pick from the parts that fit. The new part arrives already wired.
+- **Fold a zone.** Draw a zone as one card that keeps its outside wires, with the button
+  on its edge or the full stop key. Checks, the BOM and reports still read every part.
+- **Outline.** Explore lists the board by zone, with what each part connects to. Rename a
+  part there, or copy the outline as Markdown.
+- **Tidy board**, under More, shows the whole board laid out again before anything moves.
 - The assistant offers Claude Opus 5.6, the new default, and Claude Sonnet 5.6.
 - The tour of the map on the overview has a Pause button, and stops by itself when you
   read or tab through it.

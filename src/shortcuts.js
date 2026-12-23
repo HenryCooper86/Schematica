@@ -40,6 +40,8 @@ export const SHORTCUT_GROUPS = [
       { keys: [MOD, 'X'], desc: () => tr('Cut the selection'), hint: () => tr('cut') },
       { keys: [MOD, 'V'], desc: () => tr('Paste'), hint: () => tr('paste') },
       { keys: ['K'], desc: () => tr('Lock or unlock the selection'), hint: () => tr('lock') },
+      { keys: ['Tab'], desc: () => tr('Add a part connected to the selected one') },
+      { keys: ['.'], desc: () => tr('Fold the zone into one card, or open it') },
       { keys: ['Delete'], desc: () => tr('Delete (locked items are kept)'), hint: () => tr('delete') },
       { keys: ['Backspace'], desc: () => tr('Delete (locked items are kept)') },
     ],

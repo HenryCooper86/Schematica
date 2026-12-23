@@ -1,5 +1,6 @@
 import { buildClip, encodeClip, readClip, pasteInto, clipCount, copiedMessage, pastedMessage, MAX_CLIP_ITEMS, MAX_CLIP_CHARS, pasteOffsetInfo } from '../clipboard.js';
 import { deleteItems, lockedKeptMessage } from '../state.js';
+import { withFolded } from '../fold.js';
 import { tr } from '../i18n.js';
 
 export function createClipboardCommands({ store, library, canEditNow, notify, clipboard = () => globalThis.navigator?.clipboard }) {
@@ -21,7 +22,7 @@ export function createClipboardCommands({ store, library, canEditNow, notify, cl
   // clipboard read is in flight; a paste that landed after that would edit a
   // board the user is no longer driving.
   async function copySelection({ cut = false } = {}) {
-    const copiedIds = [...store.selection];
+    const copiedIds = withFolded(store.doc, store.selection);
     const copiedGeneration = store.generation;
     const copiedSnapshot = cut ? JSON.stringify(store.doc) : null;
     const clip = buildClip(store.doc, copiedIds);

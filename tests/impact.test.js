@@ -35,7 +35,7 @@ test('a wire onto a part the board no longer has does not put an empty item in t
 });
 
 test('one cosmetic field set and one canonical form are shared', () => {
-  assert.deepEqual([...COSMETIC_FIELDS].sort(), ['color', 'h', 'label', 'laneSizes', 'locked', 'view', 'w', 'x', 'y']);
+  assert.deepEqual([...COSMETIC_FIELDS].sort(), ['color', 'folded', 'h', 'label', 'laneSizes', 'locked', 'view', 'w', 'x', 'y']);
   assert.ok(equal({ a: 1, b: [{ c: 2, d: 3 }] }, { b: [{ d: 3, c: 2 }], a: 1 }));
   assert.deepEqual(canonical({ b: { y: 1, x: 2 }, a: 0 }, new Set(['x'])), { a: 0, b: { y: 1 } });
 });

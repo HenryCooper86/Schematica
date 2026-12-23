@@ -6,9 +6,9 @@ import { tr } from './i18n.js';
 // module that asks "did this item change in a way an engineer must look at"
 // (impact, verification evidence, review exceptions) ignores the same set, so
 // a rename or a nudge is cosmetic everywhere or nowhere.
-// Lane shares and the lock are drawing state too: resizing a lane or pinning
-// a card in place changes nothing an engineer reviews.
-export const COSMETIC_FIELDS = new Set(['x', 'y', 'w', 'h', 'view', 'label', 'color', 'laneSizes', 'locked']);
+// Lane shares, the lock and a folded zone are drawing state too: resizing a
+// lane, pinning a card or folding a zone changes nothing an engineer reviews.
+export const COSMETIC_FIELDS = new Set(['x', 'y', 'w', 'h', 'view', 'label', 'color', 'laneSizes', 'locked', 'folded']);
 // An item without its cosmetic fields. Only the item's own keys are dropped:
 // nested records keep every key, because an endpoint declaration on a port
 // called "w" (every four-sided network part has one) is engineering data.
@@ -23,7 +23,7 @@ export const canonical = (value, omit = null) => Array.isArray(value) ? value.ma
     ? Object.fromEntries(Object.keys(value).sort().filter(k => !omit?.has(k)).map(k => [k, canonical(value[k], omit)]))
     : value;
 export const equal = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
-const layout = new Set(['x', 'y', 'w', 'h', 'view', 'laneSizes']);
+const layout = new Set(['x', 'y', 'w', 'h', 'view', 'laneSizes', 'folded']);
 
 export function compareBoards(before, after) {
   const changes = [];

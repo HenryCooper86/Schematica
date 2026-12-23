@@ -421,6 +421,9 @@ export function deleteItems(store, ids) {
 function unlockedCopy(item, id) {
   const copy = { ...structuredClone(item), id, x: item.x + 16, y: item.y + 16 };
   delete copy.locked;
+  // A copied zone starts open: it lands on its original, and folded the two
+  // would each claim the other's parts.
+  delete copy.folded;
   return copy;
 }
 

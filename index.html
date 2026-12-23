@@ -58,6 +58,7 @@
   <link rel="modulepreload" href="src/journey.js">
   <link rel="modulepreload" href="src/incident-data.js">
   <link rel="modulepreload" href="src/board-mode.js">
+  <link rel="modulepreload" href="src/fold.js">
   <link rel="modulepreload" href="src/revision-db.js">
   <link rel="modulepreload" href="src/projects.js">
   <link rel="modulepreload" href="src/ui/projects-ui.js">
@@ -156,6 +157,13 @@
   <link rel="modulepreload" href="src/guide-parts.js">
   <link rel="modulepreload" href="src/search.js">
   <link rel="modulepreload" href="src/ui/explore-ui.js">
+  <link rel="modulepreload" href="src/outline.js">
+  <link rel="modulepreload" href="src/ui/quick-add-ui.js">
+  <link rel="modulepreload" href="src/quick-add.js">
+  <link rel="modulepreload" href="src/ai/layout.js">
+  <link rel="modulepreload" href="src/ai/ops.js">
+  <link rel="modulepreload" href="src/ui/tidy-ui.js">
+  <link rel="modulepreload" href="src/tidy.js">
   <link rel="modulepreload" href="src/ui/legend.js">
   <link rel="modulepreload" href="src/ui/dialogs.js">
   <link rel="modulepreload" href="src/gif.js">
@@ -164,8 +172,6 @@
   <link rel="modulepreload" href="src/ui/example-preview.js">
   <link rel="modulepreload" href="src/ui/import-menu.js">
   <link rel="modulepreload" href="src/incident-replay.js">
-  <link rel="modulepreload" href="src/ai/ops.js">
-  <link rel="modulepreload" href="src/ai/layout.js">
   <link rel="modulepreload" href="src/cve-explainer.js">
   <link rel="modulepreload" href="src/ui/empty-state.js">
   <link rel="modulepreload" href="src/ui/toolbar-more.js">
@@ -330,6 +336,9 @@
             <button id="btn-power-tags" aria-pressed="false" title="Draw power and ground as tags">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v5"/><path d="M6 18h12"/><path d="M9 21h6"/><rect width="16" height="8" x="4" y="3" rx="2"/></svg>
             </button>
+            <button id="btn-tidy" title="Tidy board…" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            </button>
             <button id="btn-palette" class="active" aria-pressed="true" data-i18n-attrs="off" title="Hide the parts palette (B)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
             </button>
@@ -377,7 +386,7 @@
         </div>
         <p id="explore-summary" role="status"></p>
         <button id="explore-reset">Reset exploration</button>
-        <p id="explore-status" role="status"></p>
+        <div id="explore-list-head"><p id="explore-status" role="status"></p><button id="outline-copy">Copy as Markdown</button></div>
         <div id="explore-results"></div>
       </section>
       <!-- Filled at boot from src/shortcuts.js (the rows marked `hint`), so the
@@ -407,6 +416,7 @@
       </div>
       <div id="legend" hidden></div>
       <div id="bus-popover" hidden></div>
+      <div id="quick-add" role="dialog" aria-labelledby="quick-add-title" hidden></div>
       <div id="examples-menu" hidden></div>
       <input id="inline-editor" type="text" spellcheck="false" hidden>
       <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -551,6 +561,15 @@
       <div class="rec-buttons">
         <button id="shortcuts-close" autofocus>Close</button>
       </div>
+    </div>
+  </dialog>
+  <dialog id="tidy-dialog" aria-labelledby="tidy-heading">
+    <div class="rec-card tidy-card">
+      <h3 id="tidy-heading">Tidy board</h3>
+      <p>Lays the whole board out again. Locked items stay where they are, and nothing moves until you apply it.</p>
+      <p id="tidy-findings"></p>
+      <div id="tidy-preview"></div>
+      <div class="rec-buttons"><button id="tidy-cancel">Cancel</button><button id="tidy-apply">Apply</button></div>
     </div>
   </dialog>
   <dialog id="import-dialog" data-mode="cve" aria-labelledby="import-heading-cve">

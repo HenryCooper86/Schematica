@@ -1,6 +1,9 @@
 import { searchBoard, connectionFocus } from '../explore.js';
 import { BUSES, BUS_ORDER } from '../buses.js';
 import { nodeSize } from '../geometry.js';
+import { boardOutline, outlineMarkdown } from '../outline.js';
+import { updateItem } from '../state.js';
+import { toast } from './press.js';
 import { tr, trd, onLanguageChange } from '../i18n.js';
 
 export function initExplore({ store, tools, svg, render }) {
@@ -13,12 +16,109 @@ export function initExplore({ store, tools, svg, render }) {
   const results = document.getElementById('explore-results');
   const status = document.getElementById('explore-status');
   const summary = document.getElementById('explore-summary');
+  const copy = document.getElementById('outline-copy');
   let generation = store.generation;
+  let outlined = null; // the outline on show, as text, to leave it be when nothing in it changed
+  const shut = new Set(); // zones the reader has folded in the list
+
+  // ---- Outline ----
+  // With no search the list is the whole board: its zones, the parts in each
+  // and what each part is wired to.
+  const LINKS_SHOWN = 3, PARTS_SHOWN = 400;
+  function linkText(links) {
+    const text = links.slice(0, LINKS_SHOWN).map((l) => `${l.bus} → ${l.name}`).join(' · ');
+    return links.length > LINKS_SHOWN ? `${text} · +${links.length - LINKS_SHOWN}` : text;
+  }
+
+  function partButton(id, label, ...details) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.dataset.nodeId = id;
+    const name = document.createElement('span');
+    name.textContent = label;
+    item.append(name);
+    for (const text of details) if (text) {
+      const small = document.createElement('small');
+      small.textContent = text;
+      item.append(small);
+    }
+    item.addEventListener('click', () => focusNode(id));
+    return item;
+  }
+
+  function outlinePart(part) {
+    const row = document.createElement('div');
+    row.className = 'outline-part';
+    const jump = partButton(part.id, part.label, part.meta, linkText(part.links));
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.className = 'outline-rename';
+    rename.textContent = '\u270e';
+    rename.title = tr('Rename');
+    rename.setAttribute('aria-label', tr('Rename {name}', { name: part.label }));
+    const edit = () => {
+      const node = store.doc.nodes.find((n) => n.id === part.id);
+      if (!node || tools.ui.busy) return;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = node.label;
+      input.setAttribute('aria-label', tr('Rename {name}', { name: part.label }));
+      let open = true;
+      const finish = (keep) => {
+        if (!open) return;
+        open = false;
+        const value = input.value.trim();
+        row.replaceChildren(jump, rename);
+        if (keep && value && value !== node.label) updateItem(store, part.id, { label: value });
+        results.querySelector(`[data-node-id="${CSS.escape(part.id)}"]`)?.focus();
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        // The panel's own Escape would close it.
+        if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
+      row.replaceChildren(input);
+      input.focus();
+      input.select();
+    };
+    rename.addEventListener('click', edit);
+    row.append(jump, rename);
+    return row;
+  }
+
+  function outlineZone(zone, budget) {
+    const box = document.createElement('details');
+    box.open = !shut.has(zone.id);
+    box.addEventListener('toggle', () => { if (box.open) shut.delete(zone.id); else shut.add(zone.id); });
+    const head = document.createElement('summary');
+    head.textContent = zone.label + ' ';
+    const count = document.createElement('small');
+    count.textContent = String(zone.count);
+    head.append(count);
+    box.append(head);
+    outlineInto(box, zone, budget);
+    return box;
+  }
+
+  function outlineInto(box, { zones, parts }, budget) {
+    for (const zone of zones) box.append(outlineZone(zone, budget));
+    for (const part of parts) if (budget.left-- > 0) box.append(outlinePart(part));
+  }
+
+  function showOutline() {
+    const tree = boardOutline(store.doc), text = JSON.stringify(tree);
+    if (outlined === text) return;
+    outlined = text;
+    results.replaceChildren();
+    outlineInto(results, tree, { left: PARTS_SHOWN });
+  }
 
   function state() {
     if (generation !== store.generation) {
       generation = store.generation;
-      query.value = ''; bus.value = ''; connections.value = 'all';
+      query.value = ''; bus.value = ''; connections.value = 'all'; shut.clear();
     }
     return { bus: bus.value, connections: connections.value, depth: depth.value };
   }
@@ -75,18 +175,17 @@ export function initExplore({ store, tools, svg, render }) {
     if (panel.hidden) return;
     const hits = searchBoard(store.doc, query.value);
     status.textContent = hits.length === 1 ? tr('1 part found') : hits.length ? tr('{n} parts found', { n: hits.length }) : tr('No matching parts.');
+    const outline = !query.value.trim();
+    copy.hidden = !outline || !hits.length;
+    if (outline) {
+      showOutline();
+      if (hits.length > PARTS_SHOWN) status.textContent += ' ' + tr('Showing the first {n}; search for the rest.', { n: PARTS_SHOWN });
+      return;
+    }
+    outlined = null;
     results.replaceChildren();
     for (const node of hits.slice(0, 50)) {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.dataset.nodeId = node.id;
-      const label = document.createElement('span');
-      label.textContent = node.label;
-      const meta = document.createElement('small');
-      meta.textContent = [node.sublabel, node.addr, node.rail].filter(Boolean).join(' · ') || node.id;
-      item.append(label, meta);
-      item.addEventListener('click', () => focusNode(node.id));
-      results.append(item);
+      results.append(partButton(node.id, node.label, [node.sublabel, node.addr, node.rail].filter(Boolean).join(' · ') || node.id));
     }
     if (hits.length > 50) status.textContent += ' ' + tr('Showing the first 50; refine your search.');
   }
@@ -96,6 +195,7 @@ export function initExplore({ store, tools, svg, render }) {
     bus.replaceChildren(new Option(tr('All buses'), ''));
     for (const id of BUS_ORDER) bus.add(new Option(`${BUSES[id].short} — ${trd(BUSES[id].name)}`, id));
     bus.value = selectedBus;
+    outlined = null;
     refresh();
   }
   button.addEventListener('click', () => open(panel.hidden));
@@ -104,6 +204,12 @@ export function initExplore({ store, tools, svg, render }) {
     tools.ui.story = null;
     query.value = ''; bus.value = ''; connections.value = 'all'; depth.value = 'full';
     refresh(); render();
+  });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(outlineMarkdown(store.doc));
+      toast(tr('Outline copied as Markdown.'));
+    } catch { toast(tr('Could not copy the outline: the browser blocked the clipboard.')); }
   });
   query.addEventListener('input', refresh);
   query.addEventListener('keydown', (e) => {
