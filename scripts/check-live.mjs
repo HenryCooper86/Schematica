@@ -82,7 +82,9 @@ export async function loadOnce(url, { timeout = 30000 } = {}) {
     ws?.close();
     chrome.kill();
     await Promise.race([gone, sleep(5000)]);
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // Chrome's helpers can still be writing here; a leftover temporary folder
+    // says nothing about the site.
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* left for the system to clear */ }
   }
 }
 
