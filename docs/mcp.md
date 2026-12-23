@@ -65,6 +65,7 @@ The server holds one board in memory at a time.
 | `get_board`, `run_checks` | Read the board and its findings |
 | `set_power_tags` | Draw power and ground as tags |
 | `reconstruct_from_log`, `cve_explainer` | Build an incident or CVE board |
+| `view_board` | See the board as a picture, with what the layout checks find. A Chrome, Chromium or Edge already on the machine draws it; set `CHROME_PATH` if it is not found |
 | `export_svg`, `share_link` | Hand the result to a person |
 
 ## What it will not do

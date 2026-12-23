@@ -61,8 +61,8 @@ export function createHandler(session) {
       try {
         if (controller.signal.aborted) return null;
         if (!session.has(params?.name)) return failure(id, -32602, `Unknown tool: ${params?.name}`);
-        const { text, isError } = await session.call(params.name, params.arguments, { signal: controller.signal });
-        return controller.signal.aborted ? null : reply({ content: [{ type: 'text', text }], isError });
+        const { text, isError, image } = await session.call(params.name, params.arguments, { signal: controller.signal });
+        return controller.signal.aborted ? null : reply({ content: [...(image ? [{ type: 'image', ...image }] : []), { type: 'text', text }], isError });
       } finally { running.delete(id); }
     }
     return failure(id, -32601, `Unknown method: ${method}`);
