@@ -35,6 +35,8 @@ services:
     restart: unless-stopped
     environment:
       SCHEMATICA_DOMAIN: ${SCHEMATICA_DOMAIN:?Set SCHEMATICA_DOMAIN in .env}
+      # Collect garbage before mem_limit, where the kernel kills Caddy instead.
+      GOMEMLIMIT: 200MiB
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: [no-new-privileges:true]

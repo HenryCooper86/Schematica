@@ -9,8 +9,15 @@ import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const TEXT = new Set(['.html', '.js', '.mjs', '.css', '.svg', '.json', '.txt']);
+const acceptsGzip = (header = '') => String(header).split(',').some((part) => {
+  const [name, ...params] = part.trim().toLowerCase().split(/\s*;\s*/);
+  return name === 'gzip' && !params.some((p) => /^q=0(\.0*)?$/.test(p));
+});
 const DEFAULT_BASE_URLS = [
   'https://ollama.com/v1', 'https://api.moonshot.ai/v1',
   'https://api.openai.com/v1', 'https://openrouter.ai/api/v1',
@@ -187,6 +194,18 @@ export function createAppServer({
   const releasePrefix = release ? `r/${release.slice(0, 12)}/` : '';
   const RELEASE_PATH = /^\/r\/([0-9a-f]{12})\/((?:src|css|vendor)\/.+)$/;
   const pageFor = (html) => releasePrefix ? html.replace(/(src|href)="(src|css|vendor)\//g, `$1="${releasePrefix}$2/`) : html;
+  // Text files are compressed here, once each, and kept. The editor loads about
+  // 190 files at once, and a proxy that compresses every reply needs memory for
+  // each of them for every visitor. The files served are a fixed, small set.
+  const compressed = new Map();
+  const gzipped = (path, etag, read) => {
+    const kept = compressed.get(path);
+    if (kept?.etag === etag) return kept.bytes;
+    const bytes = read().then((body) => promisify(gzip)(body, { level: 9 }));
+    compressed.set(path, { etag, bytes });
+    bytes.catch(() => { if (compressed.get(path)?.bytes === bytes) compressed.delete(path); });
+    return bytes;
+  };
   const publicUrl = publicOrigin ? new URL(publicOrigin) : null;
   if (publicUrl && (!['https:', 'http:'].includes(publicUrl.protocol) || publicUrl.username || publicUrl.password
     || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash)) throw new Error('PUBLIC_ORIGIN must be a website origin, such as https://schematica.example.com.');
@@ -451,7 +470,8 @@ export function createAppServer({
       const modified = new Date(Math.floor(info.mtimeMs / 1000) * 1000);
       const rewrittenPage = releasePrefix && pathname.endsWith('.html');
       const etag = `W/"${release}-${info.size.toString(16)}-${info.mtimeMs.toString(16)}-${info.ctimeMs.toString(16)}"`;
-      const validators = { 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache', etag, 'last-modified': modified.toUTCString() };
+      const validators = { 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache', etag, 'last-modified': modified.toUTCString(),
+        ...(TEXT.has(extname(pathname)) ? { vary: 'accept-encoding' } : {}) };
       const tags = req.headers['if-none-match'];
       const since = Date.parse(req.headers['if-modified-since'] || '');
       // The on-disk date does not describe HTML whose release URLs change at
@@ -478,10 +498,17 @@ export function createAppServer({
         else await pipeline(createReadStream(path, { start, end }), res);
         return;
       }
+      const body = () => (rewrittenPage ? readFile(path, 'utf8').then(pageFor) : readFile(path));
+      if (TEXT.has(extname(pathname)) && acceptsGzip(req.headers['accept-encoding'])) {
+        const bytes = await gzipped(path, etag, body);
+        res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators, 'content-encoding': 'gzip', 'content-length': bytes.length });
+        res.end(req.method === 'HEAD' ? undefined : bytes);
+        return;
+      }
       res.writeHead(200, { 'content-type': MIME[extname(pathname)], ...validators,
         ...(video ? { 'accept-ranges': 'bytes', 'content-length': info.size } : {}) });
       if (req.method === 'HEAD') res.end();
-      else if (rewrittenPage) res.end(pageFor(await readFile(path, 'utf8')));
+      else if (rewrittenPage) res.end(await body());
       else await pipeline(createReadStream(path), res);
     } catch (err) {
       // A refusal carries its status; anything else is a fault worth a log line.

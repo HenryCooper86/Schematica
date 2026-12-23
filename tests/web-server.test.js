@@ -237,3 +237,32 @@ test('same-size edits within one second invalidate a static module ETag', async 
   assert.equal(next.status, 200);
   assert.equal(await next.text(), 'export const value = 2;');
 });
+test('text files are compressed once by the app, and only for a client that takes gzip',async t=>{
+  const { request } = await import('node:http');
+  const { gunzipSync } = await import('node:zlib');
+  const root = await mkdtemp(join(tmpdir(), 'schematica-gzip-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'src'));
+  await writeFile(join(root, 'src', 'a.js'), 'export const a = 1;\n'.repeat(50));
+  const server = createAppServer({ root });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const get = (encoding, method = 'GET') => new Promise((resolve, reject) => {
+    request({ port: server.address().port, host: '127.0.0.1', path: '/src/a.js', method, agent: false, headers: encoding ? { 'accept-encoding': encoding } : {} }, (res) => {
+      const parts = []; res.on('data', (b) => parts.push(b)); res.on('end', () => resolve({ headers: res.headers, body: Buffer.concat(parts) }));
+    }).on('error', reject).end();
+  });
+  const zipped = await get('zstd, gzip');
+  assert.equal(zipped.headers['content-encoding'], 'gzip');
+  assert.equal(zipped.headers.vary, 'accept-encoding');
+  assert.equal(Number(zipped.headers['content-length']), zipped.body.length);
+  assert.equal(gunzipSync(zipped.body).toString(), 'export const a = 1;\n'.repeat(50));
+  assert.equal((await get('gzip', 'HEAD')).body.length, 0);
+  for (const encoding of ['', 'identity', 'gzip;q=0', 'br']) {
+    const plain = await get(encoding);
+    assert.equal(plain.headers['content-encoding'], undefined, encoding);
+    assert.equal(plain.body.toString(), 'export const a = 1;\n'.repeat(50));
+  }
+  await writeFile(join(root, 'src', 'a.js'), 'export const a = 22;\n');
+  assert.equal(gunzipSync((await get('gzip')).body).toString(), 'export const a = 22;\n', 'a changed file is compressed again');
+});
