@@ -18,7 +18,7 @@ const SCRIPTS = [
   'scripts/vendor-document-readers.mjs',
   'scripts/docs-animations.mjs',
 ];
-const WATCHED = ['index.html', 'guide.html', 'welcome.html', 'vendor/pdfjs/SOURCE.json', 'vendor/mammoth/SOURCE.json'];
+const WATCHED = ['index.html', 'guide.html', 'welcome.html', 'view.html', 'vendor/pdfjs/SOURCE.json', 'vendor/mammoth/SOURCE.json'];
 
 const run = (script, args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 20000 });
 const digest = () => WATCHED.map((file) => createHash('sha256').update(readFileSync(file)).digest('hex')).join(' ');

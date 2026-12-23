@@ -25,6 +25,7 @@ import { runPresentationChecks } from './presentation.mjs';
 import { runAdoptionChecks } from './adoption.mjs';
 import { runExploreChecks } from './explore.mjs';
 import { runDrawingChecks } from './drawing.mjs';
+import { runExchangeChecks } from './exchange.mjs';
 import { runReplayChecks } from './replay.mjs';
 import { runBoardModeChecks } from './board-mode.mjs';
 import { runStudyChecks } from './study.mjs';
@@ -213,6 +214,7 @@ if (!target) {
   throw new Error(`Chrome did not expose the page. stderr: ${chromeErr}`);
 }
 
+const debuggerTargets = async () => (await fetch(`http://127.0.0.1:${port}/json`)).json();
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => { ws.onopen = r; });
 let seq = 0;
@@ -402,6 +404,8 @@ try {
     await runPresentationChecks({ js, key, check, sleep });
   } else if (process.env.ADOPTION_E2E_ONLY) {
     await runAdoptionChecks({ js, key, check, sleep });
+  } else if (process.env.EXCHANGE_E2E_ONLY) {
+    await runExchangeChecks({ js, key, check, sleep, send, origin, waitFor, center, click, capture, targets: debuggerTargets });
   } else if (process.env.DRAWING_E2E_ONLY) {
     await runDrawingChecks({ js, key, check, sleep, send, origin, waitFor, center, click, drag, capture });
   } else if (process.env.EXPLORE_E2E_ONLY) {
@@ -1606,6 +1610,7 @@ try {
   await runKnownValuesChecks({ js, key, check, sleep, send, origin, waitFor, center, click, capture });
   await runKiCadImportChecks({ js, check, sleep, waitFor, capture });
   await runDrawingChecks({ js, key, check, sleep, send, origin, waitFor, center, click, drag, capture });
+  await runExchangeChecks({ js, key, check, sleep, send, origin, waitFor, center, click, capture, targets: debuggerTargets });
   await runMediaReliabilityChecks({ js, check, sleep, send, origin, waitFor });
   await runReliabilityChecks({ ...teamTools, send, origin, sleep });
   await runPhoneChecks({ send, js, check, sleep, waitFor, origin, capture });

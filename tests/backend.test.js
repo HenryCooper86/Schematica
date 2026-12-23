@@ -172,6 +172,12 @@ test('every response carries the framing, sniffing and permissions headers; HSTS
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
     assert.equal(res.headers.get('strict-transport-security'), null, 'a local http origin is never pinned to https');
   }
+  // The viewer page exists to be shown inside other sites, and is the only one.
+  const view = await fetch(origin + '/view.html');
+  assert.equal(view.status, 200);
+  assert.equal(view.headers.get('x-frame-options'), null);
+  assert.equal(view.headers.get('content-security-policy'), "base-uri 'none'; object-src 'none'; form-action 'none'");
+  for (const path of ['/index.html', '/guide.html', '/view.html/', '/src/view.js']) assert.equal((await fetch(origin + path)).headers.get('x-frame-options'), 'DENY', path);
   const secure = createAppServer({ publicOrigin: 'https://schematica.example.com' });
   secure.listen(0, '127.0.0.1');
   await once(secure, 'listening');

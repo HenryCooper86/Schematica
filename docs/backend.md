@@ -125,10 +125,16 @@ and keep its upstream Host header equal to the website hostname. Set:
 | `SCHEMATICA_RELEASE` | Empty | The full commit of a deployed release; the deploy script passes it as a build argument so assets are served under an immutable `r/<commit>/` path. Leave empty for local runs. |
 | `SCHEMATICA_TEAM_DIR`, `SCHEMATICA_TEAM_IDENTITIES` | Empty | Enable shared team reviews; both are required together and must point outside the repository. See [team reviews](team-reviews.md). |
 
-Every response carries `X-Frame-Options: DENY`, a `Content-Security-Policy`
+Every response except the viewer page carries `X-Frame-Options: DENY`, a `Content-Security-Policy`
 of `frame-ancestors 'none'; base-uri 'none'; object-src 'none'`, a
 `Permissions-Policy` that allows only the microphone (the recorder's
 narration) and, on an `https` origin, `Strict-Transport-Security`.
+
+`/view.html` is the one page other sites may show in a frame, so that a board
+can be [embedded in a document](user-guide.md#show-a-board-inside-a-document).
+It is read-only, does not read what the browser has stored for the site, and
+draws the board in a sandboxed frame. A proxy that adds its own
+`X-Frame-Options` or `frame-ancestors` to every response stops embedding.
 
 The proxied endpoints are open to anyone who can reach the site (the
 `X-Schematica-Client` marker and the Origin check stop other websites, not

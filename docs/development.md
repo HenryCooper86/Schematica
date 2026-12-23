@@ -74,7 +74,7 @@ WELCOME_E2E_ONLY=1 npm run e2e
 
 The dispatch lives in `tests/e2e/smoke.mjs` (the `if` chain over `process.env`
 after the shared tools are set up); the full set of suite variables is
-`ADOPTION`, `DOCUMENT`, `DRAWING`, `ENGINEERING`, `ENHANCEMENTS`, `EXPLORE`, `FOCUS`,
+`ADOPTION`, `DOCUMENT`, `DRAWING`, `ENGINEERING`, `ENHANCEMENTS`, `EXCHANGE`, `EXPLORE`, `FOCUS`,
 `GUIDE`, `GUIDED_REVIEW`, `HISTORY`, `IMPORT`, `KICAD_IMPORT`, `KICAD_UPDATE`, `KNOWN_VALUES`, `LAYOUT`,
 `MEDIA`, `PANELS`, `PHONE`, `POLISH`, `PRESENTATION`, `PROJECTS`, `RELIABILITY`,
 `REPORT`, `SKILLS`, `STUDY`, `TEAM_REVIEW`, `WEB`, `WELCOME` and `WORKFLOW`, each with the

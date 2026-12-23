@@ -25,7 +25,7 @@ import { foldTargets, toggleFold, withFolded } from './fold.js';
 // `drawn()` is the board as drawn, with folded zones as cards (src/fold.js):
 // what is measured on screen is measured there. `onQuickAdd` opens the list of
 // parts for a wire let go over empty canvas, or for the selected part.
-export function createTools({ svg, store, requestRender, onToolChange, onSave, library, drawn = () => store.doc, onQuickAdd = null }) {
+export function createTools({ svg, store, requestRender, onToolChange, onSave, library, drawn = () => store.doc, onQuickAdd = null, onComments = null, onPasteText = null }) {
   const view = { x: 40, y: 40, zoom: 1 };
   // Animate starts off, as in net_draw: wires are solid until the toggle (or a
   // wire's own "Always" flow setting) turns their traffic on.
@@ -256,6 +256,18 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     return dbl;
   }
 
+  // A comment marker opens its thread, by pointer or by keyboard.
+  function openMark(el) {
+    const r = el.getBoundingClientRect();
+    onComments?.({ ids: JSON.parse(el.dataset.comments), x: r.right + 6, y: r.top });
+  }
+  svg.addEventListener('keydown', (e) => {
+    const el = e.target.closest?.('[data-comments]');
+    if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); e.stopPropagation();
+    openMark(el);
+  });
+
   const EDIT_FIELDS = { node: 'label', wire: 'label', zone: 'label', note: 'text' };
 
   // ---- View-only gestures (the phone layout) ----
@@ -273,6 +285,8 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       requestRender('view');
     },
     onTap: ({ target }) => {
+      const markEl = target?.closest?.('[data-comments]');
+      if (markEl && svg.contains(markEl)) { openMark(markEl); return; }
       const itemEl = target?.closest?.('[data-type]');
       onViewTap?.(itemEl && svg.contains(itemEl) ? { id: itemEl.dataset.id, type: itemEl.dataset.type } : null);
     },
@@ -343,6 +357,9 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
       toggleFold(store, store.doc.zones.filter((z) => z.id === foldEl.dataset.fold));
       return;
     }
+
+    const markEl = e.target.closest('[data-comments]');
+    if (markEl) { openMark(markEl); return; }
 
     const portEl = e.target.closest('.portg');
     if (portEl?.dataset.unsupported) return;
@@ -664,7 +681,7 @@ export function createTools({ svg, store, requestRender, onToolChange, onSave, l
     return !!sel && !sel.isCollapsed && !!String(sel).trim();
   }
 
-  const { copySelection, pasteClipboard } = createClipboardCommands({ store, library, notify: toast,
+  const { copySelection, pasteClipboard } = createClipboardCommands({ store, library, notify: toast, onText: (text) => onPasteText?.(text),
     canEditNow: () => !ui.busy && !store.inBatch() && !document.querySelector('dialog[open]'),
   });
 

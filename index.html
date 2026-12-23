@@ -119,6 +119,7 @@
   <link rel="modulepreload" href="src/ui/startup-recovery.js">
   <link rel="modulepreload" href="src/kicad-update.js">
   <link rel="modulepreload" href="src/ui/workflow-ui.js">
+  <link rel="modulepreload" href="src/comments.js">
   <link rel="modulepreload" href="src/ui/technical-report.js">
   <link rel="modulepreload" href="src/technical-report.js">
   <link rel="modulepreload" href="src/technical-report-html.js">
@@ -143,6 +144,8 @@
   <link rel="modulepreload" href="src/tools-layout.js">
   <link rel="modulepreload" href="src/ui/clipboard-commands.js">
   <link rel="modulepreload" href="src/clipboard.js">
+  <link rel="modulepreload" href="src/mermaid.js">
+  <link rel="modulepreload" href="src/outline.js">
   <link rel="modulepreload" href="src/presets.js">
   <link rel="modulepreload" href="src/view-gestures.js">
   <link rel="modulepreload" href="src/share.js">
@@ -157,13 +160,17 @@
   <link rel="modulepreload" href="src/guide-parts.js">
   <link rel="modulepreload" href="src/search.js">
   <link rel="modulepreload" href="src/ui/explore-ui.js">
-  <link rel="modulepreload" href="src/outline.js">
   <link rel="modulepreload" href="src/ui/quick-add-ui.js">
   <link rel="modulepreload" href="src/quick-add.js">
   <link rel="modulepreload" href="src/ai/layout.js">
   <link rel="modulepreload" href="src/ai/ops.js">
   <link rel="modulepreload" href="src/ui/tidy-ui.js">
   <link rel="modulepreload" href="src/tidy.js">
+  <link rel="modulepreload" href="src/ui/text-import-ui.js">
+  <link rel="modulepreload" href="src/text-import.js">
+  <link rel="modulepreload" href="src/ui/embed-ui.js">
+  <link rel="modulepreload" href="src/embed.js">
+  <link rel="modulepreload" href="src/ui/comments-ui.js">
   <link rel="modulepreload" href="src/ui/legend.js">
   <link rel="modulepreload" href="src/ui/dialogs.js">
   <link rel="modulepreload" href="src/gif.js">
@@ -339,6 +346,9 @@
             <button id="btn-tidy" title="Tidy board…" aria-haspopup="dialog">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
             </button>
+            <button id="btn-text" title="Board from text…" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/></svg>
+            </button>
             <button id="btn-palette" class="active" aria-pressed="true" data-i18n-attrs="off" title="Hide the parts palette (B)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
             </button>
@@ -425,7 +435,7 @@
       <aside id="assistant" hidden></aside>
     </main>
   </div>
-  <input type="file" id="file-input" accept=".json,application/json,.net,.xml" hidden>
+  <input type="file" id="file-input" accept=".json,application/json,.net,.xml,.mmd,.mermaid" hidden>
   <input type="file" id="parts-file-input" accept=".json,application/json" hidden>
   <input type="file" id="import-log-input" accept=".json,application/json" hidden>
   <dialog id="compare-dialog" aria-labelledby="compare-heading">
@@ -526,8 +536,24 @@
         <button id="export-html-go">Interactive HTML</button>
         <button id="export-pdf-go">PDF</button>
         <button id="export-gifloop-go" title="A seamless 6-second loop of the flow animations">Loop GIF</button>
+        <button id="export-mermaid-copy" title="Names, zones and connections as a Mermaid flowchart, for a README or wiki">Copy as Mermaid</button>
+        <button id="export-embed-go" title="Show the board inside a document or wiki page" aria-haspopup="dialog">Embed…</button>
         <button id="export-cancel">Cancel</button>
       </div>
+    </div>
+  </dialog>
+  <dialog id="embed-dialog" aria-labelledby="embed-heading">
+    <div class="rec-card embed-card">
+      <h3 id="embed-heading">Embed the board</h3>
+      <p>A read-only page with zoom and the story, for a document or wiki that can show another page. Anyone who can read that document gets the whole board, including its notes and reviews.</p>
+      <div class="dialog-row"><label class="dialog-check"><input id="embed-now" type="radio" name="embed-from" checked> This board, as it is now</label></div>
+      <div class="dialog-row"><label class="dialog-check"><input id="embed-live" type="radio" name="embed-from"> A board file on the web, always the current one</label></div>
+      <label id="embed-source" hidden>Address of the board file <input id="embed-url" type="url" placeholder="https://github.com/you/project/blob/main/board.schematica.json" autocomplete="off" spellcheck="false"></label>
+      <div class="dialog-row"><label for="embed-theme">Colours</label><select id="embed-theme"><option value="auto">As the reader's device</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <p id="embed-status" role="status"></p>
+      <label>Address, for a document's embed block <input id="embed-link" readonly></label>
+      <label>HTML, for a web page <textarea id="embed-code" rows="3" readonly></textarea></label>
+      <div class="rec-buttons"><button id="embed-link-copy">Copy address</button><button id="embed-code-copy">Copy HTML</button><button id="embed-close">Close</button></div>
     </div>
   </dialog>
   <dialog id="drc-dialog" aria-labelledby="drc-heading">

@@ -456,9 +456,16 @@ export function createAppServer({
       if (pathname === '/') pathname = '/welcome.html';
       // Serve public assets only, never repository metadata, server source,
       // deployment configuration, credentials, tests, or directory listings.
-      if ((!['/index.html', '/guide.html', '/welcome.html'].includes(pathname) && !/^\/(src|css|vendor)\//.test(pathname))
+      if ((!['/index.html', '/guide.html', '/welcome.html', '/view.html'].includes(pathname) && !/^\/(src|css|vendor)\//.test(pathname))
         || pathname.includes('\\') || pathname.includes('\0') || pathname.split('/').some((p) => p.startsWith('.'))
         || !MIME[extname(pathname)]) throw error(404, 'Not found.');
+      // The one page made to be shown inside other sites. It is read-only and
+      // reads nothing this browser has stored, so there is nothing to click
+      // on a reader's behalf. Every other page keeps the refusal set above.
+      if (pathname === '/view.html') {
+        res.removeHeader('x-frame-options');
+        res.setHeader('content-security-policy', "base-uri 'none'; object-src 'none'; form-action 'none'");
+      }
       const base = await publicRoot;
       let path;
       try { path = await realpath(resolve(base, '.' + pathname)); } catch { throw error(404, 'Not found.'); }

@@ -47,7 +47,7 @@ export async function checkSource(root, dirs = SOURCE_DIRS) {
   }
   const browserRoot = join(root, 'src');
   // The editor and the public user guide each boot their own page.
-  const entrypoints = ['main.js', 'guide.js', 'welcome.js'].map(name => join(browserRoot, name));
+  const entrypoints = ['main.js', 'guide.js', 'welcome.js', 'view.js'].map(name => join(browserRoot, name));
   if (dirs.includes('src') && entrypoints.some(file => dependencies.has(file))) {
     const reachable = new Set();
     const visit = file => {
@@ -69,7 +69,7 @@ const USAGE = `Usage: node scripts/check-source.mjs
 
 Lint src/, server/, relay/, scripts/ and mcp/: trailing whitespace, ESM syntax,
 unresolved local imports, and browser modules unreachable from src/main.js,
-src/guide.js or src/welcome.js. Exit 1 when an issue is found. Takes no arguments.
+src/guide.js, src/welcome.js or src/view.js. Exit 1 when an issue is found. Takes no arguments.
   -h, --help  show this message`;
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

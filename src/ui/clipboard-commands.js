@@ -1,9 +1,10 @@
 import { buildClip, encodeClip, readClip, pasteInto, clipCount, copiedMessage, pastedMessage, MAX_CLIP_ITEMS, MAX_CLIP_CHARS, pasteOffsetInfo } from '../clipboard.js';
 import { deleteItems, lockedKeptMessage } from '../state.js';
 import { withFolded } from '../fold.js';
+import { looksLikeMermaid } from '../mermaid.js';
 import { tr } from '../i18n.js';
 
-export function createClipboardCommands({ store, library, canEditNow, notify, clipboard = () => globalThis.navigator?.clipboard }) {
+export function createClipboardCommands({ store, library, canEditNow, notify, onText = null, clipboard = () => globalThis.navigator?.clipboard }) {
   // ---- Copy, cut, paste ----
   // The payload itself is built and validated in src/clipboard.js; this layer
   // is only the clipboard API, the toasts, and the guards.
@@ -82,6 +83,8 @@ export function createClipboardCommands({ store, library, canEditNow, notify, cl
     try {
       ({ clip, warnings } = readClip(text));
     } catch (err) {
+      // A diagram copied from a README or a chat is a board waiting to be read.
+      if (onText && looksLikeMermaid(text)) { onText(text); return; }
       notify(err.message);
       return;
     }

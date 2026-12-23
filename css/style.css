@@ -799,6 +799,47 @@ g.node:hover .ports,
 /* ---- Tidy board ---- */
 .rec-card.tidy-card { width: min(1000px, calc(100vw - 32px)); }
 
+/* ---- Board from text, embed ---- */
+#text-source, #embed-dialog :is(input:not([type="radio"]), textarea) {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; font-family: var(--mono); font-size: 12px; line-height: 1.5;
+  color: var(--text); background: var(--bg0); border: 1px solid var(--line2); border-radius: 8px; resize: vertical;
+}
+:is(#text-source, #embed-dialog input:not([type="radio"]), #embed-dialog textarea):focus { outline: none; border-color: var(--accent); }
+.text-tools { margin: 8px 0 12px; }
+.kicad-view[hidden] { display: none; }
+.kicad-scroll h3 { margin: 4px 0; font-size: 12.5px; color: var(--text); }
+.kicad-scroll p.error { color: #f87171; }
+html[data-theme="light"] .kicad-scroll p.error { color: #b91c1c; }
+.text-note { overflow-wrap: anywhere; }
+.rec-card.embed-card { width: min(560px, calc(100vw - 32px)); }
+.rec-card.embed-card > label { display: grid; justify-items: stretch; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 10px 0; font-size: 12.5px; color: var(--muted); }
+.rec-card.embed-card > label[hidden] { display: none; }
+
+/* ---- Comments on the canvas ---- */
+#canvas .comment-mark:focus-visible { outline: none; }
+#canvas .comment-mark:focus-visible path { stroke: var(--accent); stroke-width: 3; }
+#app.presenting .layer-comments { display: none; }
+#comment-thread {
+  position: fixed; z-index: 31; width: 320px; max-width: calc(100vw - 16px); box-sizing: border-box; max-height: min(520px, calc(100dvh - 16px)); overflow: auto; padding: 12px;
+  background: var(--bg1); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 12.5px; color: var(--text); user-select: text; -webkit-user-select: text;
+}
+#comment-thread[hidden] { display: none; }
+#comment-thread header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#comment-thread :is(h3, h4) { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+#comment-thread ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+#comment-thread li { padding: 8px 10px; background: var(--bg2); border-radius: 8px; }
+#comment-thread li.resolved .comment-text { color: var(--muted); text-decoration: line-through; }
+#comment-thread p { margin: 0 0 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
+#comment-thread .comment-by { font-size: 11px; color: var(--muted); }
+#comment-thread form { display: grid; gap: 8px; margin: 0 0 10px; }
+#comment-thread label { display: grid; gap: 4px; font-size: 11px; color: var(--muted); }
+#comment-thread :is(input, textarea) { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; font-size: 12.5px; color: var(--text); background: var(--bg0); border: 1px solid var(--line2); border-radius: 7px; resize: vertical; }
+#comment-thread button { background: var(--bg2); border: 1px solid var(--line); color: var(--text); border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+#comment-thread li button { background: var(--bg3); }
+#comment-thread button:hover { border-color: var(--accent); }
+#comment-thread :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* ---- Examples menu ---- */
 #examples-menu {
   position: fixed;
@@ -1430,6 +1471,7 @@ html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in 
 #part-dialog,
 #import-dialog,
 #tidy-dialog,
+#embed-dialog,
 #shortcuts-dialog,
 #story-link-dialog {
   position: fixed;
@@ -1456,6 +1498,7 @@ html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in 
 #part-dialog[open],
 #import-dialog[open],
 #tidy-dialog[open],
+#embed-dialog[open],
 #shortcuts-dialog[open],
 #story-link-dialog[open] { display: flex; }
 #rec-dialog::backdrop,
@@ -1466,6 +1509,7 @@ html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in 
 #part-dialog::backdrop,
 #import-dialog::backdrop,
 #tidy-dialog::backdrop,
+#embed-dialog::backdrop,
 #shortcuts-dialog::backdrop,
 #story-link-dialog::backdrop { background: transparent; }
 .rec-card {
@@ -1542,6 +1586,7 @@ html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in 
 #part-dialog .rec-buttons button,
 #import-dialog .rec-buttons button,
 #tidy-dialog .rec-buttons button,
+#embed-dialog .rec-buttons button,
 #shortcuts-dialog .rec-buttons button,
 #story-link-dialog .rec-buttons button {
   background: var(--bg2);
@@ -1560,6 +1605,7 @@ html[data-theme="light"] #ai-settings #ai-save:hover { background: color-mix(in 
 #part-dialog .rec-buttons button:hover,
 #import-dialog .rec-buttons button:hover,
 #tidy-dialog .rec-buttons button:hover,
+#embed-dialog .rec-buttons button:hover,
 #shortcuts-dialog .rec-buttons button:hover,
 #story-link-dialog .rec-buttons button:hover { border-color: var(--accent); }
 #export-cancel, #bom-close { color: var(--muted); }
@@ -1927,7 +1973,7 @@ html[data-theme="light"] {
   --accent: #0284c7; --accent-dim: #e0f2fe; --accent-strong: #0369a1; --accent-text: #0369a1; --link: #0369a1;
   --danger: #b91c1c; --danger-strong: #dc2626; --danger-bg: #fef2f2; --danger-bg-hover: #fee2e2; --danger-line: #fca5a5; --danger-line-hover: #f87171;
 }
-html[data-theme="light"] :is(#props, #journey-panel, #assistant, #legend, #bus-popover, #quick-add, #examples-menu, #hintbar, #toast) { background: rgba(255,255,255,.97); }
+html[data-theme="light"] :is(#props, #journey-panel, #assistant, #legend, #bus-popover, #quick-add, #comment-thread, #examples-menu, #hintbar, #toast) { background: rgba(255,255,255,.97); }
 html[data-theme="light"] :is(#props, #journey-panel) { background: #fff; }
 html[data-theme="light"] .bus-chip { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
 html[data-theme="light"] .swatches .swatch.active { border-color: #334155; }
@@ -2000,7 +2046,7 @@ html[data-theme="light"] .change-legend .legend-moved { border-color: #6d28d9; }
 .pin-exports { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* The KiCad import window: what was read from a netlist, above the board it makes. */
-#kicad-dialog {
+:is(#kicad-dialog, #text-dialog) {
   width: min(960px, calc(100vw - 32px));
   max-width: none;
   max-height: calc(100dvh - 48px);
@@ -2014,16 +2060,16 @@ html[data-theme="light"] .change-legend .legend-moved { border-color: #6d28d9; }
   overflow: hidden;
   font: inherit;
 }
-#kicad-dialog[open] { display: flex; flex-direction: column; }
-#kicad-dialog::backdrop { background: rgba(4, 6, 12, .6); }
-#kicad-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px 12px; border-bottom: 1px solid var(--line); flex: none; }
-#kicad-dialog h2 { margin: 0; font-size: 15px; font-weight: 700; }
-#kicad-dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--line); flex: none; }
-#kicad-dialog button { background: var(--bg2); border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 7px 14px; font: inherit; font-size: 12.5px; cursor: pointer; }
-#kicad-dialog button:hover:not(:disabled) { color: var(--text); border-color: var(--line2); background: var(--bg3); }
-#kicad-dialog button:disabled { opacity: .4; cursor: default; }
-#kicad-dialog [data-create] { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
-#kicad-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(#kicad-dialog, #text-dialog)[open] { display: flex; flex-direction: column; }
+:is(#kicad-dialog, #text-dialog)::backdrop { background: rgba(4, 6, 12, .6); }
+:is(#kicad-dialog, #text-dialog) header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px 12px; border-bottom: 1px solid var(--line); flex: none; }
+:is(#kicad-dialog, #text-dialog) h2 { margin: 0; font-size: 15px; font-weight: 700; }
+:is(#kicad-dialog, #text-dialog) footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--line); flex: none; }
+:is(#kicad-dialog, #text-dialog) button { background: var(--bg2); border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 7px 14px; font: inherit; font-size: 12.5px; cursor: pointer; }
+:is(#kicad-dialog, #text-dialog) button:hover:not(:disabled) { color: var(--text); border-color: var(--line2); background: var(--bg3); }
+:is(#kicad-dialog, #text-dialog) button:disabled { opacity: .4; cursor: default; }
+:is(#kicad-dialog, #text-dialog) :is([data-create], [data-add-board]) { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+:is(#kicad-dialog, #text-dialog) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .kicad-scroll { padding: 14px 22px 18px; overflow: auto; min-height: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); user-select: text; -webkit-user-select: text; }
 .kicad-scroll p { margin: 0 0 12px; }
 .kicad-scroll :is(strong, b) { color: var(--text); }
@@ -2042,7 +2088,7 @@ html[data-theme="light"] .change-legend .legend-moved { border-color: #6d28d9; }
 .kicad-parts td:nth-child(2) { font-family: var(--mono); font-size: 11.5px; }
 .kicad-unknown td:last-child { color: #fbbf24; }
 html[data-theme="light"] .kicad-unknown td:last-child { color: #92400e; }
-#kicad-dialog select { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 12px; max-width: 100%; }
+:is(#kicad-dialog, #text-dialog) select { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 12px; max-width: 100%; }
 .kicad-scroll details { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .kicad-scroll summary { cursor: pointer; color: var(--text); }
 .kicad-scroll details > :last-child { margin-bottom: 0; }

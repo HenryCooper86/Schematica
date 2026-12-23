@@ -16,11 +16,12 @@ import { formatCurrent, formatCapacity, formatHours, powerSummary } from '../pow
 import { showsPower } from '../board-mode.js';
 import { checkDoc, NEEDS_AUTHOR } from '../drc.js';
 import { encodeShare } from '../share.js';
+import { toMermaid } from '../mermaid.js';
 import { toast, openModal, downloadCSV, statusLabel, flagLabel, levelLabel, assertBoardFileSize } from './press.js';
 import { tr, trd, fmtList, onLanguageChange } from '../i18n.js';
 import { knownValuesAvailable, applyKnownValues } from './known-values-ui.js';
 
-export function initDialogs({ store, netlists = null, getRootDoc = () => store.doc }) {
+export function initDialogs({ store, netlists = null, texts = null, getRootDoc = () => store.doc }) {
   // A picture shows the board as it is drawn, folded zones included; the
   // interactive HTML, reports and board files carry every part.
   const picture = () => foldView(store.doc);
@@ -86,6 +87,14 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
       exportDialog.close(); toast(tr('PNG copied to clipboard.'));
     } catch { toast(tr('Could not copy the image. Use PNG download instead.')); }
     finally { button.disabled = false; }
+  });
+  document.getElementById('export-mermaid-copy').addEventListener('click', async () => {
+    if (!store.doc.nodes.length && !store.doc.zones.length) { toast(tr('Nothing to share yet: add a part first.')); return; }
+    try {
+      await navigator.clipboard.writeText(toMermaid(store.doc));
+      exportDialog.close();
+      toast(tr('Copied as Mermaid: names, zones and connections. Pins, values and positions stay in the board file.'));
+    } catch { toast(tr('Could not copy: the browser blocked the clipboard.')); }
   });
   document.getElementById('export-png-go').addEventListener('click', () => {
     const width = clampPx(exportW.value);
@@ -446,6 +455,12 @@ export function initDialogs({ store, netlists = null, getRootDoc = () => store.d
         assertBoardFileSize(file);
         const text = await file.text();
         if (request === openRequest) netlists.open(text);
+        return;
+      }
+      if (texts && /\.(mmd|mermaid)$/i.test(file.name)) {
+        assertBoardFileSize(file);
+        const text = await file.text();
+        if (request === openRequest) texts.open(text);
         return;
       }
       const { doc, warnings } = await deserializeFile(file);

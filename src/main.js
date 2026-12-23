@@ -32,6 +32,10 @@ import { initPalette } from './ui/palette-ui.js';
 import { initExplore } from './ui/explore-ui.js';
 import { initQuickAdd } from './ui/quick-add-ui.js';
 import { initTidy } from './ui/tidy-ui.js';
+import { initTextImport } from './ui/text-import-ui.js';
+import { initEmbed } from './ui/embed-ui.js';
+import { initComments } from './ui/comments-ui.js';
+import { commentMarks } from './comments.js';
 import { initLegend } from './ui/legend.js';
 import { initDialogs } from './ui/dialogs.js';
 import { initJourney } from './ui/journey-ui.js';
@@ -107,7 +111,9 @@ const tools = createTools({
   svg, store, requestRender: render, onToolChange: updateToolButtons,
   onSave: () => dialogs?.saveJSON(), library,
   drawn: () => drawnDoc(), onQuickAdd: (request) => quickAdd?.open(request),
+  onComments: (request) => comments?.open(request), onPasteText: (text) => texts?.open(text),
 });
+let comments = null, texts = null;
 let quickAdd = null;
 
 // The board as drawn: folded zones as cards, except those holding something
@@ -143,6 +149,9 @@ function updateZoomLabel() {
   document.getElementById('zoom-label').textContent = `${Math.round(tools.view.zoom * 100)}%`;
 }
 
+// Whether comment marks are on the canvas, to be cleared from a board without.
+let marked = false;
+
 // kind: 'all' rebuilds the diagram; 'view' only moves the camera (pan, zoom,
 // journey tweens); 'selection' patches changed items; 'overlay' redraws drag feedback. Hover is
 // pure CSS and flow animation runs in CSS, so neither ever rebuilds the SVG.
@@ -162,7 +171,13 @@ function render(kind = 'all') {
   }
   const doc = drawnDoc();
   if (kind === 'selection') renderer.renderSelection(doc, uiState());
-  else renderer.render(doc, tools.view, uiState());
+  else {
+    renderer.render(doc, tools.view, uiState());
+    if (store.doc.engineering?.reviews?.length || marked) {
+      const marks = commentMarks(store.doc, doc, renderer.sceneFor(doc));
+      renderer.setComments(marks); marked = marks.length > 0;
+    }
+  }
   renderer.setExploration(doc, tools.ui.story || tools.ui.presenting ? {} : explorer?.state(), store.selection);
   renderer.setStory(tools.ui.story, tools.ui.storyCurrent, store.doc);
   renderer.setReadingDepth(tools.ui.presenting ? 'full' : explorer?.state().depth, tools.view.zoom);
@@ -318,8 +333,11 @@ initLegend({ store });
 const compare = initCompare({ store, getRootDoc: () => navigation.rootDoc() });
 explorer = initExplore({ store, tools, svg, render });
 const netlists = initKiCadImport({ store, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
-dialogs = initDialogs({ store, netlists, getRootDoc: () => navigation.rootDoc() });
+texts = initTextImport({ store, tools });
+dialogs = initDialogs({ store, netlists, texts, getRootDoc: () => navigation.rootDoc() });
 engineeringUI = initEngineering({ store, revisions, startupRecovery, navigation, persistence, flush: () => autosave.flush(), importKiCad, netlists, explorer, tools, compare });
+initEmbed({ getRootDoc: () => navigation.rootDoc() });
+comments = initComments({ svg, store, tools, openReview: () => engineeringUI.openTab('comments') });
 const connections = initConnections({ store });
 initTeamReview({navigation});
 initOnboarding({ store, navigation, revisions, engineering: engineeringUI, tools, connections });
@@ -333,7 +351,7 @@ const recorder = initRecording({ svg, store, onStatus: (s) => presentMenu?.recor
 const journeyUI = initJourney({ svg, store, tools, render, recorder, propsPanel });
 initExamplesMenu({ store });
 const importer = initImport({ store, storage, confirmReplace: () => engineeringUI.confirmDiscardDrafts() });
-initEmptyState({ store, importer, netlists });
+initEmptyState({ store, importer, netlists, texts });
 initLayoutToggles();
 initShortcuts();
 const aiSettings = createSettings(storage);

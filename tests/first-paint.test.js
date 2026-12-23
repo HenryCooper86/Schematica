@@ -17,7 +17,7 @@ test('the More menu and its buttons ship in index.html, in the order the script 
   const toolbar = section(index, '<header id="toolbar">', '</header>');
   const menu = toolbar.match(/<div id="more-menu"[\s\S]*?<\/button>\s*<\/div>/)?.[0] || '';
   const ids = [...menu.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['btn-grid', 'btn-snap', 'btn-power-tags', 'btn-tidy', 'btn-palette', 'btn-panels', 'btn-shortcuts', 'btn-clear']);
+  assert.deepEqual(ids, ['btn-grid', 'btn-snap', 'btn-power-tags', 'btn-tidy', 'btn-text', 'btn-palette', 'btn-panels', 'btn-shortcuts', 'btn-clear']);
   assert.match(menu, /<div class="more-sep"><\/div>\s*<button id="btn-shortcuts"/, 'a separator before the shortcuts row');
   assert.match(menu, /id="more-menu" hidden/, 'the menu starts closed');
   assert.ok(menu.includes('<button id="btn-shortcuts"') && /btn-shortcuts"[^>]*>\s*<svg/.test(menu), 'the shortcuts row has an icon like the others');

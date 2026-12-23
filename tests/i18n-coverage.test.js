@@ -55,7 +55,7 @@ for (const f of files) {
 
 // Website pages: strip scripts, styles, svg bodies (keep svg attributes) and
 // keyboard keys; then take letter-bearing text nodes and the three attributes.
-const html = ['index.html', 'guide.html', 'welcome.html'].map(name => readFileSync(join(ROOT, name), 'utf8')).join('\n')
+const html = ['index.html', 'guide.html', 'welcome.html', 'view.html'].map(name => readFileSync(join(ROOT, name), 'utf8')).join('\n')
   .replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/<style[\s\S]*?<\/style>/g, '')
   .replace(/(<svg[^>]*>)[\s\S]*?<\/svg>/g, '$1')

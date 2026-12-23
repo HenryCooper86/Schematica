@@ -7,6 +7,7 @@ import {
   importReviews,
   scopeDoc,
 } from "../workflows.js";
+import { addComment, toggleResolved } from "../comments.js";
 import { uid } from "../state.js";
 import { download } from "../export.js";
 import { escAttr as esc, safe, eng, option, assertBoardFileSize, downloadCSV } from "./press.js";
@@ -203,40 +204,25 @@ export function renderWorkflow({
     });
     body.querySelectorAll("[data-review]").forEach((section) => {
       const review = reviews.find((r) => r.id === section.dataset.review);
-      const edit = (fn, form) => {
-        store.apply((doc) =>
-          fn(doc.engineering.reviews.find((r) => r.id === review.id)),
-        );
+      const apply = (fn, form) => {
+        store.apply(fn);
         onSaved(form);
         paint();
       };
+      const edit = (fn) =>
+        apply((doc) => fn(doc.engineering.reviews.find((r) => r.id === review.id)));
       section.querySelector("[data-comment-form]").onsubmit = safe((e) => {
-        if (review.comments.length >= 500)
-          throw new Error(tr("At most 500 comments are supported per review."));
         const data = new FormData(e.currentTarget),
           [targetType, target] = JSON.parse(data.get("target"));
         if (!data.get("text").trim() || !data.get("author").trim()) return;
-        edit((r) => {
-          r.comments.push({
-            id: uid("comment"),
-            author: data.get("author").trim(),
-            text: data.get("text").trim(),
-            targetType,
-            target,
-            at: new Date().toISOString(),
-            resolved: false,
-          });
-          r.status = "draft";
-        }, e.currentTarget);
+        apply((doc) => addComment(doc, review.id, {
+          author: data.get("author"), text: data.get("text"), targetType, target,
+        }), e.currentTarget);
       });
       section.querySelectorAll("[data-resolve]").forEach(
         (b) =>
           (b.onclick = () =>
-            edit((r) => {
-              const c = r.comments.find((c) => c.id === b.dataset.resolve);
-              c.resolved = !c.resolved;
-              r.status = "draft";
-            })),
+            apply((doc) => toggleResolved(doc, review.id, b.dataset.resolve))),
       );
       section.querySelectorAll("[data-status]").forEach(
         (b) =>

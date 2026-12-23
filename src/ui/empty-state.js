@@ -9,7 +9,7 @@ import { escAttr as esc } from './press.js';
 import { tr, onLanguageChange } from '../i18n.js';
 import { MODES, modeLabel, modeHint, boardMode, setBoardMode } from '../board-mode.js';
 
-export function initEmptyState({ store, importer = null, netlists = null }) {
+export function initEmptyState({ store, importer = null, netlists = null, texts = null }) {
   const wrap = document.getElementById('canvas-wrap');
   if (!wrap) return;
   const card = document.createElement('section');
@@ -27,12 +27,13 @@ export function initEmptyState({ store, importer = null, netlists = null }) {
     examples: () => tr('Open an example'),
     assistant: () => tr('Describe it to the assistant'),
     kicad: () => tr('Import a KiCad netlist'),
+    text: () => tr('Paste a Mermaid diagram or a list'),
     cve: () => tr('Explain a CVE (no API key)'),
     log: () => tr('Rebuild an incident from a log (no API key)'),
   };
-  const startOrder = (mode) => (mode === 'security' ? ['cve', 'log', 'examples', 'assistant', 'guide'] : mode === 'network' ? ['guide', 'examples', 'assistant', 'cve', 'log'] : ['guide', 'examples', 'kicad', 'assistant', 'cve', 'log'])
+  const startOrder = (mode) => (mode === 'security' ? ['cve', 'log', 'examples', 'text', 'assistant', 'guide'] : mode === 'network' ? ['guide', 'examples', 'text', 'assistant', 'cve', 'log'] : ['guide', 'examples', 'kicad', 'text', 'assistant', 'cve', 'log'])
     // The two builds need the importer, which a static page may lack.
-    .filter((key) => (key === 'kicad' ? netlists : importer || (key !== 'cve' && key !== 'log')));
+    .filter((key) => (key === 'kicad' ? netlists : key === 'text' ? texts : importer || (key !== 'cve' && key !== 'log')));
   let paintedMode;
   function paint() {
     paintedMode = boardMode(store.doc).mode;
@@ -50,6 +51,8 @@ export function initEmptyState({ store, importer = null, netlists = null }) {
     card.querySelector('[data-start=assistant]').onclick = () => document.getElementById('btn-assistant')?.click();
     const kicad = card.querySelector('[data-start=kicad]');
     if (kicad) kicad.onclick = () => netlists.pick();
+    const text = card.querySelector('[data-start=text]');
+    if (text) text.onclick = () => texts.open();
     // The CVE explainer and the log rebuild need no model provider.
     for (const key of ['cve', 'log']) {
       const button = card.querySelector(`[data-start=${key}]`);

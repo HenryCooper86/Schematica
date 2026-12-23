@@ -389,6 +389,10 @@ connections, or requirements; resolve or reopen them. Open comments prevent
 approval. Editing the design marks approval stale, while adding review metadata
 or saved views does not. A new review is needed for a changed revision.
 
+Open comments on a part or connection also show as a number on the canvas. Open one to
+read the thread, reply, resolve it or go to Review. A folded zone shows the comments of
+the parts inside it. Exports and presentations leave the numbers out.
+
 Export/import `review-comments.json` to exchange discussions asynchronously.
 Subsystem paths are retained, missing scopes reject the import, and conflicting
 versions are kept separately rather than overwriting local decisions. The file

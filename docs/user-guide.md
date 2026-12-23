@@ -161,6 +161,23 @@ library separately when moving your template collection to another browser.
 See the [editor reference](editor-reference.md) for alignment, clipboard,
 custom-part and subsystem-related controls.
 
+### Start from text
+
+**More → Board from text…** turns a Mermaid flowchart, a Mermaid mind map or an indented
+list into a board. You can also paste Mermaid straight onto the canvas, or open a `.mmd`
+file. The window shows the board as you type:
+
+- A name becomes the catalogue part it describes, and a known part number becomes that
+  part. A name it does not recognise is drawn as a generic block and listed first, so you
+  can choose what it is.
+- A subgraph becomes a zone. In a list, choose whether inner items sit inside the outer
+  one or are linked to it. Write `ESP32 -> BME280: I2C` to connect two parts of a list.
+- A connection takes the bus its label names, or the only one both parts have. When there
+  is more than one, a plain link is drawn and listed for you to settle.
+
+**Add to the board** places it beside what you already have, as one undo step. The text is
+read in the browser. Sequence, class and other kinds of Mermaid diagram are not read.
+
 ## Review the design
 
 ### Check drawings and interface declarations
@@ -378,6 +395,27 @@ board limit are rejected before copying.
 **Loop GIF** freezes the board, translated labels, and theme when export starts;
 later edits do not mix into its frames. PNG and PDF filenames stay paired with
 the board that was rendered, even if you open another board before rendering ends.
+
+### Copy a board as Mermaid
+
+**Export → Copy as Mermaid** copies the names, zones and connections as a flowchart. Paste
+it into a `mermaid` code block in a README, wiki or issue. Pins, values, checks and
+positions are not in it, so keep the board file as the original.
+
+### Show a board inside a document
+
+**Export → Embed…** gives the address of a read-only page, and the HTML for a web page.
+Paste the address into the embed block of a document or wiki that can show another page.
+Readers can move around the board, zoom, play its story and open a copy in the editor.
+Hold Ctrl or ⌘ to zoom with the wheel; without it the wheel scrolls the document.
+
+- **This board, as it is now** puts the whole board in the address. Copy it again after a
+  change. Some documents limit how long an address may be.
+- **A board file on the web** reads the file each time the page is opened, so the document
+  always shows the current board. The file must be public, and its website must let other
+  pages read it. GitHub does, and you can paste the address of the file's GitHub page.
+
+Anyone who can read the document gets the whole board, including its notes and reviews.
 
 ## Compare and import
 

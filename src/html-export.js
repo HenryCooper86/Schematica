@@ -20,6 +20,8 @@ const HTML_LANG = { en: 'en', zh: 'zh-CN' };
 // This function is embedded verbatim. It must depend only on its argument and
 // browser APIs, so the downloaded file works offline without modules or assets.
 function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment) {
+  // Inside a sandboxed frame a page may not be allowed to change its address.
+  const setAddress = (url) => { try { history.replaceState(null, '', url); } catch { /* the view still works */ } };
   const svg = document.querySelector('svg');
   const search = document.getElementById('search');
   const results = document.getElementById('results');
@@ -77,7 +79,7 @@ function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment)
     document.getElementById('next').disabled = !data.steps.length;
     document.getElementById('play').disabled = !data.steps.length;
     document.querySelectorAll('#chapter-rail button').forEach(b => b.setAttribute('aria-current', 'false'));
-    history.replaceState(null, '', location.href.split('#')[0]);
+    setAddress(location.href.split('#')[0]);
   }
   function choose(id) {
     const node = data.nodes.find(n => n.id === id);
@@ -125,7 +127,7 @@ function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment)
     const params = new URLSearchParams({step: step.id});
     if (stop) params.set('stop',stop.id);
     if (document.body.classList.contains('presenting')) params.set('present','1');
-    history.replaceState(null, '', '#' + params);
+    setAddress('#' + params);
   }
   function advance(delta) {
     const ci = data.steps.findIndex(s => s.id === chapters.value);
@@ -179,17 +181,23 @@ function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment)
   document.getElementById('fit').addEventListener('click', () => { playback.pause(); view(data.bounds); });
   document.getElementById('reset').addEventListener('click', () => {
     clearStory(); selected.clear(); bus.value = ''; connections.value = 'all'; search.value = ''; chapters.value = ''; caption.textContent = '';
-    history.replaceState(null, '', location.href.split('#')[0]); find(); paint(); view(data.bounds);
+    setAddress(location.href.split('#')[0]); find(); paint(); view(data.bounds);
   });
   chapters.addEventListener('change', () => { playback.pause(); stopIndex = -1; chapter(); });
   for (const [id, delta] of [['previous', -1], ['next', 1]]) document.getElementById(id).addEventListener('click', () => { playback.pause(); advance(delta); });
-  svg.addEventListener('wheel', e => {
-    e.preventDefault(); playback.pause();
-    const factor = e.deltaY > 0 ? 1.15 : 1 / 1.15;
+  function zoom(factor) {
+    playback.pause();
     const w = Math.min(data.bounds.w * 10, Math.max(40, bounds.w * factor));
     const h = bounds.h * w / bounds.w;
     view({ x: bounds.x + (bounds.w - w) / 2, y: bounds.y + (bounds.h - h) / 2, w, h });
+  }
+  svg.addEventListener('wheel', e => {
+    // In a document the wheel scrolls the document, unless Ctrl or ⌘ is held.
+    if (data.framed && !e.ctrlKey && !e.metaKey) return;
+    e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15);
   }, { passive: false });
+  document.getElementById('zoom-in')?.addEventListener('click', () => zoom(1 / 1.25));
+  document.getElementById('zoom-out')?.addEventListener('click', () => zoom(1.25));
   let drag = null, dragged = false;
   // Two fingers pinch-zoom about the board point between them (a phone).
   const fingers = new Map(); let pinch = null;
@@ -263,7 +271,10 @@ function offlineViewer(data, focusGraph, makePlayback, nextPosition, readMoment)
 export function buildHTML(doc, options = {}) {
   const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
   const light = (options.theme || getTheme()) === 'light';
-  const data = { doc, bounds: exportBounds(doc), labels: { results: tr('Choose a matching part'), play: tr('Play'), pause: tr('Pause'), offlineLink: tr('For an offline file, send the HTML file together with this moment fragment.'), linkHelp: tr('Copy this link to open this step and stop.') },
+  // `embed` is the viewer page (src/view.js): the diagram and its story, with
+  // zoom buttons and a way to the editor in place of search and filters.
+  const { embed = null } = options;
+  const data = { doc, framed: !!embed?.framed, bounds: exportBounds(doc), labels: { results: tr('Choose a matching part'), play: tr('Play'), pause: tr('Pause'), offlineLink: tr('For an offline file, send the HTML file together with this moment fragment.'), linkHelp: tr('Copy this link to open this step and stop.') },
     nodes: doc.nodes.map(n => ({ id: n.id, label: [n.label, n.sublabel].filter(Boolean).join(' — '), rect: nodeRect(n),
       search: nodeHaystack(n) })),
     zones: doc.zones.map(z => ({ id: z.id, rect: zoneRect(z) })),
@@ -275,12 +286,13 @@ export function buildHTML(doc, options = {}) {
 <title>${esc(doc.title)}</title><style>
 *{box-sizing:border-box}body{margin:0;background:${light ? '#f8fafc' : '#0a0e17'};color:${light ? '#1e293b' : '#e6ebf4'};font:14px system-ui}header{padding:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:${light ? '#e8eef6' : '#131a2b'}}h1{font-size:16px;margin:0 12px 0 0}label{font-size:12px;display:flex;gap:5px;align-items:center}input,select,button{font:inherit;max-width:240px;background:${light ? '#fff' : '#0d1220'};color:inherit;border:1px solid ${light ? '#b5c1d2' : '#2c3a5c'};border-radius:6px;padding:6px}button{cursor:pointer}:focus-visible{outline:2px solid #38bdf8}svg{width:100%;height:100%;touch-action:none;user-select:none}.muted{opacity:.2}.wire.tagged:is(:hover,.focused) .rail-line{display:inline}.wire.focused:not(.invalid) .vis{stroke:#38bdf8;stroke-width:3}.node.focused .card{stroke:#38bdf8;stroke-width:2}.node{cursor:pointer}
 body{height:100dvh;display:flex;flex-direction:column}main{flex:1;min-height:180px}#story-controls{padding:8px 12px;flex-shrink:0}#chapter-rail,#stop-rail{display:flex;gap:6px;overflow:auto;margin:4px 0}#chapter-rail button,#stop-rail button{flex-shrink:0}button[aria-current="true"],.current .card{outline-color:#38bdf8}button[aria-current="true"]{border-color:#38bdf8}button:disabled{opacity:.4;cursor:default}.current .card{stroke-width:3}#caption{padding:4px 0;white-space:pre-wrap;max-height:80px;overflow:auto}#relationship{white-space:pre-wrap;font-size:12px;max-height:60px;overflow:auto}#player{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#progress{font-size:12px}body.presenting header label:not(.story-control),body.presenting #results,body.presenting #fit,body.presenting #reset,body.presenting #download{display:none}dialog{max-width:90vw;background:inherit;color:inherit;border:1px solid #64748b;border-radius:10px}#moment-link{width:70vw;max-width:800px}dialog::backdrop{background:#0008}@media(max-width:600px){header{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px}header>*{flex:none}h1{max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button,select{min-height:40px}}@media print{header,#story-controls{display:none}main{height:95vh}.muted{opacity:1}.focused .card,.current .card{stroke-width:1}}
-</style><header><h1>${esc(doc.title)}</h1>
+${embed ? `body.embed header{flex-wrap:nowrap;padding:6px 10px}body.embed h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}body.embed header>:is(label:not(.story-control),#results,#reset,#download),body.embed #copy-moment{display:none}body.embed.no-story header>:is(.story-control,#present){display:none}#open-editor{color:inherit;font-size:12px;white-space:nowrap}body.framed main svg{touch-action:pan-x pan-y}@media(max-width:560px){body.embed .story-control{display:none}}` : ''}
+</style>${embed ? `<body class="embed${embed.framed ? ' framed' : ''}${data.steps.length ? '' : ' no-story'}">` : ''}<header><h1>${esc(doc.title)}</h1>
 <label>${esc(tr('Search this board'))}<input id="search" type="search"></label><select id="results" aria-label="${esc(tr('Choose a matching part'))}"></select>
 <label>${esc(tr('Bus filter'))}<select id="bus">${option('', tr('All buses'))}${BUS_ORDER.map(id => option(id, BUSES[id].short + ' — ' + trd(BUSES[id].name))).join('')}</select></label>
 <label>${esc(tr('Connections'))}<select id="connections">${option('all', tr('All parts'))}${option('neighbors', tr('Immediate neighbors'))}${option('network', tr('Connected network'))}</select></label>
-<button id="fit">${esc(tr('Fit diagram'))}</button><button id="reset">${esc(tr('Reset exploration'))}</button><button id="download">${esc(tr('Download board'))}</button>
-<label class="story-control">${esc(tr('Story'))}<select id="chapters">${option('', tr('Choose a story step'))}${data.steps.map(s => option(s.id, s.label)).join('')}</select></label><button id="present" aria-pressed="false">${esc(tr('Present'))}</button></header>
+${embed ? `<button id="zoom-out" aria-label="${esc(tr('Zoom out'))}">−</button><button id="zoom-in" aria-label="${esc(tr('Zoom in'))}">+</button>` : ''}<button id="fit">${esc(tr('Fit diagram'))}</button><button id="reset">${esc(tr('Reset exploration'))}</button><button id="download">${esc(tr('Download board'))}</button>
+<label class="story-control">${esc(tr('Story'))}<select id="chapters">${option('', tr('Choose a story step'))}${data.steps.map(s => option(s.id, s.label)).join('')}</select></label><button id="present" aria-pressed="false">${esc(tr('Present'))}</button>${embed ? `<a id="open-editor" href="${esc(embed.editor)}" target="_blank" rel="noopener">${esc(tr('Open in Schematica'))}</a>` : ''}</header>
 <main>${buildExportSVG(doc, options)}</main>
 <section id="story-controls"${data.steps.length ? '' : ' hidden'}>
 <nav id="chapter-rail" aria-label="${esc(tr('Story steps'))}"></nav><nav id="stop-rail" aria-label="${esc(tr('Story stops'))}"></nav>

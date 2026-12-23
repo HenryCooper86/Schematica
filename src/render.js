@@ -726,6 +726,17 @@ function noteMarkup(note, selected) {
   return s;
 }
 
+// Review comments still open, as numbered marks over the drawing. Only the
+// live canvas has them; `marks` comes from comments.js.
+export function commentMarksMarkup(marks) {
+  return marks.map(({ ids, x, y, count }) => {
+    const name = count === 1 ? tr('1 open comment') : tr('{n} open comments', { n: count }), w = count > 9 ? 28 : 22;
+    return `<g class="comment-mark" data-comments="${esc(JSON.stringify(ids))}" role="button" tabindex="0" aria-label="${esc(name)}" transform="translate(${x} ${y})" cursor="pointer"><title>${esc(name)}</title>`
+      + `<path d="M 6 0 H ${w - 6} a 6 6 0 0 1 6 6 V 11 a 6 6 0 0 1 -6 6 H 9 L 3 22 V 16 A 6 6 0 0 1 0 11 V 6 a 6 6 0 0 1 6 -6 Z" fill="#fbbf24" stroke="${CHIP_BG}" stroke-width="1.5"/>`
+      + `<text x="${w / 2}" y="12.4" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1710">${count > 99 ? '99+' : count}</text></g>`;
+  }).join('');
+}
+
 // ui: { selection, animate, now, ports }. With `animate`, flowing wires and
 // flagged cards carry their animation classes; with a finite `now` the frame
 // is also baked into attributes (exports). Live rendering passes no `now`.
@@ -873,7 +884,10 @@ export function createRenderer(svg) {
   const overlay = document.createElementNS(NS, 'g');
   overlay.setAttribute('class', 'layer-overlay');
   overlay.setAttribute('pointer-events', 'none');
-  root.append(grid, diagram, overlay);
+  const comments = document.createElementNS(NS, 'g');
+  comments.setAttribute('class', 'layer-comments');
+  let commentsDrawn = '';
+  root.append(grid, diagram, overlay, comments);
   svg.appendChild(root);
   const scene = createDiagramScene();
   let renderedDoc = null;
@@ -962,6 +976,12 @@ export function createRenderer(svg) {
         for (const [id, markup] of rows) if (markup) patchItem(layer, id, markup);
       }
       raiseSelectedWires(doc, ui.selection);
+    },
+    // The drawing's index, for whatever is placed over it.
+    sceneFor: (doc) => scene.indexFor(doc),
+    setComments(marks) {
+      const markup = commentMarksMarkup(marks);
+      if (markup !== commentsDrawn) { commentsDrawn = markup; comments.innerHTML = markup; }
     },
     renderOverlay(doc, ui = {}) {
       // The diagram's own index serves the highlight rings when it was built

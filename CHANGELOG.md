@@ -11,6 +11,16 @@
 - **Outline.** Explore lists the board by zone, with what each part connects to. Rename a
   part there, or copy the outline as Markdown.
 - **Tidy board**, under More, shows the whole board laid out again before anything moves.
+- **Board from text**, under More. Paste a Mermaid flowchart, a mind map or an indented
+  list, see the board it makes, correct what was guessed and add it. Pasting Mermaid on
+  the canvas and opening a `.mmd` file do the same.
+- **Copy as Mermaid**, in the Export dialog, for a README or wiki.
+- **Embed**, in the Export dialog: a read-only page of the board, with zoom and its story,
+  to show inside a document. It can read a public board file each time it is opened. This
+  one page may now be framed by other sites; the editor still may not.
+- **Comments on the drawing.** Open review comments show as a number on their part or
+  wire. Open one to read the thread, reply and resolve it.
+- The MCP server has `view_board`, a picture of the board for an agent to look at.
 - The assistant offers Claude Opus 5.6, the new default, and Claude Sonnet 5.6.
 - The tour of the map on the overview has a Pause button, and stops by itself when you
   read or tab through it.
