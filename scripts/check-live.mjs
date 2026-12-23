@@ -65,6 +65,8 @@ export async function loadOnce(url, { timeout = 30000 } = {}) {
     const send = (method, params = {}) => new Promise((r) => { pending.set(++seq, r); ws.send(JSON.stringify({ id: seq, method, params })); });
     await send('Network.enable');
     await send('Page.enable');
+    // A new Chrome drops connections while it is still reading its certificates.
+    await sleep(1500);
     const from = Date.now();
     const navigation = await send('Page.navigate', { url });
     let started = false;
